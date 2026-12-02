@@ -2078,6 +2078,10 @@
 			classes += ' new';
 		}
 
+		if (item.updated) {
+			classes += ' updated';
+		}
+
 		return classes;
 	};
 
