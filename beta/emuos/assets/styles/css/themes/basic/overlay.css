@@ -112,6 +112,67 @@
 	visibility: visible;
 }
 
+/* "Updated" is a longer word than "New", so its badge is drawn a bit larger to stay readable */
+.emuos-desktop-icon i.icon.size-128.ribbon.updated:after,
+.emuos-folder-item i.icon.size-128.ribbon.updated:after {
+	background-image: url(../../../../images/icons/badges/updated.png);
+	background-size: 47px 47px;
+	left: 96px;
+	top: -8px;
+	opacity: 1;
+	visibility: visible;
+}
+
+.emuos-desktop-icon i.icon.size-96.ribbon.updated:after,
+.emuos-folder-item i.icon.size-96.ribbon.updated:after {
+	background-image: url(../../../../images/icons/badges/updated.png);
+	background-size: 47px 47px;
+	left: 70px;
+	top: -8px;
+	opacity: 1;
+	visibility: visible;
+}
+
+.emuos-desktop-icon i.icon.size-64.ribbon.updated:after,
+.emuos-folder-item i.icon.size-64.ribbon.updated:after {
+	background-image: url(../../../../images/icons/badges/updated.png);
+	background-size: 42px 42px;
+	left: 34px;
+	top: -18px;
+	opacity: 1;
+	visibility: visible;
+}
+
+.emuos-desktop-icon i.icon.size-48.ribbon.updated:after,
+.emuos-folder-item i.icon.size-48.ribbon.updated:after {
+	background-image: url(../../../../images/icons/badges/updated.png);
+	background-size: 42px 42px;
+	left: 19px;
+	top: -18px;
+	opacity: 1;
+	visibility: visible;
+}
+
+.emuos-desktop-icon i.icon.size-32.ribbon.updated:after,
+.emuos-folder-item i.icon.size-32.ribbon.updated:after {
+	background-image: url(../../../../images/icons/badges/updated.png);
+	background-size: 38px 38px;
+	left: 6px;
+	top: -20px;
+	opacity: 1;
+	visibility: visible;
+}
+
+.emuos-desktop-icon i.icon.size-24.ribbon.updated:after,
+.emuos-folder-item i.icon.size-24.ribbon.updated:after {
+	background-image: url(../../../../images/icons/badges/updated.png);
+	background-size: 32px 32px;
+	left: 0;
+	top: -18px;
+	opacity: 1;
+	visibility: visible;
+}
+
 .emuos-desktop-icon i.icon.ribbon.beta:after,
 .emuos-folder-item i.icon.ribbon.beta:after {
 	background-image: url(../../../../images/icons/ribbon/beta.png);
