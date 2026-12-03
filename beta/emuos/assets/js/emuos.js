@@ -420,6 +420,9 @@
 			// noinspection JSUnfilteredForInLoop
 			$icon.data('name', icon_options['name']);
 
+			// false for an icon that is only on the desktop because folders are turned off
+			$icon.data('toplevel', $.inArray(icon_options, self.options.icons) !== -1);
+
 			// noinspection JSUnfilteredForInLoop
 			$icon.data('icon', icon_options['icon']);
 
@@ -1530,24 +1533,55 @@
 		simplestorage.set(this._getDesktopIconOrderKey(), order);
 	};
 
+	// Merges the order the user saved with the icons we ship now. Expects the icons to be freshly rendered, in default order.
 	EmuOS.prototype._applyDesktopIconOrder = function() {
 		var order = this._getStoredDesktopIconOrder();
-		var self = this;
 
 		if (!order.length) {
 			return;
 		}
 
-		for (var i = 0; i < order.length; i++) {
-			var name = order[i];
-			var $icon = self.$desktop.children('a.emuos-desktop-icon').filter(function() {
-				return $(this).data('name') === name;
-			}).first();
+		var defaults = this.$desktop.children('a.emuos-desktop-icon').get();
+		var byName = Object.create(null);
+		var savedCount = Object.create(null);
+		var result = [];
+		var i, name;
 
-			if ($icon.length) {
-				self.$desktop.append($icon);
+		for (i = 0; i < order.length; i++) {
+			savedCount[order[i]] = (savedCount[order[i]] || 0) + 1;
+		}
+
+		for (i = 0; i < defaults.length; i++) {
+			name = $(defaults[i]).data('name');
+			(byName[name] = byName[name] || []).push(defaults[i]);
+		}
+
+		// More copies than the user saved means one was added, such as a featured copy of a game that is in a folder.
+		// The saved place belongs to the copy from the folder, so that one is matched first.
+		var folderCopiesFirst = function(a, b) {
+			return ($(a).data('toplevel') ? 1 : 0) - ($(b).data('toplevel') ? 1 : 0);
+		};
+
+		for (name in byName) {
+			if ((savedCount[name] || 0) < byName[name].length) {
+				byName[name].sort(folderCopiesFirst);
 			}
 		}
+
+		for (i = 0; i < order.length; i++) {
+			if (byName[order[i]] && byName[order[i]].length) {
+				result.push(byName[order[i]].shift());
+			}
+		}
+
+		// Icons missing from the saved order are new: each goes right after the icon that precedes it by default
+		for (i = 0; i < defaults.length; i++) {
+			if ($.inArray(defaults[i], result) === -1) {
+				result.splice(i ? $.inArray(defaults[i - 1], result) + 1 : 0, 0, defaults[i]);
+			}
+		}
+
+		this.$desktop.append(result);
 	};
 
 	EmuOS.prototype._clearStoredDesktopIconOrder = function() {

@@ -1,8 +1,15 @@
 name: Deploy
-on: push
+
+# Purge Cloudflare only after GitHub Pages has published. A purge on push ran minutes before the new files were live,
+# so a request in between put the old files back in the cache.
+on:
+    workflow_run:
+        workflows: [pages-build-deployment]
+        types: [completed]
 
 jobs:
     deploy:
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
         runs-on: ubuntu-latest
         steps:
             - name: Purge cache emupedia.net
