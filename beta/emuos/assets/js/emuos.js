@@ -534,10 +534,8 @@
 				$icon.attr('data-xmas', icon_options['xmas'] ? 'true' : 'false').data('xmas', icon_options['xmas']);
 			}
 
-			if (typeof icon_options['xmas'] === 'undefined') {
-				// noinspection JSUnfilteredForInLoop
-				self.$desktop.append($icon);
-			} else if (moment().month() + 1 === 12 && moment().date() >= 23 && moment().date() <= 25 && $icon.attr('data-xmas') === 'true') {
+			// noinspection JSUnfilteredForInLoop
+			if (self._isIconInSeason(icon_options)) {
 				self.$desktop.append($icon);
 			}
 
@@ -1499,6 +1497,15 @@
 			e.stopPropagation();
 			$target.trigger('dblclick');
 		});
+	};
+
+	// Icons marked "xmas": true are only on the desktop in December
+	EmuOS.prototype._isIconInSeason = function(icon) {
+		if (typeof icon.xmas === 'undefined') {
+			return true;
+		}
+
+		return !!icon.xmas && moment().month() === 11;
 	};
 
 	EmuOS.prototype._getDesktopIconOrderKey = function() {
