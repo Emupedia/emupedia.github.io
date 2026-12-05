@@ -21,21 +21,20 @@
 		"shortcut": true,
 		"singleinstance": true,
 		"share": true
-	} ,
-	{
-		"name": "Adria Xmas pack",
+	} , {
+		"name": "Adria Xmas Pack",
 		"title": "External Website",
-		"icon": "https://cojmar.github.io/adria-xmas/assets/icon.png",
+		"icon": "assets/images/icons/desktop/adria-xmas",
 		"link": "https://cojmar.github.io/adria-xmas/",
-		"credits": "HTML5 Port<hr />Website: <a href=\"https://cojmar.github.io/night-vibe-online/\" target=\"_blank\">cojmar.github.io/night-vibe-online</a><br /><br />Author: <a href=\"https://github.com/cojmar\" target=\"_blank\">https://github.com/cojmar</a><br />Repository: <a href=\"https://github.com/cojmar/adria-xmas\" target=\"_blank\">github.com/cojmar/adria-xmas</a>",
+		"credits": "HTML5 Port<hr />Website: <a href=\"https://cojmar.github.io/adria-xmas/\" target=\"_blank\">cojmar.github.io/adria-xmas</a><br /><br />Author: <a href=\"https://github.com/cojmar\" target=\"_blank\">https://github.com/cojmar</a><br />Repository: <a href=\"https://github.com/cojmar/adria-xmas\" target=\"_blank\">github.com/cojmar/adria-xmas</a>",
 		"width": 1090,
 		"height": 780,
 		"new": true,
+		"xmas": true,
 		"newtab": true,
 		"shortcut": true,
 		"share": true
-	} ,
-	{
+	} , {
 		"name": "Night Vibe Online",
 		"title": "External Website",
 		"icon": "assets/images/icons/desktop/nightvibeonline",
@@ -250,6 +249,17 @@
 			"width": 1090,
 			"height": 780,
 			"new": true,
+			"newtab": true,
+			"shortcut": true,
+			"share": true
+		} , {
+			"name": "Adria Xmas Pack",
+			"title": "External Website",
+			"icon": "assets/images/icons/desktop/adria-xmas",
+			"link": "https://cojmar.github.io/adria-xmas/",
+			"credits": "HTML5 Port<hr />Website: <a href=\"https://cojmar.github.io/adria-xmas/\" target=\"_blank\">cojmar.github.io/adria-xmas</a><br /><br />Author: <a href=\"https://github.com/cojmar\" target=\"_blank\">https://github.com/cojmar</a><br />Repository: <a href=\"https://github.com/cojmar/adria-xmas\" target=\"_blank\">github.com/cojmar/adria-xmas</a>",
+			"width": 1090,
+			"height": 780,
 			"newtab": true,
 			"shortcut": true,
 			"share": true
