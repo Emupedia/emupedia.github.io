@@ -4491,7 +4491,7 @@
 		"folder": true,
 		"width": 780,
 		"height": 560,
-		"description": "Classic <a href=\"https://en.wikipedia.org/wiki/MS-DOS\" target=\"_blank\">MS-DOS</a> era games brought to the browser through DOSBox and dedicated ports. Includes landmark shooters, platformers, and strategy titles from the 1990s such as Doom, Wolfenstein 3D, Prince of Persia, Command &amp; Conquer, Quake, Diablo, and X-COM.",
+		"description": "Classic <a href=\"https://en.wikipedia.org/wiki/MS-DOS\" target=\"_blank\">MS-DOS</a> era games brought to the browser through DOSBox and dedicated ports. Includes landmark shooters, platformers, and strategy titles from the 1990s such as Doom, Wolfenstein 3D, Prince of Persia, Command &amp; Conquer, Quake, and X-COM.",
 		"items": [{
 			"name": "DOSBox",
 			"title": "Under Development",
@@ -4595,29 +4595,6 @@
 			"width": 640,
 			"height": 535,
 			"newtab": true,
-			"share": true
-		} , {
-			"name": "Half-Life 1",
-			"title": "Under Development",
-			"icon": "assets/images/icons/desktop/half-life1",
-			"link": "/emupedia-game-half-life1/",
-			"credits": "Emscripten Port<hr />Author(s): <a href=\"https://github.com/FWGS\" target=\"_blank\">github.com/FWGS</a><br />Repository: <a href=\"https://github.com/FWGS/xash3d\" target=\"_blank\">github.com/FWGS/xash3d</a><br />License: <a href=\"https://github.com/FWGS/xash3d/blob/master/COPYING\" target=\"_blank\">GPL-3.0</a><br /><br />All other assets<hr />Copyright Valve Software (formerly Sierra Studios)",
-			"disclaimer_abandoned": true,
-			"width": 640,
-			"height": 480,
-			"newtab": true,
-			"share": true
-		} , {
-			"name": "Diablo 1",
-			"title": "Under Development",
-			"icon": "assets/images/icons/desktop/diablo1",
-			"link": "https://d07riv.github.io/diabloweb/",
-			"credits": "Emscripten Port<hr />Website: <a href=\"https://d07riv.github.io/diabloweb/\" target=\"_blank\">d07riv.github.io/diabloweb</a><br /><br />Author: <a href=\"https://github.com/d07RiV\" target=\"_blank\">github.com/d07RiV</a><br />Repository: <a href=\"https://github.com/d07RiV/diabloweb\" target=\"_blank\">github.com/d07RiV/diabloweb</a><br /><br />Original Project<hr />Author(s): <a href=\"https://github.com/diasurgical/devilution#credits\" target=\"_blank\">github.com/diasurgical/devilution#credits</a><br />Repository: <a href=\"https://github.com/diasurgical/devilution\" target=\"_blank\">github.com/diasurgical/devilution</a><br />License: <a href=\"https://github.com/diasurgical/devilution/blob/master/LICENSE\" target=\"_blank\">Public domain</a><br /><br />All other assets<hr />Copyright Activision Blizzard (formerly Blizzard Entertainment)",
-			"disclaimer_abandoned": true,
-			"width": 640,
-			"height": 480,
-			"newtab": true,
-			"shortcut": true,
 			"share": true
 		} , {
 			"name": "Tomb Raider",
@@ -4981,6 +4958,73 @@
 			"width": 960,
 			"height": 720,
 			"share": true
+		} , {
+			"name": "Half-Life 1",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/half-life1",
+			"link": "/emupedia-game-half-life1/",
+			"credits": "Emscripten Port<hr />Author(s): <a href=\"https://github.com/FWGS\" target=\"_blank\">github.com/FWGS</a><br />Repository: <a href=\"https://github.com/FWGS/xash3d\" target=\"_blank\">github.com/FWGS/xash3d</a><br />License: <a href=\"https://github.com/FWGS/xash3d/blob/master/COPYING\" target=\"_blank\">GPL-3.0</a><br /><br />All other assets<hr />Copyright Valve Software (formerly Sierra Studios)",
+			"disclaimer_abandoned": true,
+			"width": 640,
+			"height": 480,
+			"newtab": true,
+			"share": true
+		} , {
+			"name": "Diablo 1",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/diablo1",
+			"link": "https://d07riv.github.io/diabloweb/",
+			"credits": "Emscripten Port<hr />Website: <a href=\"https://d07riv.github.io/diabloweb/\" target=\"_blank\">d07riv.github.io/diabloweb</a><br /><br />Author: <a href=\"https://github.com/d07RiV\" target=\"_blank\">github.com/d07RiV</a><br />Repository: <a href=\"https://github.com/d07RiV/diabloweb\" target=\"_blank\">github.com/d07RiV/diabloweb</a><br /><br />Original Project<hr />Author(s): <a href=\"https://github.com/diasurgical/devilution#credits\" target=\"_blank\">github.com/diasurgical/devilution#credits</a><br />Repository: <a href=\"https://github.com/diasurgical/devilution\" target=\"_blank\">github.com/diasurgical/devilution</a><br />License: <a href=\"https://github.com/diasurgical/devilution/blob/master/LICENSE\" target=\"_blank\">Public domain</a><br /><br />All other assets<hr />Copyright Activision Blizzard (formerly Blizzard Entertainment)",
+			"disclaimer_abandoned": true,
+			"width": 640,
+			"height": 480,
+			"newtab": true,
+			"shortcut": true,
+			"share": true
+		} , {
+			"name": "Plants vs. Zombies 1",
+			"icon": "assets/images/icons/desktop/pvz",
+			"link": "/emupedia-game-pvz/",
+			"credits": "Flash Port<hr />Website: <a href=\"https://www.ea.com/games/plants-vs-zombies/plants-vs-zombies\" target=\"_blank\">ea.com/games/plants-vs-zombies</a><br /><br />All other assets<hr />Copyright Electronic Arts (formerly PopCap Games)",
+			"disclaimer": true,
+			"width": 540,
+			"height": 405,
+			"newtab": true,
+			"share": true
+		} , {
+			"name": "Starcraft Multiplayer",
+			"alternate_name": "Starcraft",
+			"icon": "assets/images/icons/desktop/starcraft",
+			"link": "https://starcraft.floospart.serv00.net/",
+			"credits": "Multiplayer by vm10k<hr />Website: <a href=\"https://www.nvhae.com/starcraft/\" target=\"_blank\">nvhae.com/starcraft</a><br /><br />Author: <a href=\"https://github.com/gloomyson\" target=\"_blank\">github.com/gloomyson</a><br />Repository: <a href=\"https://github.com/gloomyson/SC_Js\" target=\"_blank\">github.com/gloomyson/SC_Js</a><br />License: <a href=\"https://github.com/gloomyson/SC_Js/blob/master/LICENSE.md\" target=\"_blank\">MIT</a><br />All other assets<hr />Copyright Blizzard Entertainment, Inc",
+			"width": 902,
+			"height": 610,
+			"disclaimer": true,
+			"newtab": true,
+			"shortcut": true,
+			"share": true
+		} , {
+			"name": "The Binding of Isaac",
+			"title": "External Website",
+			"icon": "assets/images/icons/desktop/binding-of-isaac",
+			"link": "/emupedia-game-binding-of-isaac/",
+			"credits": "Original project<hr />Website: <a href=\"https://store.steampowered.com/app/113204/Binding_of_Isaac_Wrath_of_the_Lamb/\" target=\"_blank\">Binding_of_Isaac_Wrath_of_the_Lamb</a><br />Copyright: Edmund McMillen & Florian Himsl",
+			"disclaimer": true,
+			"width": 800,
+			"height": 600,
+			"newtab": true,
+			"shortcut": true,
+			"share": true
+		} , {
+			"name": "Command and Conquer",
+			"icon": "assets/images/icons/desktop/command-and-conquer1",
+			"link": "/emupedia-game-command-and-conquer1/",
+			"credits": "HTML5 Port<hr />Website: <a href=\"https://www.adityaravishankar.com/projects/games/command-and-conquer/\" target=\"_blank\">adityaravishankar.com/projects/games/command-and-conquer</a><br /><br />Author: <a href=\"https://github.com/adityaravishankar\" target=\"_blank\">github.com/adityaravishankar</a><br />Repository: <a href=\"https://github.com/adityaravishankar/command-and-conquer\" target=\"_blank\">github.com/adityaravishankar/command-and-conquer</a><br /><br />All other assets<hr />Copyright Electronic Arts (formerly Westwood Studios)",
+			"disclaimer_abandoned": true,
+			"width": 640,
+			"height": 535,
+			"newtab": true,
+			"share": true
 		}]
 	} , {
 		"name": "Flash Games",
@@ -5013,6 +5057,16 @@
 			"height": 600,
 			"newtab": true,
 			"shortcut": true,
+			"share": true
+		} , {
+			"name": "Plants vs. Zombies 1",
+			"icon": "assets/images/icons/desktop/pvz",
+			"link": "/emupedia-game-pvz/",
+			"credits": "Flash Port<hr />Website: <a href=\"https://www.ea.com/games/plants-vs-zombies/plants-vs-zombies\" target=\"_blank\">ea.com/games/plants-vs-zombies</a><br /><br />All other assets<hr />Copyright Electronic Arts (formerly PopCap Games)",
+			"disclaimer": true,
+			"width": 540,
+			"height": 405,
+			"newtab": true,
 			"share": true
 		}]
 	} , {
@@ -5219,6 +5273,29 @@
 			"newtab": true,
 			"shortcut": true,
 			"share": true
+		} , {
+			"name": "Happy Wheels",
+			"title": "External Website",
+			"icon": "assets/images/icons/desktop/happy-wheels",
+			"link": "/emupedia-game-happy-wheels/flash/",
+			"credits": "Original project<hr />Website: <a href=\"https://totaljerkface.com/happy_wheels.tjf\" target=\"_blank\">totaljerkface.com/happy_wheels.tjf</a><br />Copyright: Fancy Force",
+			"disclaimer_abandoned": true,
+			"width": 900,
+			"height": 500,
+			"newtab": true,
+			"shortcut": true,
+			"share": true
+		} , {
+			"name": "Five Nights at Freddy's Collection",
+			"icon": "assets/images/icons/desktop/fnaf",
+			"link": "/emupedia-game-fnaf/",
+			"credits": "HTML5 Port<hr />Website: <a href=\"https://irv77.github.io/hd_fnaf/\" target=\"_blank\">irv77.github.io/hd_fnaf</a><br /><br />Author: <a href=\"https://github.com/irv77\" target=\"_blank\">github.com/irv77</a><br />Repository: <a href=\"https://github.com/irv77/hd_fnaf/\" target=\"_blank\">github.com/irv77/hd_fnaf</a><br /><br />Game Engine<hr />Author: <a href=\"https://www.clickteam.com/\" target=\"_blank\">clickteam.com</a><br />Engine: <a href=\"https://www.clickteam.com/multimedia-fusion-2\" target=\"_blank\">clickteam.com/multimedia-fusion-2</a><br /><br />Original project<hr />Website: <a href=\"https://scottgames.com/\" target=\"_blank\">scottgames.com</a><br /><br />Author: Scott Braden Cawthon<br />Copyright ScottGames",
+			"width": 1280,
+			"height": 720,
+			"disclaimer": true,
+			"newtab": true,
+			"shortcut": true,
+			"share": true
 		}]
 	} , {
 		"name": "Browser Games",
@@ -5237,17 +5314,6 @@
 			"height": 560,
 			"description": "Free casual puzzle games from Microsoft hosted on <a href=\"https://zone.msn.com/\" target=\"_blank\">MSN Zone</a>, including Minesweeper, Solitaire Collection, Mahjong, Sudoku, Jigsaw, Jewel, Bubble, and Ultimate Word Games.",
 			"items": [{
-				"name": "Dino Arena Multiplayer",
-				"alternate_name": "Dino Run",
-				"icon": "assets/images/icons/desktop/dino",
-				"link": "https://ezzeldeen.serv00.net/app",
-				"credits": "Multiplayer by vm10k<hr />Website: <a href=\"chrome://dino\" target=\"_blank\">chrome://dino</a><br /><br />Author: Google<br /><br />All other assets<hr />Copyright Google",
-				"width": 1068,
-				"height": 705,
-				"newtab": true,
-				"shortcut": true,
-				"share": true
-			} , {
 				"name": "Microsoft Minesweeper",
 				"title": "External Website",
 				"icon": "assets/images/icons/desktop/microsoft-minesweeper",
@@ -5406,6 +5472,17 @@
 			"width": 720,
 			"height": 480,
 			"newtab": true,
+			"share": true
+		} , {
+			"name": "Dino Arena Multiplayer",
+			"alternate_name": "Dino Run",
+			"icon": "assets/images/icons/desktop/dino",
+			"link": "https://ezzeldeen.serv00.net/app",
+			"credits": "Multiplayer by vm10k<hr />Website: <a href=\"chrome://dino\" target=\"_blank\">chrome://dino</a><br /><br />Author: Google<br /><br />All other assets<hr />Copyright Google",
+			"width": 1068,
+			"height": 705,
+			"newtab": true,
+			"shortcut": true,
 			"share": true
 		}]
 	} , {
