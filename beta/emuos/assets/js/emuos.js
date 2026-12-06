@@ -377,20 +377,7 @@
 
 			if (typeof icon_options['credits'] !== 'undefined') {
 				if (typeof icon_options['link'] !== 'undefined') {
-					var share_link = '';
-					var copy_link = '';
-
-					if (icon_options['share'] === true) {
-						if (~icon_options['link'].indexOf('http')) {
-							share_link = location.origin.toString() + location.pathname.toString() + '#/' + icon_options['link'];
-							copy_link = '<button type="button" onclick="copyToClipboard(\'' + share_link + '\', this)" class="ui-button ui-button-icon-only ui-widget ui-corner-all" title="Copy to Clipboard"><span class="ui-button-icon ui-icon ui-icon-copy"></span></button>';
-							icon_options['credits'] = 'Share Link: <a href="' + share_link + '" target="_blank">' + icon_options['link'] + '</a> ' + copy_link +  '<br /><br />' + icon_options['credits'];
-						} else {
-							share_link = location.origin.toString() + location.pathname.toString() + '#/' + icon_options['link'].slice(1, -1);
-							copy_link = '<button type="button" onclick="copyToClipboard(\'' + share_link + '\', this)" class="ui-button ui-button-icon-only ui-widget ui-corner-all" title="Copy to Clipboard"><span class="ui-button-icon ui-icon ui-icon-copy"></span></button>';
-							icon_options['credits'] = 'Share Link: <a href="' + share_link + '" target="_blank">' + icon_options['link'].slice(1, -1) + '</a> ' + copy_link +  '<br /><br />' + icon_options['credits'];
-						}
-					}
+					icon_options['credits'] = self._getShareLinkHtml(icon_options) + icon_options['credits'];
 				}
 
 				if (typeof icon_options['disclaimer_abandoned'] !== 'undefined') {
@@ -2176,6 +2163,28 @@
 		return link.indexOf('http') === 0 ? link : root + link;
 	};
 
+	// The "Share Link" line of the About dialog, only for entries marked "share": true
+	EmuOS.prototype._getShareLinkHtml = function(item) {
+		if (!item || item['share'] !== true || typeof item['link'] !== 'string') {
+			return '';
+		}
+
+		var label = ~item['link'].indexOf('http') ? item['link'] : item['link'].slice(1, -1);
+		var share_link = location.origin.toString() + location.pathname.toString() + '#/' + label;
+		var copy_link = '<button type="button" onclick="copyToClipboard(\'' + share_link + '\', this)" class="ui-button ui-button-icon-only ui-widget ui-corner-all" title="Copy to Clipboard"><span class="ui-button-icon ui-icon ui-icon-copy"></span></button>';
+
+		return 'Share Link: <a href="' + share_link + '" target="_blank">' + label + '</a> ' + copy_link + '<br /><br />';
+	};
+
+	// Entries inside folders never go through the desktop icon loop, so their About dialog gets the Share Link here
+	EmuOS.prototype._getCreditsWithShareLink = function(item) {
+		if (typeof item.credits !== 'string' || item.credits.indexOf('Share Link:') === 0) {
+			return item.credits;
+		}
+
+		return this._getShareLinkHtml(item) + item.credits;
+	};
+
 	EmuOS.prototype._launchFolderItem = function(item, folderPath) {
 		var self = this;
 		var name = typeof item.name !== 'undefined' ? item.name : 'Untitled';
@@ -2237,7 +2246,7 @@
 			newtab: item.newtab,
 			width: item.width,
 			height: item.height,
-			credits: item.credits
+			credits: self._getCreditsWithShareLink(item)
 		});
 	};
 
@@ -2621,7 +2630,8 @@
 		return html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/\s+\n/g, '\n').trim();
 	};
 
-	EmuOS.prototype._formatSidebarCredits = function(credits) {
+	// The sidebar shows every link as its full URL, the About dialog keeps the short link text of the catalog
+	EmuOS.prototype._formatSidebarCredits = function(credits, keepLinkText) {
 		if (typeof credits !== 'string' || credits === '') {
 			return '';
 		}
@@ -2630,13 +2640,15 @@
 
 		var $wrap = $('<div/>').html(credits);
 
-		$wrap.find('a[href]').each(function() {
-			var href = this.getAttribute('href');
+		if (!keepLinkText) {
+			$wrap.find('a[href]').each(function() {
+				var href = this.getAttribute('href');
 
-			if (href) {
-				$(this).text(href);
-			}
-		});
+				if (href) {
+					$(this).text(href);
+				}
+			});
+		}
 
 		return $wrap.html();
 	};
@@ -4956,7 +4968,7 @@
 
 		// noinspection JSValidateTypes
 		win.window({
-			help: credits ? self._formatSidebarCredits(credits) : credits,
+			help: credits ? self._formatSidebarCredits(credits, true) : credits,
 			newtab: newtab,
 			newtabUrl: src,
 			fullscreen: true,
