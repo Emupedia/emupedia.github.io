@@ -33,6 +33,19 @@
 	visibility: visible;
 }
 
+/* Folder windows scroll their icons, so the tooltip is fixed to the viewport: an absolute one is clipped by the window and adds scrollbars */
+/*noinspection CssUnresolvedCustomProperty*/
+.emuos-folder-item[data-title]:after {
+	position: fixed;
+}
+
+/*noinspection CssUnresolvedCustomProperty*/
+.emuos-folder-item[data-title]:hover:after {
+	left: calc(var(--mouse-client-x, 0px) + 10px);
+	top: calc(var(--mouse-client-y, 0px) - 20px);
+	transform: translateX(min(0px, calc(100vw - var(--mouse-client-x, 0px) - 10px - 100%)));
+}
+
 .iframe[data-title]:after {
 	display: none;
 }
