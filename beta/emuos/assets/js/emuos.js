@@ -1338,6 +1338,8 @@
 			var relY = e.pageY - parentOffset.top;
 			self.$html.get(0).style.setProperty('--mouse-x', relX + 'px');
 			self.$html.get(0).style.setProperty('--mouse-y', relY + 'px');
+			self.$html.get(0).style.setProperty('--mouse-client-x', e.clientX + 'px');
+			self.$html.get(0).style.setProperty('--mouse-client-y', e.clientY + 'px');
 		});
 
 		Router.config({mode: 'hash', root: root});
@@ -1499,13 +1501,23 @@
 		});
 	};
 
-	// Icons marked "xmas": true are only on the desktop in December
+	// Icons marked "xmas": true are only on the desktop in December, or only from the first to the last day of "xmasdays": [first, last]
 	EmuOS.prototype._isIconInSeason = function(icon) {
 		if (typeof icon.xmas === 'undefined') {
 			return true;
 		}
 
-		return !!icon.xmas && moment().month() === 11;
+		var now = moment();
+
+		if (!icon.xmas || now.month() !== 11) {
+			return false;
+		}
+
+		if (Array.isArray(icon.xmasdays)) {
+			return now.date() >= icon.xmasdays[0] && now.date() <= icon.xmasdays[1];
+		}
+
+		return true;
 	};
 
 	EmuOS.prototype._getDesktopIconOrderKey = function() {

@@ -119,7 +119,8 @@
 		"height": 480,
 		"newtab": true,
 		"shortcut": true,
-		"xmas": true
+		"xmas": true,
+		"xmasdays": [23, 25]
 	} , {
 		"name": "Similar OS",
 		"title": "Folder",
