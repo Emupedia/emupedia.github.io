@@ -5702,6 +5702,7 @@
 		"share": true
 	} , {
 		"name": "YouTube",
+		"title": "External Website",
 		"icon": "assets/images/icons/desktop/youtube",
 		"link": "https://youtube.com",
 		"target": "_blank",
@@ -5711,6 +5712,7 @@
 		"share": true
 	} , {
 		"name": "TikTok",
+		"title": "External Website",
 		"icon": "assets/images/icons/desktop/tiktok",
 		"link": "https://tiktok.com",
 		"target": "_blank",
