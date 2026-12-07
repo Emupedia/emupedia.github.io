@@ -1,11 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="-20 -20 40 40">
-	<!-- a six-armed crystal with a soft glow, modelled on the one in the Adria Xmas Pack (cojmar.github.io/adria-xmas) -->
-	<filter id="glow" filterUnits="userSpaceOnUse" x="-20" y="-20" width="40" height="40">
-		<feGaussianBlur in="SourceAlpha" stdDeviation="1.7" />
-		<feColorMatrix values="0 0 0 0 .745  0 0 0 0 .882  0 0 0 0 1  0 0 0 .9 0" />
-		<feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
-	</filter>
-	<g filter="url(#glow)" fill="none" stroke="#fff" stroke-opacity=".92" stroke-linecap="round">
+	<!-- a six-armed crystal modelled on the one in the Adria Xmas Pack (cojmar.github.io/adria-xmas), in the colour and with the fade of the other flakes -->
+	<radialGradient id="fade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="21"><stop offset="0" stop-color="#d1dbe2" stop-opacity="1" /><stop offset="0.14" stop-color="#d1dbe2" stop-opacity="1" /><stop offset="0.29" stop-color="#d1dbe2" stop-opacity="0.99" /><stop offset="0.43" stop-color="#d1dbe2" stop-opacity="0.96" /><stop offset="0.57" stop-color="#d1dbe2" stop-opacity="0.87" /><stop offset="0.71" stop-color="#d1dbe2" stop-opacity="0.71" /><stop offset="0.86" stop-color="#d1dbe2" stop-opacity="0.5" /><stop offset="1" stop-color="#d1dbe2" stop-opacity="0.12" /></radialGradient>
+	<g fill="none" stroke="url(#fade)" stroke-linecap="round">
 		<g id="arm">
 			<path stroke-width="1.56" d="M0 0V-14.5" />
 			<path stroke-width="1.1" d="M0-7.98l4.35-4.35M0-7.98l-4.35-4.35M0-12.33l2.61-2.61M0-12.33l-2.61-2.61" />
@@ -15,6 +11,6 @@
 		<use href="#arm" transform="rotate(180)" />
 		<use href="#arm" transform="rotate(240)" />
 		<use href="#arm" transform="rotate(300)" />
-		<circle r="1.8" fill="#fff" fill-opacity=".95" stroke="none" />
+		<circle r="1.8" fill="#d1dbe2" stroke="none" />
 	</g>
 </svg>
