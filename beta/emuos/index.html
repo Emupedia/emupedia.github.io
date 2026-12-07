@@ -1313,7 +1313,7 @@
 			}
 
 			$sys.version = '{{ site.github.build_revision }}';
-			$sys.date = '{{ site.github.public_repositories | where:"id", 52881539 | first | jsonify }}';
+			$sys.date = '{{ site.time | date: "%s" }}';
 
 			// noinspection ThisExpressionReferencesGlobalObjectJS
 			(function(global) {
