@@ -24,11 +24,13 @@
 	var FLAKE_TOP = -200;
 	// how long one turn of a spinning flake takes, in milliseconds, the same as "emuos-spin" in the stylesheet
 	var SPIN_PERIOD = 2000;
-	// the largest size of a flake, in pixels
+	// the number of flake pictures: flake_1.svg, flake_2.svg and so on
+	var FLAKE_IMAGES = 6;
+	// the smallest and the largest size of a flake, in pixels
+	var FLAKE_MIN_SIZE = 12;
 	var FLAKE_MAX_SIZE = 38;
-	// the worker keeps what it draws on one sheet, in a grid of cells with a free edge around each of them
-	var ATLAS_COLUMNS = 16;
-	var ATLAS_PADDING = 1;
+	// the free edge around every picture on the sheet the worker draws from, in pixels
+	var SHEET_PADDING = 1;
 	// the canvas of the worker is kept within the number of pixels of a 4K screen
 	var MAX_CANVAS_PIXELS = 3840 * 2160;
 	// how long the worker has to answer before the flakes are drawn as elements instead, in milliseconds
@@ -67,7 +69,7 @@
 	}
 
 	function getFlakeSrc(flakeBase, flakeIndex) {
-		return flakeBase + flakeIndex + ".png";
+		return flakeBase + flakeIndex + ".svg";
 	}
 
 	function preloadFlakeImages(flakeBase) {
@@ -75,7 +77,14 @@
 			return flakePreloadPromise;
 		}
 
-		flakePreloadPromise = Promise.all([1, 2, 3, 4, 5].map(function (flakeIndex) {
+		var indexes = [];
+		var i;
+
+		for (i = 1; i <= FLAKE_IMAGES; i++) {
+			indexes.push(i);
+		}
+
+		flakePreloadPromise = Promise.all(indexes.map(function (flakeIndex) {
 			return new Promise(function (resolve) {
 				var image = new Image();
 
@@ -190,8 +199,8 @@
 		var left = random(0, 100);
 		var rotateEnd = randomFallRotate2d(spin3d);
 		var shakeOffset = random(0, 3);
-		var flakeIndex = 1 + Math.floor(Math.random() * 5);
-		var size = random(12, FLAKE_MAX_SIZE);
+		var flakeIndex = 1 + Math.floor(Math.random() * FLAKE_IMAGES);
+		var size = random(FLAKE_MIN_SIZE, FLAKE_MAX_SIZE);
 		var opacity = random(0.5, 1.3);
 		var motion = bucketMotion(duration, rotateEnd, shakeOffset, left);
 
@@ -417,10 +426,61 @@
 			isDesktopChromium() &&
 			typeof global.Worker === "function" &&
 			typeof global.OffscreenCanvas === "function" &&
-			typeof global.createImageBitmap === "function" &&
+			typeof global.OffscreenCanvas.prototype.transferToImageBitmap === "function" &&
 			typeof global.HTMLCanvasElement === "function" &&
 			typeof global.HTMLCanvasElement.prototype.transferControlToOffscreen === "function" &&
 			hasFastGraphics();
+	}
+
+	// A worker cannot draw an SVG, so the page draws every flake picture for it, at every size a flake can have on screen
+	// in whole pixels, all on one sheet. The worker only copies from the sheet, which makes its flakes as sharp as flakes
+	// that are elements. One sheet is also what the graphics card draws fastest from.
+	// The sizes are stacked in columns: "rows" holds the left and the top of every size, and the pictures of a size stand
+	// side by side from there.
+	function drawFlakeSheet(images, scale) {
+		var smallest = Math.max(1, Math.round(FLAKE_MIN_SIZE * scale));
+		var largest = Math.max(smallest, Math.round(FLAKE_MAX_SIZE * scale));
+		var columnWidth = images.length * (largest + 2 * SHEET_PADDING);
+		var area = 0;
+		var rows = [];
+		var left = 0;
+		var top = 0;
+		var height = 0;
+		var pixels;
+		var i;
+
+		for (pixels = smallest; pixels <= largest; pixels++) {
+			area += columnWidth * (pixels + 2 * SHEET_PADDING);
+		}
+
+		// about as wide as it is tall
+		for (pixels = smallest; pixels <= largest; pixels++) {
+			if (top > 0 && top + pixels + 2 * SHEET_PADDING > Math.sqrt(area)) {
+				left += columnWidth;
+				top = 0;
+			}
+
+			rows.push(left, top);
+			top += pixels + 2 * SHEET_PADDING;
+			height = Math.max(height, top);
+		}
+
+		var sheet = new global.OffscreenCanvas(left + columnWidth, height);
+		var brush = sheet.getContext("2d");
+
+		for (pixels = smallest; pixels <= largest; pixels++) {
+			for (i = 0; i < images.length; i++) {
+				brush.drawImage(
+					images[i],
+					rows[(pixels - smallest) * 2] + i * (pixels + 2 * SHEET_PADDING) + SHEET_PADDING,
+					rows[(pixels - smallest) * 2 + 1] + SHEET_PADDING,
+					pixels,
+					pixels
+				);
+			}
+		}
+
+		return { bitmap: sheet.transferToImageBitmap(), smallest: smallest, largest: largest, rows: rows };
 	}
 
 	// The drawing loop of the worker. It keeps the schedule the elements keep: the first flakes start one after the other,
@@ -428,13 +488,7 @@
 	function runWorker(scope) {
 		var canvas = null;
 		var context = null;
-		var images = null;
-		var atlas = null;
-		var brush = null;
-		var atlasCell = 0;
-		var atlasFree = [];
-		var atlasVersion = 0;
-		var shared = {};
+		var sheet = null;
 		var options = mergeOptions();
 		var view = { vw: 0, vh: 0, scale: 1 };
 		var flakes = [];
@@ -466,113 +520,8 @@
 				size: Number(look.size),
 				opacity: Math.min(1, Number(look.opacity)),
 				spin: look.spin3d,
-				spinDelay: Number(look.spinDelay) * 1000,
-				cell: -1,
-				spriteVersion: 0,
-				spriteSize: 0,
-				sourceX: 0,
-				sourceY: 0,
-				sourceWidth: 0,
-				sourceHeight: 0
+				spinDelay: Number(look.spinDelay) * 1000
 			};
-		}
-
-		// Everything a frame draws comes from one sheet, the atlas, because the graphics card draws a hundred pieces of one
-		// picture far faster than a hundred pictures. A new sheet makes every flake draw its piece again.
-		function buildAtlas(cells) {
-			var largest = Math.ceil(FLAKE_MAX_SIZE * view.scale);
-			var i;
-
-			for (i = 0; i < images.length; i++) {
-				largest = Math.max(largest, images[i].width, images[i].height);
-			}
-
-			atlasCell = largest + 2 * ATLAS_PADDING;
-			atlas = new scope.OffscreenCanvas(ATLAS_COLUMNS * atlasCell, Math.ceil(cells / ATLAS_COLUMNS) * atlasCell);
-			brush = atlas.getContext("2d");
-			brush.imageSmoothingQuality = "high";
-			atlasFree = [];
-			shared = {};
-			atlasVersion++;
-
-			for (i = Math.ceil(cells / ATLAS_COLUMNS) * ATLAS_COLUMNS - 1; i >= 0; i--) {
-				atlasFree.push(i);
-			}
-		}
-
-		function takeCell() {
-			if (atlasFree.length === 0) {
-				buildAtlas(2 * Math.ceil(atlas.height / atlasCell) * ATLAS_COLUMNS);
-			}
-
-			return atlasFree.pop();
-		}
-
-		function releaseSprite(flake) {
-			if (flake.cell >= 0 && flake.spriteVersion === atlasVersion) {
-				atlasFree.push(flake.cell);
-			}
-
-			flake.cell = -1;
-			flake.spriteVersion = 0;
-		}
-
-		// What a frame draws for a flake, put on the atlas once, in the two ways the browser draws a flake that is an element.
-		// A flake that is fully opaque and does not spin is shown straight from its image, scaled and turned in one go.
-		// The browser halves that image until it is at most twice as large as the flake, and so does this. Flakes share
-		// those images.
-		// Any other flake is first drawn at the size and the opacity it has on screen, and a frame then only moves and turns
-		// that copy.
-		function prepareSprite(flake) {
-			if (flake.spriteVersion === atlasVersion) {
-				return;
-			}
-
-			var image = images[flake.image];
-			var pixels = Math.max(1, Math.round(flake.size * view.scale));
-			var width = pixels;
-			var height = pixels;
-			var opacity = flake.opacity;
-			var key = null;
-			var cell;
-
-			flake.cell = -1;
-
-			if (flake.opacity >= 1 && !flake.spin) {
-				var level = 0;
-
-				while ((image.width >> level) > 2 * flake.size * view.scale) {
-					level++;
-				}
-
-				width = Math.max(1, image.width >> level);
-				height = Math.max(1, image.height >> level);
-				opacity = 1;
-				key = flake.image + "/" + level;
-			}
-
-			cell = key === null ? undefined : shared[key];
-
-			if (cell === undefined) {
-				cell = takeCell();
-
-				if (key === null) {
-					flake.cell = cell;
-				} else {
-					shared[key] = cell;
-				}
-
-				brush.clearRect((cell % ATLAS_COLUMNS) * atlasCell, Math.floor(cell / ATLAS_COLUMNS) * atlasCell, atlasCell, atlasCell);
-				brush.globalAlpha = opacity;
-				brush.drawImage(image, (cell % ATLAS_COLUMNS) * atlasCell + ATLAS_PADDING, Math.floor(cell / ATLAS_COLUMNS) * atlasCell + ATLAS_PADDING, width, height);
-			}
-
-			flake.sourceX = (cell % ATLAS_COLUMNS) * atlasCell + ATLAS_PADDING;
-			flake.sourceY = Math.floor(cell / ATLAS_COLUMNS) * atlasCell + ATLAS_PADDING;
-			flake.sourceWidth = width;
-			flake.sourceHeight = height;
-			flake.spriteSize = pixels / view.scale;
-			flake.spriteVersion = atlasVersion;
 		}
 
 		function drawFlake(flake, now) {
@@ -606,9 +555,23 @@
 				d = d2;
 			}
 
-			prepareSprite(flake);
+			// the picture at the size the flake has on screen, which is what an element shows too
+			var pixels = Math.min(sheet.largest, Math.max(sheet.smallest, Math.round(flake.size * view.scale)));
+			var row = (pixels - sheet.smallest) * 2;
+
+			context.globalAlpha = flake.opacity;
 			context.setTransform(a * view.scale, b * view.scale, c * view.scale, d * view.scale, x * view.scale, y * view.scale);
-			context.drawImage(atlas, flake.sourceX, flake.sourceY, flake.sourceWidth, flake.sourceHeight, -half, -half, flake.spriteSize, flake.spriteSize);
+			context.drawImage(
+				sheet.bitmap,
+				sheet.rows[row] + flake.image * (pixels + 2 * SHEET_PADDING) + SHEET_PADDING,
+				sheet.rows[row + 1] + SHEET_PADDING,
+				pixels,
+				pixels,
+				-half,
+				-half,
+				pixels / view.scale,
+				pixels / view.scale
+			);
 		}
 
 		function clear() {
@@ -645,8 +608,6 @@
 				var flake = flakes[i];
 
 				if (now >= flake.endAt) {
-					releaseSprite(flake);
-
 					if (!options.loop) {
 						flakes.splice(i, 1);
 						i--;
@@ -678,7 +639,6 @@
 		function stop() {
 			running = false;
 			cancelFrame();
-			flakes.forEach(releaseSprite);
 			flakes = [];
 			clear();
 		}
@@ -715,15 +675,20 @@
 			}
 		}
 
-		function resize(size) {
+		// a new size of the canvas, with a new sheet when the pictures have to be drawn at another scale
+		function resize(size, newSheet) {
 			canvas.width = size.width;
 			canvas.height = size.height;
 			view.vw = size.vw;
 			view.vh = size.vh;
+			view.scale = size.scale;
 
-			if (atlas === null || view.scale !== size.scale) {
-				view.scale = size.scale;
-				buildAtlas(Math.max(options.count, flakes.length) + ATLAS_COLUMNS);
+			if (newSheet) {
+				if (sheet) {
+					sheet.bitmap.close();
+				}
+
+				sheet = newSheet;
 			}
 
 			// a canvas is emptied when its size changes, so it is drawn again at once
@@ -738,7 +703,6 @@
 
 			if (message.type === "init") {
 				canvas = message.canvas;
-				images = message.images;
 
 				if (typeof scope.requestAnimationFrame === "function" && typeof scope.OffscreenCanvas === "function") {
 					context = canvas.getContext("2d");
@@ -749,7 +713,7 @@
 					return;
 				}
 
-				resize(message.size);
+				resize(message.size, message.sheet);
 				setHidden(message.hidden);
 				scope.postMessage({ type: "ready" });
 			} else if (!context) {
@@ -763,7 +727,7 @@
 			} else if (message.type === "options") {
 				options = mergeOptions(message.options);
 			} else if (message.type === "resize") {
-				resize(message.size);
+				resize(message.size, message.sheet);
 			} else if (message.type === "hidden") {
 				setHidden(message.hidden);
 			}
@@ -783,9 +747,12 @@
 		this.renderer = null;
 		this.worker = null;
 		this.workerReady = false;
-		this.workerPending = false;
 		this.workerTimer = null;
 		this.canvas = null;
+		this.images = null;
+		this.sheetScale = 0;
+		this.scaleQuery = null;
+		this.onScaleChange = this.onScaleChange.bind(this);
 		this.destroyed = false;
 		this.onResize = this.onResize.bind(this);
 		this.onFlakeFinish = this.onFlakeFinish.bind(this);
@@ -1023,9 +990,9 @@
 
 	// ------------------------------------------------------------------------------------------------ the worker's side
 
-	SnowfallEffect.prototype.tellWorker = function (message) {
+	SnowfallEffect.prototype.tellWorker = function (message, transfer) {
 		if (this.worker && this.workerReady) {
-			this.worker.postMessage(message);
+			this.worker.postMessage(message, transfer || []);
 		}
 	};
 
@@ -1050,40 +1017,62 @@
 	};
 
 	SnowfallEffect.prototype.onResize = function () {
-		if (this.canvas) {
-			this.tellWorker({ type: "resize", size: this.measureCanvas() });
+		if (!this.canvas || !this.workerReady) {
+			return;
+		}
+
+		var size = this.measureCanvas();
+		var message = { type: "resize", size: size };
+		var transfer = [];
+
+		// another zoom or another screen: the pictures are drawn again at the new scale
+		if (size.scale !== this.sheetScale) {
+			message.sheet = drawFlakeSheet(this.images, size.scale);
+			this.sheetScale = size.scale;
+			transfer.push(message.sheet.bitmap);
+		}
+
+		this.tellWorker(message, transfer);
+	};
+
+	// A window that moves to a screen with another scale keeps its size, so no "resize" tells about it. A media query
+	// for the scale of the moment does, once, and is then asked again for the new scale.
+	SnowfallEffect.prototype.watchScale = function () {
+		this.unwatchScale();
+
+		if (typeof window.matchMedia === "function") {
+			this.scaleQuery = window.matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)");
+
+			if (typeof this.scaleQuery.addEventListener === "function") {
+				this.scaleQuery.addEventListener("change", this.onScaleChange);
+			}
 		}
 	};
 
-	SnowfallEffect.prototype.startWorker = function (images) {
-		var self = this;
+	SnowfallEffect.prototype.unwatchScale = function () {
+		if (this.scaleQuery && typeof this.scaleQuery.removeEventListener === "function") {
+			this.scaleQuery.removeEventListener("change", this.onScaleChange);
+		}
 
+		this.scaleQuery = null;
+	};
+
+	SnowfallEffect.prototype.onScaleChange = function () {
+		this.watchScale();
+		this.onResize();
+	};
+
+	SnowfallEffect.prototype.startWorker = function (images) {
 		if (this.worker) {
 			this.tellWorker({ type: "start", options: this.options, hidden: document.hidden });
 			return;
 		}
 
-		if (this.workerPending) {
-			return;
-		}
-
-		this.workerPending = true;
-
-		Promise.all(images.map(function (image) {
-			return global.createImageBitmap(image);
-		})).then(function (bitmaps) {
-			self.workerPending = false;
-
-			if (!self.destroyed) {
-				self.createWorker(bitmaps);
-			}
-		}).catch(function () {
-			self.workerPending = false;
-			self.drawWithElements();
-		});
+		this.images = images;
+		this.createWorker();
 	};
 
-	SnowfallEffect.prototype.createWorker = function (bitmaps) {
+	SnowfallEffect.prototype.createWorker = function () {
 		var self = this;
 		var canvas = document.createElement("canvas");
 		var worker;
@@ -1094,7 +1083,10 @@
 		this.canvas = canvas;
 
 		var size = this.measureCanvas();
+		var sheet = drawFlakeSheet(this.images, size.scale);
 		var surface = canvas.transferControlToOffscreen();
+
+		this.sheetScale = size.scale;
 
 		worker = new Worker(scriptUrl);
 		this.worker = worker;
@@ -1107,6 +1099,8 @@
 			if (event.data.type === "ready") {
 				clearTimeout(self.workerTimer);
 				self.workerReady = true;
+				// the window may have changed while the worker was starting
+				self.onResize();
 
 				if (self.running) {
 					self.tellWorker({ type: "start", options: self.options, hidden: document.hidden });
@@ -1130,12 +1124,14 @@
 		}, WORKER_TIMEOUT);
 
 		window.addEventListener("resize", this.onResize);
-		worker.postMessage({ type: "init", canvas: surface, images: bitmaps, size: size, hidden: document.hidden }, [surface].concat(bitmaps));
+		this.watchScale();
+		worker.postMessage({ type: "init", canvas: surface, sheet: sheet, size: size, hidden: document.hidden }, [surface, sheet.bitmap]);
 	};
 
 	SnowfallEffect.prototype.removeWorker = function () {
 		clearTimeout(this.workerTimer);
 		window.removeEventListener("resize", this.onResize);
+		this.unwatchScale();
 
 		if (this.worker) {
 			this.worker.terminate();
