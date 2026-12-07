@@ -10,6 +10,10 @@
 	var SHAKE_AMPLITUDE = 80;
 	var SAMPLE_INTERVAL = 0.3;
 	var KEYFRAME_CACHE_LIMIT = 512;
+	// how often the scheduler starts the flakes that are due and recycles the ones that have landed, in milliseconds
+	var TICK_INTERVAL = 500;
+	// how long a flake that has landed waits below the page to be recycled, far longer than the scheduler can be late
+	var HOLD_SECONDS = 120;
 	var keyframeCache = {};
 	var keyframeCacheKeys = [];
 	var flakePreloadPromise = null;
@@ -163,6 +167,8 @@
 
 		var keyframes = [];
 		var steps = Math.max(4, Math.ceil(duration / SAMPLE_INTERVAL));
+		// the fall takes the first part of the animation, a flake that has landed waits for the rest
+		var fallShare = duration / (duration + HOLD_SECONDS);
 		var i;
 
 		for (i = 0; i <= steps; i++) {
@@ -173,11 +179,17 @@
 			var rotate = (rotateEnd * t).toFixed(2);
 
 			keyframes.push({
-				offset: t,
+				offset: t * fallShare,
 				transform: "translate3d(calc(" + leftPercent + "vw + " + x.toFixed(2) +
 					"px), " + yVh + "vh, 0) rotate(" + rotate + "deg)"
 			});
 		}
+
+		// above the page, because a flake below it would make the page scrollable further
+		var away = "translate3d(calc(" + leftPercent + "vw + 0px), -100vh, 0) rotate(" + rotateEnd + "deg)";
+
+		keyframes.push({ offset: fallShare, transform: away });
+		keyframes.push({ offset: 1, transform: away });
 
 		keyframeCache[cacheKey] = keyframes;
 		keyframeCacheKeys.push(cacheKey);
@@ -228,10 +240,23 @@
 		};
 	}
 
-	function startFlakeAnimation(flake, config, onFinish) {
+	// A flake falls in an animation that repeats forever and is recycled by the scheduler once its fall is over.
+	// A finite animation, or one that waits out a delay, makes the browser update the style of every flake on the main
+	// thread on every frame, while a repeating one is left to the compositor.
+	// startAt is when the flake was due to start, a flake that is started late catches up with the time it missed.
+	function startFlakeAnimation(flake, config, startAt) {
+		var now = performance.now();
+		var late = now - startAt;
+
 		if (flake._snowfallAnimation) {
 			flake._snowfallAnimation.cancel();
 			flake._snowfallAnimation = null;
+		}
+
+		// after a long stall the schedule starts over
+		if (late < 0 || late >= config.duration * 1000) {
+			startAt = now;
+			late = 0;
 		}
 
 		flake._snowfallAnimation = flake.animate(
@@ -242,16 +267,17 @@
 				config.leftPercent
 			),
 			{
-				duration: config.duration * 1000,
-				delay: config.delay * 1000,
-				fill: "forwards",
+				duration: (config.duration + HOLD_SECONDS) * 1000,
+				iterations: Infinity,
 				easing: "linear"
 			}
 		);
 
-		flake._snowfallAnimation.onfinish = function () {
-			onFinish(flake);
-		};
+		if (late > 1) {
+			flake._snowfallAnimation.currentTime = late;
+		}
+
+		flake._snowfallEndAt = startAt + config.duration * 1000;
 	}
 
 	function pauseFlake(flake) {
@@ -279,6 +305,10 @@
 	}
 
 	function stopFlakeAnimation(flake) {
+		flake._snowfallEntry = null;
+		flake._snowfallStartAt = null;
+		flake._snowfallEndAt = null;
+
 		if (flake._snowfallAnimation) {
 			flake._snowfallAnimation.cancel();
 			flake._snowfallAnimation = null;
@@ -305,7 +335,10 @@
 		this.activeFlakes = [];
 		this.flakePool = [];
 		this.running = false;
+		this.tickTimer = null;
+		this.hiddenAt = null;
 		this.onFlakeFinish = this.onFlakeFinish.bind(this);
+		this.onTick = this.onTick.bind(this);
 		this.onVisibilityChange = this.onVisibilityChange.bind(this);
 		document.addEventListener("visibilitychange", this.onVisibilityChange);
 	}
@@ -362,14 +395,74 @@
 		}
 
 		if (document.hidden) {
+			this.hiddenAt = performance.now();
+			clearTimeout(this.tickTimer);
+			this.tickTimer = null;
 			this.pauseAnimations();
 		} else {
+			this.shiftSchedule(this.hiddenAt === null ? 0 : performance.now() - this.hiddenAt);
+			this.hiddenAt = null;
 			this.resumeAnimations();
+			this.scheduleTick();
 		}
+	};
+
+	// the time spent hidden does not count towards when a flake starts or ends
+	SnowfallEffect.prototype.shiftSchedule = function (milliseconds) {
+		this.activeFlakes.forEach(function (flake) {
+			if (flake._snowfallStartAt != null) {
+				flake._snowfallStartAt += milliseconds;
+			}
+
+			if (flake._snowfallEndAt != null) {
+				flake._snowfallEndAt += milliseconds;
+			}
+		});
+	};
+
+	SnowfallEffect.prototype.scheduleTick = function () {
+		if (this.tickTimer === null && this.running && !document.hidden && this.activeFlakes.length > 0) {
+			this.tickTimer = setTimeout(this.onTick, TICK_INTERVAL);
+		}
+	};
+
+	// One timer starts the flakes that are due and recycles the ones that have landed. Doing it for all of them
+	// together costs the main thread a handful of frames a second instead of a few for every single flake.
+	SnowfallEffect.prototype.onTick = function () {
+		var now = performance.now();
+		var finished = [];
+
+		this.tickTimer = null;
+
+		if (!this.running) {
+			return;
+		}
+
+		this.activeFlakes.slice().forEach(function (flake) {
+			var entry = flake._snowfallEntry;
+
+			if (entry) {
+				if (flake._snowfallStartAt <= now) {
+					var startAt = flake._snowfallStartAt;
+
+					flake._snowfallEntry = null;
+					flake._snowfallStartAt = null;
+					this.mountFlake(entry, startAt);
+				}
+			} else if (flake._snowfallEndAt != null && flake._snowfallEndAt <= now) {
+				finished.push(flake);
+			}
+		}, this);
+
+		finished.forEach(this.onFlakeFinish);
+		this.scheduleTick();
 	};
 
 	SnowfallEffect.prototype.clearFlakes = function (discardPool) {
 		var poolFlakes = !discardPool;
+
+		clearTimeout(this.tickTimer);
+		this.tickTimer = null;
 
 		this.activeFlakes.slice().forEach(function (flake) {
 			stopFlakeAnimation(flake);
@@ -406,6 +499,7 @@
 			return;
 		}
 
+		var landedAt = flake._snowfallEndAt;
 		var index = this.activeFlakes.indexOf(flake);
 		if (index !== -1) {
 			this.activeFlakes.splice(index, 1);
@@ -414,7 +508,7 @@
 		this.recycleFlake(flake);
 
 		if (this.options.loop) {
-			this.mountFlake(this.spawnFlake(0));
+			this.mountFlake(this.spawnFlake(0), landedAt);
 			this.fillPool();
 		}
 	};
@@ -436,9 +530,9 @@
 		return { flake: flake, config: config };
 	};
 
-	SnowfallEffect.prototype.mountFlake = function (entry) {
+	SnowfallEffect.prototype.mountFlake = function (entry, startAt) {
 		this.ensureContainer().appendChild(entry.flake);
-		startFlakeAnimation(entry.flake, entry.config, this.onFlakeFinish);
+		startFlakeAnimation(entry.flake, entry.config, startAt == null ? performance.now() : startAt);
 		return entry.flake;
 	};
 
@@ -451,27 +545,24 @@
 
 	SnowfallEffect.prototype.spawnBurst = function () {
 		var avgDuration = 5.5 * getSpeedMultiplier(this.options.speed);
-		var container = this.ensureContainer();
-		var fragment = document.createDocumentFragment();
-		var entries = [];
+		var now = performance.now();
 		var i;
 
 		this.ensureDomPool(this.options.count);
 
 		for (i = 0; i < this.options.count; i++) {
-			entries.push(this.spawnFlake((i / this.options.count) * avgDuration));
-			fragment.appendChild(entries[entries.length - 1].flake);
+			var entry = this.spawnFlake((i / this.options.count) * avgDuration);
+
+			// a flake that has to wait stays out of the page until the scheduler starts it
+			if (entry.config.delay > 0) {
+				entry.flake._snowfallEntry = entry;
+				entry.flake._snowfallStartAt = now + entry.config.delay * 1000;
+			} else {
+				this.mountFlake(entry, now);
+			}
 		}
 
-		container.appendChild(fragment);
-
-		for (i = 0; i < entries.length; i++) {
-			startFlakeAnimation(
-				entries[i].flake,
-				entries[i].config,
-				this.onFlakeFinish
-			);
-		}
+		this.scheduleTick();
 	};
 
 	SnowfallEffect.prototype.start = function () {
