@@ -392,3 +392,28 @@
 	flex: 1;
 	justify-content: flex-start;
 }
+
+/* The Share Link row of the About dialog: the Copy Link button, then the link text to its right, centred on one line */
+.emuos-window-type-help-text .emuos-share-link {
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	vertical-align: top;
+}
+
+/* The "Copy Link" button of the About dialog: the icon and its label side by side */
+.emuos-window-type-help-text .emuos-copy-link {
+	flex: none;
+	margin-right: 8px;
+	box-sizing: border-box;
+	display: inline-flex;
+	justify-content: center;
+	align-items: center;
+	padding: 3px 8px 3px 6px;
+	line-height: 14px;
+	white-space: nowrap;
+}
+
+.emuos-window-type-help-text .emuos-copy-link .ui-icon {
+	margin: 0 5px 0 0;
+}

@@ -54,6 +54,26 @@
 }
 
 
+/* The copy button of the About dialog draws its icon from an SVG: the jQuery UI sprite is blurry when scaled, turns white when pressed (which vanishes on the silver button) and is a different image in each state, loaded on first use */
+.theme-windows-98 .emuos-window.ui-dialog .emuos-window-type-help-text .ui-button .ui-icon {
+	background-image: url(../../../../images/themes/icons/windows-9x/copy.svg);
+	background-position: center;
+	background-size: 16px 14px;
+}
+
+/* jQuery UI turns the label of a pressed button white, which would vanish on the silver button */
+.theme-windows-98 .emuos-window.ui-dialog .emuos-window-type-help-text .emuos-copy-link,
+.theme-windows-98 .emuos-window.ui-dialog .emuos-window-type-help-text .emuos-copy-link:hover,
+.theme-windows-98 .emuos-window.ui-dialog .emuos-window-type-help-text .emuos-copy-link:focus,
+.theme-windows-98 .emuos-window.ui-dialog .emuos-window-type-help-text .emuos-copy-link:active {
+	color: #000;
+}
+
+.theme-windows-98 .emuos-window.ui-dialog .emuos-copy-link:active {
+	border-radius: 0;
+	box-shadow: inset -1px -1px 0 #fff, inset 1px 1px 0 #000, inset -2px -2px 0 #dfdfdf, inset 2px 2px 0 #808080;
+}
+
 .theme-windows-98 .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only {
 	top: 12px;
 }
