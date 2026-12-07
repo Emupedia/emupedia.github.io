@@ -1195,20 +1195,12 @@
 	}
 
 	$sys.api.get_date = function() {
-		try {
-			var obj = JSON.parse($sys.date);
+		// $sys.date is the build time in Unix seconds, written by Jekyll into index.html
+		var seconds = parseInt($sys.date, 10);
 
-			if (typeof obj !== 'undefined') {
-				// noinspection JSUnresolvedVariable
-				if (typeof obj.pushed_at !== 'undefined') {
-					// noinspection JSUnresolvedVariable
-					if (obj.pushed_at !== null && obj.pushed_at !== '') {
-						// noinspection JSUnresolvedVariable
-						return new Date(obj.pushed_at).toLocaleString();
-					}
-				}
-			}
-		} catch (e) {}
+		if (!isNaN(seconds) && seconds > 0) {
+			return new Date(seconds * 1000).toLocaleString();
+		}
 
 		return new Date(0).toLocaleString();
 	};
