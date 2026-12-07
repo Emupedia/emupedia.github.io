@@ -123,13 +123,25 @@
 		}
 
 		if (el) {
-			var message = $('<span>Copied to Clipboard!</span>')
+			var $el = $(el);
+			var $label = $el.find('.emuos-copy-link-label');
 
-			$(el).after(message)
+			// The button confirms in its own label: a message next to it wrapped onto a new line and made the About dialog scroll, and pressing again stacked more of them
+			if ($label.length) {
+				if (typeof $el.data('copyLabel') === 'undefined') {
+					$el.data('copyLabel', $label.text());
+					$el.css('min-width', $el.outerWidth() + 'px');
+				}
 
-			message.fadeOut(1000, function() {
-				$(this).remove();
-			});
+				clearTimeout($el.data('copyTimer'));
+				$label.text('Copied!');
+
+				$el.data('copyTimer', setTimeout(function() {
+					$label.text($el.data('copyLabel'));
+					$el.css('min-width', '');
+					$el.removeData('copyLabel').removeData('copyTimer');
+				}, 1500));
+			}
 		}
 	}
 
@@ -2171,14 +2183,14 @@
 
 		var label = ~item['link'].indexOf('http') ? item['link'] : item['link'].slice(1, -1);
 		var share_link = location.origin.toString() + location.pathname.toString() + '#/' + label;
-		var copy_link = '<button type="button" onclick="copyToClipboard(\'' + share_link + '\', this)" class="ui-button ui-button-icon-only ui-widget ui-corner-all" title="Copy to Clipboard"><span class="ui-button-icon ui-icon ui-icon-copy"></span></button>';
+		var copy_link = '<button type="button" onclick="copyToClipboard(\'' + share_link + '\', this)" class="ui-button ui-widget ui-corner-all emuos-copy-link" title="Copy to Clipboard"><span class="ui-button-icon ui-icon ui-icon-copy"></span><span class="emuos-copy-link-label">Copy Link</span></button>';
 
-		return 'Share Link: <a href="' + share_link + '" target="_blank">' + label + '</a> ' + copy_link + '<br /><br />';
+		return '<span class="emuos-share-link">' + copy_link + '<span>Share Link: <a href="' + share_link + '" target="_blank">' + label + '</a></span></span><br /><br />';
 	};
 
 	// Entries inside folders never go through the desktop icon loop, so their About dialog gets the Share Link here
 	EmuOS.prototype._getCreditsWithShareLink = function(item) {
-		if (typeof item.credits !== 'string' || item.credits.indexOf('Share Link:') === 0) {
+		if (typeof item.credits !== 'string' || item.credits.indexOf('<span class="emuos-share-link">') === 0) {
 			return item.credits;
 		}
 
