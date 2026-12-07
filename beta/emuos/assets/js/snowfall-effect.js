@@ -2,6 +2,12 @@
 (function (global) {
 	"use strict";
 
+	// The snow is drawn in one of two ways. In a desktop Chromium browser with a graphics card, a worker draws every flake
+	// on one canvas, so the page's own thread does no work at all for the snow. Everywhere else each flake is an element
+	// with its own animation. Both ways take a flake's look and its path from the same functions, so it falls the same
+	// either way.
+	// This file is also the worker's script: loaded in a worker it only runs the drawing loop, see runWorker.
+
 	var DEFAULT_FLAKE_BASE = "assets/images/effects/snowflakes/flake_";
 	var FULL_2D_ROTATION_MAX = 440;
 	var MIN_2D_ROTATION = 90;
@@ -14,6 +20,22 @@
 	var TICK_INTERVAL = 500;
 	// how long a flake that has landed waits below the page to be recycled, far longer than the scheduler can be late
 	var HOLD_SECONDS = 120;
+	// where a flake starts above the top of its container, in pixels, the same as "top" in the stylesheet
+	var FLAKE_TOP = -200;
+	// how long one turn of a spinning flake takes, in milliseconds, the same as "emuos-spin" in the stylesheet
+	var SPIN_PERIOD = 2000;
+	// the largest size of a flake, in pixels
+	var FLAKE_MAX_SIZE = 38;
+	// the worker keeps what it draws on one sheet, in a grid of cells with a free edge around each of them
+	var ATLAS_COLUMNS = 16;
+	var ATLAS_PADDING = 1;
+	// the canvas of the worker is kept within the number of pixels of a 4K screen
+	var MAX_CANVAS_PIXELS = 3840 * 2160;
+	// how long the worker has to answer before the flakes are drawn as elements instead, in milliseconds
+	var WORKER_TIMEOUT = 5000;
+	// the address of this file, which the worker is started from
+	var scriptUrl = global.document && global.document.currentScript ? global.document.currentScript.src : "";
+	var fastGraphics = null;
 	var keyframeCache = {};
 	var keyframeCacheKeys = [];
 	var flakePreloadPromise = null;
@@ -58,8 +80,11 @@
 				var image = new Image();
 
 				image.decoding = "async";
-				image.onload = image.onerror = function () {
-					resolve();
+				image.onload = function () {
+					resolve(image);
+				};
+				image.onerror = function () {
+					resolve(null);
 				};
 				image.src = getFlakeSrc(flakeBase, flakeIndex);
 			});
@@ -113,10 +138,10 @@
 		};
 	}
 
-	function setSpinState(flake, spin3d, image) {
-		if (spin3d) {
+	function setSpinState(flake, look, image) {
+		if (look.spin3d) {
 			flake.classList.add("has-spin");
-			image.style.animationDelay = random(0, 2).toFixed(2) + "s";
+			image.style.animationDelay = look.spinDelay + "s";
 			image.style.animationPlayState = "running";
 		} else {
 			flake.classList.remove("has-spin");
@@ -157,6 +182,50 @@
 		return flake;
 	}
 
+	// Everything that is random about one flake. The sizes are kept as the text that goes into the styles, so that both
+	// ways of drawing work with exactly the same numbers.
+	function pickFlake(spinRate, speed) {
+		var spin3d = shouldSpin3d(spinRate);
+		var duration = random(4, 7) * getSpeedMultiplier(speed);
+		var left = random(0, 100);
+		var rotateEnd = randomFallRotate2d(spin3d);
+		var shakeOffset = random(0, 3);
+		var flakeIndex = 1 + Math.floor(Math.random() * 5);
+		var size = random(12, FLAKE_MAX_SIZE);
+		var opacity = random(0.5, 1.3);
+		var motion = bucketMotion(duration, rotateEnd, shakeOffset, left);
+
+		return {
+			spin3d: spin3d,
+			spinDelay: spin3d ? random(0, 2).toFixed(2) : "",
+			flakeIndex: flakeIndex,
+			size: size.toFixed(4),
+			opacity: opacity.toFixed(5),
+			duration: motion.duration,
+			rotateEnd: motion.rotateEnd,
+			shakeOffset: motion.shakeOffset,
+			leftPercent: motion.leftPercent
+		};
+	}
+
+	// The path of a fall, sampled every SAMPLE_INTERVAL seconds: the sway in pixels, the height in vh, the turn in degrees.
+	// Between two samples a flake moves in a straight line.
+	function sampleFall(duration, rotateEnd, shakeOffset) {
+		var steps = Math.max(4, Math.ceil(duration / SAMPLE_INTERVAL));
+		var samples = { steps: steps, x: [], y: [], rotate: [] };
+		var i;
+
+		for (i = 0; i <= steps; i++) {
+			var t = i / steps;
+
+			samples.x.push(shakeX(t * duration + shakeOffset).toFixed(2));
+			samples.y.push((t * 130).toFixed(2));
+			samples.rotate.push((rotateEnd * t).toFixed(2));
+		}
+
+		return samples;
+	}
+
 	function getFallKeyframes(duration, rotateEnd, shakeOffset, leftPercent) {
 		var cacheKey = duration.toFixed(2) + "|" + rotateEnd + "|" +
 			shakeOffset.toFixed(2) + "|" + leftPercent;
@@ -166,22 +235,16 @@
 		}
 
 		var keyframes = [];
-		var steps = Math.max(4, Math.ceil(duration / SAMPLE_INTERVAL));
+		var samples = sampleFall(duration, rotateEnd, shakeOffset);
 		// the fall takes the first part of the animation, a flake that has landed waits for the rest
 		var fallShare = duration / (duration + HOLD_SECONDS);
 		var i;
 
-		for (i = 0; i <= steps; i++) {
-			var t = i / steps;
-			var elapsed = t * duration + shakeOffset;
-			var x = shakeX(elapsed);
-			var yVh = (t * 130).toFixed(2);
-			var rotate = (rotateEnd * t).toFixed(2);
-
+		for (i = 0; i <= samples.steps; i++) {
 			keyframes.push({
-				offset: t * fallShare,
-				transform: "translate3d(calc(" + leftPercent + "vw + " + x.toFixed(2) +
-					"px), " + yVh + "vh, 0) rotate(" + rotate + "deg)"
+				offset: (i / samples.steps) * fallShare,
+				transform: "translate3d(calc(" + leftPercent + "vw + " + samples.x[i] +
+					"px), " + samples.y[i] + "vh, 0) rotate(" + samples.rotate[i] + "deg)"
 			});
 		}
 
@@ -201,21 +264,12 @@
 		return keyframes;
 	}
 
-	function configureFlake(flake, spin3d, speed, delay, flakeBase) {
+	function configureFlake(flake, look, delay, flakeBase) {
 		var image = flake.querySelector("img");
 
 		if (!image) {
 			return null;
 		}
-
-		var duration = random(4, 7) * getSpeedMultiplier(speed);
-		var left = random(0, 100);
-		var rotateEnd = randomFallRotate2d(spin3d);
-		var shakeOffset = random(0, 3);
-		var flakeIndex = 1 + Math.floor(Math.random() * 5);
-		var size = random(12, 38);
-		var opacity = random(0.5, 1.3);
-		var motion = bucketMotion(duration, rotateEnd, shakeOffset, left);
 
 		if (delay == null) {
 			delay = 0;
@@ -225,18 +279,18 @@
 		flake.style.left = "0";
 		flake.style.transform = "";
 
-		setSpinState(flake, spin3d, image);
-		applyFlakeSrc(image, flakeBase, flakeIndex);
-		image.style.opacity = opacity.toFixed(5);
-		image.style.width = size.toFixed(4) + "px";
-		image.style.height = size.toFixed(4) + "px";
+		setSpinState(flake, look, image);
+		applyFlakeSrc(image, flakeBase, look.flakeIndex);
+		image.style.opacity = look.opacity;
+		image.style.width = look.size + "px";
+		image.style.height = look.size + "px";
 
 		return {
-			duration: motion.duration,
+			duration: look.duration,
 			delay: Math.max(0, delay),
-			rotateEnd: motion.rotateEnd,
-			shakeOffset: motion.shakeOffset,
-			leftPercent: motion.leftPercent
+			rotateEnd: look.rotateEnd,
+			shakeOffset: look.shakeOffset,
+			leftPercent: look.leftPercent
 		};
 	}
 
@@ -328,6 +382,394 @@
 		return element.classList.contains("snowfall-flake");
 	}
 
+	// A canvas that is redrawn on every frame is only cheaper than the elements when the graphics card does the drawing.
+	function hasFastGraphics() {
+		if (fastGraphics === null) {
+			try {
+				var gl = document.createElement("canvas").getContext("webgl", { failIfMajorPerformanceCaveat: true });
+				var lose = gl && gl.getExtension("WEBGL_lose_context");
+
+				fastGraphics = !!gl;
+
+				if (lose) {
+					lose.loseContext();
+				}
+			} catch (error) {
+				fastGraphics = false;
+			}
+		}
+
+		return fastGraphics;
+	}
+
+	// The worker draws a flake the way Chromium draws a flake that is an element, and only desktop Chromium was measured.
+	// Other browsers and phones keep the elements.
+	function isDesktopChromium() {
+		var data = global.navigator && global.navigator.userAgentData;
+
+		return !!data && !data.mobile && Array.isArray(data.brands) && data.brands.some(function (entry) {
+			return entry.brand === "Chromium";
+		});
+	}
+
+	function canDrawInWorker() {
+		return !!scriptUrl &&
+			isDesktopChromium() &&
+			typeof global.Worker === "function" &&
+			typeof global.OffscreenCanvas === "function" &&
+			typeof global.createImageBitmap === "function" &&
+			typeof global.HTMLCanvasElement === "function" &&
+			typeof global.HTMLCanvasElement.prototype.transferControlToOffscreen === "function" &&
+			hasFastGraphics();
+	}
+
+	// The drawing loop of the worker. It keeps the schedule the elements keep: the first flakes start one after the other,
+	// a flake starts when the one before it landed, and the time the page is hidden does not count.
+	function runWorker(scope) {
+		var canvas = null;
+		var context = null;
+		var images = null;
+		var atlas = null;
+		var brush = null;
+		var atlasCell = 0;
+		var atlasFree = [];
+		var atlasVersion = 0;
+		var shared = {};
+		var options = mergeOptions();
+		var view = { vw: 0, vh: 0, scale: 1 };
+		var flakes = [];
+		var running = false;
+		var hidden = false;
+		var hiddenAt = 0;
+		var hiddenTotal = 0;
+		var frame = null;
+
+		// a clock that stands still while the page is hidden
+		function clock() {
+			return (hidden ? hiddenAt : performance.now()) - hiddenTotal;
+		}
+
+		function createFlake(startAt) {
+			var look = pickFlake(options.spinRate, options.speed);
+			var samples = sampleFall(look.duration, look.rotateEnd, look.shakeOffset);
+
+			return {
+				startAt: startAt,
+				endAt: startAt + look.duration * 1000,
+				duration: look.duration * 1000,
+				left: look.leftPercent,
+				steps: samples.steps,
+				x: samples.x.map(Number),
+				y: samples.y.map(Number),
+				rotate: samples.rotate.map(Number),
+				image: look.flakeIndex - 1,
+				size: Number(look.size),
+				opacity: Math.min(1, Number(look.opacity)),
+				spin: look.spin3d,
+				spinDelay: Number(look.spinDelay) * 1000,
+				cell: -1,
+				spriteVersion: 0,
+				spriteSize: 0,
+				sourceX: 0,
+				sourceY: 0,
+				sourceWidth: 0,
+				sourceHeight: 0
+			};
+		}
+
+		// Everything a frame draws comes from one sheet, the atlas, because the graphics card draws a hundred pieces of one
+		// picture far faster than a hundred pictures. A new sheet makes every flake draw its piece again.
+		function buildAtlas(cells) {
+			var largest = Math.ceil(FLAKE_MAX_SIZE * view.scale);
+			var i;
+
+			for (i = 0; i < images.length; i++) {
+				largest = Math.max(largest, images[i].width, images[i].height);
+			}
+
+			atlasCell = largest + 2 * ATLAS_PADDING;
+			atlas = new scope.OffscreenCanvas(ATLAS_COLUMNS * atlasCell, Math.ceil(cells / ATLAS_COLUMNS) * atlasCell);
+			brush = atlas.getContext("2d");
+			brush.imageSmoothingQuality = "high";
+			atlasFree = [];
+			shared = {};
+			atlasVersion++;
+
+			for (i = Math.ceil(cells / ATLAS_COLUMNS) * ATLAS_COLUMNS - 1; i >= 0; i--) {
+				atlasFree.push(i);
+			}
+		}
+
+		function takeCell() {
+			if (atlasFree.length === 0) {
+				buildAtlas(2 * Math.ceil(atlas.height / atlasCell) * ATLAS_COLUMNS);
+			}
+
+			return atlasFree.pop();
+		}
+
+		function releaseSprite(flake) {
+			if (flake.cell >= 0 && flake.spriteVersion === atlasVersion) {
+				atlasFree.push(flake.cell);
+			}
+
+			flake.cell = -1;
+			flake.spriteVersion = 0;
+		}
+
+		// What a frame draws for a flake, put on the atlas once, in the two ways the browser draws a flake that is an element.
+		// A flake that is fully opaque and does not spin is shown straight from its image, scaled and turned in one go.
+		// The browser halves that image until it is at most twice as large as the flake, and so does this. Flakes share
+		// those images.
+		// Any other flake is first drawn at the size and the opacity it has on screen, and a frame then only moves and turns
+		// that copy.
+		function prepareSprite(flake) {
+			if (flake.spriteVersion === atlasVersion) {
+				return;
+			}
+
+			var image = images[flake.image];
+			var pixels = Math.max(1, Math.round(flake.size * view.scale));
+			var width = pixels;
+			var height = pixels;
+			var opacity = flake.opacity;
+			var key = null;
+			var cell;
+
+			flake.cell = -1;
+
+			if (flake.opacity >= 1 && !flake.spin) {
+				var level = 0;
+
+				while ((image.width >> level) > 2 * flake.size * view.scale) {
+					level++;
+				}
+
+				width = Math.max(1, image.width >> level);
+				height = Math.max(1, image.height >> level);
+				opacity = 1;
+				key = flake.image + "/" + level;
+			}
+
+			cell = key === null ? undefined : shared[key];
+
+			if (cell === undefined) {
+				cell = takeCell();
+
+				if (key === null) {
+					flake.cell = cell;
+				} else {
+					shared[key] = cell;
+				}
+
+				brush.clearRect((cell % ATLAS_COLUMNS) * atlasCell, Math.floor(cell / ATLAS_COLUMNS) * atlasCell, atlasCell, atlasCell);
+				brush.globalAlpha = opacity;
+				brush.drawImage(image, (cell % ATLAS_COLUMNS) * atlasCell + ATLAS_PADDING, Math.floor(cell / ATLAS_COLUMNS) * atlasCell + ATLAS_PADDING, width, height);
+			}
+
+			flake.sourceX = (cell % ATLAS_COLUMNS) * atlasCell + ATLAS_PADDING;
+			flake.sourceY = Math.floor(cell / ATLAS_COLUMNS) * atlasCell + ATLAS_PADDING;
+			flake.sourceWidth = width;
+			flake.sourceHeight = height;
+			flake.spriteSize = pixels / view.scale;
+			flake.spriteVersion = atlasVersion;
+		}
+
+		function drawFlake(flake, now) {
+			var position = (now - flake.startAt) / flake.duration * flake.steps;
+			var step = Math.min(flake.steps - 1, Math.floor(position));
+			var part = position - step;
+			var half = flake.size / 2;
+			var x = flake.left * view.vw + flake.x[step] + (flake.x[step + 1] - flake.x[step]) * part + half;
+			var y = FLAKE_TOP + (flake.y[step] + (flake.y[step + 1] - flake.y[step]) * part) * view.vh + half;
+			var angle = (flake.rotate[step] + (flake.rotate[step + 1] - flake.rotate[step]) * part) * Math.PI / 180;
+			var a = Math.cos(angle);
+			var b = Math.sin(angle);
+			var c = -b;
+			var d = a;
+			var spun = now - flake.startAt - flake.spinDelay;
+
+			// the turn around the (1, 1, 1) axis that "emuos-spin" makes, as it looks from the front
+			if (flake.spin && spun > 0) {
+				var turn = (spun % SPIN_PERIOD) / SPIN_PERIOD * 2 * Math.PI;
+				var diagonal = (1 + 2 * Math.cos(turn)) / 3;
+				var rest = (1 - Math.cos(turn)) / 3;
+				var skew = Math.sin(turn) / Math.sqrt(3);
+				var a2 = a * diagonal + c * (rest + skew);
+				var b2 = b * diagonal + d * (rest + skew);
+				var c2 = a * (rest - skew) + c * diagonal;
+				var d2 = b * (rest - skew) + d * diagonal;
+
+				a = a2;
+				b = b2;
+				c = c2;
+				d = d2;
+			}
+
+			prepareSprite(flake);
+			context.setTransform(a * view.scale, b * view.scale, c * view.scale, d * view.scale, x * view.scale, y * view.scale);
+			context.drawImage(atlas, flake.sourceX, flake.sourceY, flake.sourceWidth, flake.sourceHeight, -half, -half, flake.spriteSize, flake.spriteSize);
+		}
+
+		function clear() {
+			context.setTransform(1, 0, 0, 1, 0, 0);
+			context.clearRect(0, 0, canvas.width, canvas.height);
+		}
+
+		function requestFrame() {
+			if (frame === null && running && !hidden && flakes.length > 0) {
+				frame = scope.requestAnimationFrame(render);
+			}
+		}
+
+		function cancelFrame() {
+			if (frame !== null) {
+				scope.cancelAnimationFrame(frame);
+				frame = null;
+			}
+		}
+
+		function render() {
+			var now = clock();
+			var i;
+
+			frame = null;
+
+			if (!running || hidden) {
+				return;
+			}
+
+			clear();
+
+			for (i = 0; i < flakes.length; i++) {
+				var flake = flakes[i];
+
+				if (now >= flake.endAt) {
+					releaseSprite(flake);
+
+					if (!options.loop) {
+						flakes.splice(i, 1);
+						i--;
+						continue;
+					}
+
+					// the next flake starts when this one landed, unless the worker was held up for longer than a whole fall
+					flake = flakes[i] = createFlake(flake.endAt);
+
+					if (now >= flake.endAt) {
+						flake.startAt = now;
+						flake.endAt = now + flake.duration;
+					}
+				}
+
+				if (now >= flake.startAt) {
+					drawFlake(flake, now);
+				}
+			}
+
+			// more flakes were asked for while the snow was falling
+			while (options.loop && flakes.length < options.count) {
+				flakes.push(createFlake(now));
+			}
+
+			requestFrame();
+		}
+
+		function stop() {
+			running = false;
+			cancelFrame();
+			flakes.forEach(releaseSprite);
+			flakes = [];
+			clear();
+		}
+
+		function start() {
+			var length = 5.5 * getSpeedMultiplier(options.speed) * 1000;
+			var now;
+			var i;
+
+			stop();
+			running = true;
+			now = clock();
+
+			for (i = 0; i < options.count; i++) {
+				flakes.push(createFlake(now + (i / options.count) * length));
+			}
+
+			requestFrame();
+		}
+
+		function setHidden(value) {
+			if (value === hidden) {
+				return;
+			}
+
+			if (value) {
+				hiddenAt = performance.now();
+				hidden = true;
+				cancelFrame();
+			} else {
+				hiddenTotal += performance.now() - hiddenAt;
+				hidden = false;
+				requestFrame();
+			}
+		}
+
+		function resize(size) {
+			canvas.width = size.width;
+			canvas.height = size.height;
+			view.vw = size.vw;
+			view.vh = size.vh;
+
+			if (atlas === null || view.scale !== size.scale) {
+				view.scale = size.scale;
+				buildAtlas(Math.max(options.count, flakes.length) + ATLAS_COLUMNS);
+			}
+
+			// a canvas is emptied when its size changes, so it is drawn again at once
+			if (running && !hidden) {
+				cancelFrame();
+				render();
+			}
+		}
+
+		scope.onmessage = function (event) {
+			var message = event.data;
+
+			if (message.type === "init") {
+				canvas = message.canvas;
+				images = message.images;
+
+				if (typeof scope.requestAnimationFrame === "function" && typeof scope.OffscreenCanvas === "function") {
+					context = canvas.getContext("2d");
+				}
+
+				if (!context) {
+					scope.postMessage({ type: "unsupported" });
+					return;
+				}
+
+				resize(message.size);
+				setHidden(message.hidden);
+				scope.postMessage({ type: "ready" });
+			} else if (!context) {
+				return;
+			} else if (message.type === "start") {
+				options = mergeOptions(message.options);
+				setHidden(message.hidden);
+				start();
+			} else if (message.type === "stop") {
+				stop();
+			} else if (message.type === "options") {
+				options = mergeOptions(message.options);
+			} else if (message.type === "resize") {
+				resize(message.size);
+			} else if (message.type === "hidden") {
+				setHidden(message.hidden);
+			}
+		};
+	}
+
 	function SnowfallEffect(root, options) {
 		this.root = root;
 		this.options = mergeOptions(options);
@@ -337,6 +779,15 @@
 		this.running = false;
 		this.tickTimer = null;
 		this.hiddenAt = null;
+		// "worker" or "elements", decided when the snow first starts
+		this.renderer = null;
+		this.worker = null;
+		this.workerReady = false;
+		this.workerPending = false;
+		this.workerTimer = null;
+		this.canvas = null;
+		this.destroyed = false;
+		this.onResize = this.onResize.bind(this);
 		this.onFlakeFinish = this.onFlakeFinish.bind(this);
 		this.onTick = this.onTick.bind(this);
 		this.onVisibilityChange = this.onVisibilityChange.bind(this);
@@ -390,6 +841,11 @@
 	};
 
 	SnowfallEffect.prototype.onVisibilityChange = function () {
+		if (this.renderer === "worker") {
+			this.tellWorker({ type: "hidden", hidden: document.hidden });
+			return;
+		}
+
 		if (!this.running) {
 			return;
 		}
@@ -518,12 +974,12 @@
 
 		flake = normalizeFlake(flake);
 
-		var spin3d = shouldSpin3d(this.options.spinRate);
-		var config = configureFlake(flake, spin3d, this.options.speed, delay, this.options.flakeBase);
+		var look = pickFlake(this.options.spinRate, this.options.speed);
+		var config = configureFlake(flake, look, delay, this.options.flakeBase);
 
 		if (!config) {
 			flake = createFlakeElement();
-			config = configureFlake(flake, spin3d, this.options.speed, delay, this.options.flakeBase);
+			config = configureFlake(flake, look, delay, this.options.flakeBase);
 		}
 
 		this.activeFlakes.push(flake);
@@ -565,18 +1021,174 @@
 		this.scheduleTick();
 	};
 
+	// ------------------------------------------------------------------------------------------------ the worker's side
+
+	SnowfallEffect.prototype.tellWorker = function (message) {
+		if (this.worker && this.workerReady) {
+			this.worker.postMessage(message);
+		}
+	};
+
+	// The canvas starts where the container starts and reaches the far edges of the window, which is as far as a flake
+	// that is an element can be seen. The numbers the worker needs to draw on it are returned.
+	SnowfallEffect.prototype.measureCanvas = function () {
+		var box = this.container.getBoundingClientRect();
+		var width = Math.max(1, this.container.clientWidth, Math.ceil(window.innerWidth - box.left));
+		var height = Math.max(1, this.container.clientHeight, Math.ceil(window.innerHeight - box.top));
+		var scale = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_CANVAS_PIXELS / (width * height)));
+
+		this.canvas.style.width = width + "px";
+		this.canvas.style.height = height + "px";
+
+		return {
+			width: Math.round(width * scale),
+			height: Math.round(height * scale),
+			scale: scale,
+			vw: window.innerWidth / 100,
+			vh: window.innerHeight / 100
+		};
+	};
+
+	SnowfallEffect.prototype.onResize = function () {
+		if (this.canvas) {
+			this.tellWorker({ type: "resize", size: this.measureCanvas() });
+		}
+	};
+
+	SnowfallEffect.prototype.startWorker = function (images) {
+		var self = this;
+
+		if (this.worker) {
+			this.tellWorker({ type: "start", options: this.options, hidden: document.hidden });
+			return;
+		}
+
+		if (this.workerPending) {
+			return;
+		}
+
+		this.workerPending = true;
+
+		Promise.all(images.map(function (image) {
+			return global.createImageBitmap(image);
+		})).then(function (bitmaps) {
+			self.workerPending = false;
+
+			if (!self.destroyed) {
+				self.createWorker(bitmaps);
+			}
+		}).catch(function () {
+			self.workerPending = false;
+			self.drawWithElements();
+		});
+	};
+
+	SnowfallEffect.prototype.createWorker = function (bitmaps) {
+		var self = this;
+		var canvas = document.createElement("canvas");
+		var worker;
+
+		canvas.className = "snowfall-canvas";
+		canvas.style.cssText = "position: absolute; top: 0; left: 0; pointer-events: none;";
+		this.ensureContainer().appendChild(canvas);
+		this.canvas = canvas;
+
+		var size = this.measureCanvas();
+		var surface = canvas.transferControlToOffscreen();
+
+		worker = new Worker(scriptUrl);
+		this.worker = worker;
+
+		worker.onmessage = function (event) {
+			if (self.worker !== worker) {
+				return;
+			}
+
+			if (event.data.type === "ready") {
+				clearTimeout(self.workerTimer);
+				self.workerReady = true;
+
+				if (self.running) {
+					self.tellWorker({ type: "start", options: self.options, hidden: document.hidden });
+				}
+			} else if (event.data.type === "unsupported") {
+				self.drawWithElements();
+			}
+		};
+
+		worker.onerror = function () {
+			if (self.worker === worker) {
+				self.drawWithElements();
+			}
+		};
+
+		// a worker that never answers, for example an older copy of this file from the cache
+		this.workerTimer = setTimeout(function () {
+			if (self.worker === worker && !self.workerReady) {
+				self.drawWithElements();
+			}
+		}, WORKER_TIMEOUT);
+
+		window.addEventListener("resize", this.onResize);
+		worker.postMessage({ type: "init", canvas: surface, images: bitmaps, size: size, hidden: document.hidden }, [surface].concat(bitmaps));
+	};
+
+	SnowfallEffect.prototype.removeWorker = function () {
+		clearTimeout(this.workerTimer);
+		window.removeEventListener("resize", this.onResize);
+
+		if (this.worker) {
+			this.worker.terminate();
+			this.worker = null;
+		}
+
+		if (this.canvas && this.canvas.parentNode) {
+			this.canvas.parentNode.removeChild(this.canvas);
+		}
+
+		this.canvas = null;
+		this.workerReady = false;
+	};
+
+	// the worker could not be used after all
+	SnowfallEffect.prototype.drawWithElements = function () {
+		this.removeWorker();
+		this.renderer = "elements";
+
+		if (this.running && !this.destroyed) {
+			this.spawnBurst();
+		}
+	};
+
+	// ------------------------------------------------------------------------------------------------------- the controls
+
+	SnowfallEffect.prototype.begin = function (images) {
+		if (!this.running) {
+			return;
+		}
+
+		if (this.renderer === null) {
+			this.renderer = canDrawInWorker() && images.every(Boolean) ? "worker" : "elements";
+		}
+
+		if (this.renderer === "worker") {
+			try {
+				this.startWorker(images);
+			} catch (error) {
+				this.drawWithElements();
+			}
+		} else {
+			this.spawnBurst();
+		}
+	};
+
 	SnowfallEffect.prototype.start = function () {
 		if (this.running) {
 			return this;
 		}
 
 		this.running = true;
-
-		preloadFlakeImages(this.options.flakeBase).then(function () {
-			if (this.running) {
-				this.spawnBurst();
-			}
-		}.bind(this));
+		preloadFlakeImages(this.options.flakeBase).then(this.begin.bind(this));
 
 		return this;
 	};
@@ -584,6 +1196,7 @@
 	SnowfallEffect.prototype.stop = function () {
 		this.running = false;
 		this.clearFlakes();
+		this.tellWorker({ type: "stop" });
 		return this;
 	};
 
@@ -591,24 +1204,22 @@
 		this.running = false;
 		this.clearFlakes();
 		this.running = true;
-
-		preloadFlakeImages(this.options.flakeBase).then(function () {
-			if (this.running) {
-				this.spawnBurst();
-			}
-		}.bind(this));
+		preloadFlakeImages(this.options.flakeBase).then(this.begin.bind(this));
 
 		return this;
 	};
 
 	SnowfallEffect.prototype.setOptions = function (options) {
 		this.options = mergeOptions(Object.assign({}, this.options, options || {}));
+		this.tellWorker({ type: "options", options: this.options });
 		return this;
 	};
 
 	SnowfallEffect.prototype.destroy = function () {
 		document.removeEventListener("visibilitychange", this.onVisibilityChange);
 		this.stop();
+		this.destroyed = true;
+		this.removeWorker();
 		this.flakePool = [];
 
 		if (this.container && this.container.parentNode) {
@@ -618,6 +1229,12 @@
 		this.container = null;
 		return this;
 	};
+
+	// in a worker this file draws, in a page it offers the snow
+	if (typeof global.document === "undefined") {
+		runWorker(global);
+		return;
+	}
 
 	global.SnowfallEffect = {
 		mount: function (root, options) {
