@@ -1999,6 +1999,9 @@
 		}
 	};
 
+	// What is stored for an open folder window is only what the user decides: which folder, where the window is, how big, how it looks.
+	// What the folder holds, its title and its icon always come from the catalog (desktop.json), so an update to the catalog shows up on the next load.
+	// Windows saved by older versions also hold a copy of the items, the title and the icon; those are dropped here.
 	EmuOS.prototype._getStoredFolderWindows = function() {
 		if (typeof simplestorage === 'undefined' || typeof simplestorage.get !== 'function') {
 			return [];
@@ -2006,7 +2009,21 @@
 
 		var states = simplestorage.get('emuos.folders.opened');
 
-		return Array.isArray(states) ? states : [];
+		if (!Array.isArray(states)) {
+			return [];
+		}
+
+		return states.filter(function(state) {
+			return state && typeof state.path === 'string' && state.path !== '';
+		}).map(function(state) {
+			var kept = $.extend({}, state);
+
+			delete kept.items;
+			delete kept.title;
+			delete kept.icon;
+
+			return kept;
+		});
 	};
 
 	EmuOS.prototype._setStoredFolderWindows = function(states) {
@@ -2058,25 +2075,28 @@
 			return;
 		}
 
-		var states = this._getStoredFolderWindows();
+		var self = this;
+
+		// A folder that is no longer in the catalog has nothing to show: its window is not restored and is forgotten.
+		// The list is written back before any window opens, since opening one saves its state too.
+		var states = this._getStoredFolderWindows().filter(function(state) {
+			return self._foldersByPath[state.path];
+		});
+
+		this._setStoredFolderWindows(states);
 
 		for (var i = 0; i < states.length; i++) {
-			var state = states[i] || {};
+			var state = states[i];
 			var definition = this._foldersByPath[state.path];
-			var fallbackItems = Array.isArray(state.items) ? state.items : [];
-
-			if (!definition && fallbackItems.length === 0) {
-				continue;
-			}
 
 			this.folder({
-				title: state.title || (definition ? definition.title : 'Folder'),
-				icon: state.icon || (definition ? definition.icon : 'assets/images/icons/desktop/folder'),
-				items: fallbackItems.length > 0 ? fallbackItems : definition.items,
-				path: state.path || (definition ? definition.path : (state.title || 'Folder')),
-				width: typeof state.width !== 'undefined' ? state.width : (definition ? definition.width : undefined),
-				height: typeof state.height !== 'undefined' ? state.height : (definition ? definition.height : undefined),
-				description: definition && typeof definition.description === 'string' ? definition.description : '',
+				title: definition.title,
+				icon: definition.icon,
+				items: definition.items,
+				path: definition.path,
+				width: typeof state.width !== 'undefined' ? state.width : definition.width,
+				height: typeof state.height !== 'undefined' ? state.height : definition.height,
+				description: typeof definition.description === 'string' ? definition.description : '',
 				iconSize: state.iconSize,
 				restoreState: state,
 				singleinstance: false
@@ -4560,9 +4580,6 @@
 
 			self._saveFolderWindowState({
 				path: currentLocation.path,
-				title: currentLocation.title,
-				icon: currentLocation.icon,
-				items: currentLocation.items,
 				left: parseInt($windowFrame.css('left'), 10) || 0,
 				top: parseInt($windowFrame.css('top'), 10) || 0,
 				width: Math.round($windowFrame.outerWidth()),
