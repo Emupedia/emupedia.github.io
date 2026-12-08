@@ -277,6 +277,7 @@
 			"credits": "HTML5 Port<hr />Website: <a href=\"https://cojmar.github.io/adria-xmas/\" target=\"_blank\">cojmar.github.io/adria-xmas</a><br /><br />Author: <a href=\"https://github.com/cojmar\" target=\"_blank\">https://github.com/cojmar</a><br />Repository: <a href=\"https://github.com/cojmar/adria-xmas\" target=\"_blank\">github.com/cojmar/adria-xmas</a>",
 			"width": 1090,
 			"height": 780,
+			"new": true,
 			"newtab": true,
 			"shortcut": true,
 			"share": true
