@@ -210,6 +210,31 @@
 			'/beta/emuos/assets/js/emuos',
 			'//' + location + '/beta/emuos/assets/js/emuos'
 		],
+		'lookandfeel': [
+			'lookandfeel',
+			'/beta/emuos/assets/js/lookandfeel',
+			'//' + location + '/beta/emuos/assets/js/lookandfeel'
+		],
+		'iconformats': [
+			'iconformats',
+			'/beta/emuos/assets/js/iconformats',
+			'//' + location + '/beta/emuos/assets/js/iconformats'
+		],
+		'menufit': [
+			'menufit',
+			'/beta/emuos/assets/js/menufit',
+			'//' + location + '/beta/emuos/assets/js/menufit'
+		],
+		'seasons': [
+			'seasons',
+			'/beta/emuos/assets/js/seasons',
+			'//' + location + '/beta/emuos/assets/js/seasons'
+		],
+		'about': [
+			'about',
+			'/beta/emuos/assets/js/about',
+			'//' + location + '/beta/emuos/assets/js/about'
+		],
 		'router': [
 			'router',
 			'/beta/emuos/assets/js/router',

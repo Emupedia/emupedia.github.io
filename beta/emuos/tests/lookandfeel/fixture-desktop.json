@@ -1,0 +1,93 @@
+{
+	"format": {
+		"version": "1.0"
+	},
+	"lookandfeelThemes": {
+		"windows-3": 1992,
+		"windows-95": 1995,
+		"windows-98": 1998,
+		"windows-me": 2000
+	},
+	"icons": [
+		{
+			"name": "WordCraft",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html",
+			"width": 640,
+			"height": 400,
+			"credits": "Real credits for WordCraft",
+			"share": true,
+			"lookandfeelDefault": 2007,
+			"lookandfeel": [
+				{ "from": 1995, "to": 1996, "name": "Microsoft Word 95", "icon": "assets/images/icons/desktop/folder" },
+				{ "from": 1997, "to": 2006, "name": "Microsoft Word 97", "icon": "assets/images/icons/desktop/tyrian" },
+				{ "from": 2007, "name": "Microsoft Office Word 2007", "icon": "assets/images/icons/desktop/folder-open" }
+			]
+		},
+		{
+			"name": "AniCraft",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=ani",
+			"width": 640,
+			"height": 400,
+			"credits": "Real credits for AniCraft",
+			"lookandfeel": [
+				{ "from": 1997, "to": 2006, "name": "Macromedia Flash", "icon": "assets/images/icons/desktop/folder" },
+				{ "from": 2016, "name": "Adobe Animate", "icon": "assets/images/icons/desktop/tyrian" }
+			]
+		},
+		{
+			"name": "SingleApp",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=single",
+			"width": 640,
+			"height": 400,
+			"credits": "Real credits for SingleApp",
+			"lookandfeel": [
+				{ "from": 2000, "name": "Fixture Single", "icon": "assets/images/icons/desktop/folder" }
+			]
+		},
+		{
+			"name": "Plain App",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=plain",
+			"width": 640,
+			"height": 400,
+			"credits": "Real credits for Plain App"
+		},
+		{
+			"name": "Xmas Pack",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=xmas",
+			"width": 640,
+			"height": 400,
+			"credits": "Real credits for Xmas Pack",
+			"xmas": true
+		},
+		{
+			"name": "Fixture Folder",
+			"icon": "assets/images/icons/desktop/folder",
+			"folder": true,
+			"width": 788,
+			"height": 587,
+			"description": "A folder that holds a copy of WordCraft.",
+			"items": [
+				{
+					"name": "WordCraft",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html",
+					"width": 640,
+					"height": 400,
+					"credits": "Real credits for WordCraft",
+					"singleinstance": true,
+					"lookandfeelDefault": 2007,
+					"lookandfeel": [
+						{ "from": 1995, "to": 1996, "name": "Microsoft Word 95", "icon": "assets/images/icons/desktop/folder" },
+						{ "from": 1997, "to": 2006, "name": "Microsoft Word 97", "icon": "assets/images/icons/desktop/tyrian" },
+						{ "from": 2007, "name": "Microsoft Office Word 2007", "icon": "assets/images/icons/desktop/folder-open" }
+					]
+				}
+			]
+		}
+	]
+}

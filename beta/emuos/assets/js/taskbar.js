@@ -2961,8 +2961,16 @@
 				$wrapper.empty();
 
 				if (isWin9x) {
+					var $startIcon = $('<span class="emuos-start-menu-icon" aria-hidden="true"></span>');
+					var startIconUrl = $li.attr('data-start-icon-url');
+
+					// a program with a picture of its own: the address is on the item, the fixed items get theirs from the CSS
+					if (startIconUrl) {
+						$startIcon.css('background-image', 'url("' + startIconUrl + '")');
+					}
+
 					$wrapper.append(
-						'<span class="emuos-start-menu-icon" aria-hidden="true"></span>',
+						$startIcon,
 						$('<span class="emuos-start-menu-label"></span>').html(labelHtml)
 					);
 				} else {
@@ -5767,7 +5775,8 @@
 			if ($this.is('.' + self.classes.uiButton)) {
 				// get icon and title from window
 				// noinspection JSJQueryEfficiency
-				icon = $('#' + button).window('option', 'icons.main');
+				// the icon of the taskbar button when the window has one, else its main icon
+				icon = $('#' + button).window('option', 'icons.taskbar') || $('#' + button).window('option', 'icons.main');
 				// noinspection JSJQueryEfficiency,JSUnusedAssignment
 				title = $('#' + button).window('option', 'title');
 
@@ -5795,7 +5804,7 @@
 				}
 			} else if ($this.is('.' + self.classes.uiMenuItem)) {
 				var $window = $('#' + $this.attr('data-window-id'));
-				icon = $window.window('option', 'icons.main');
+				icon = $window.window('option', 'icons.taskbar') || $window.window('option', 'icons.main');
 
 				// replace text node with window title
 				$this.find('a').contents().filter(function() {

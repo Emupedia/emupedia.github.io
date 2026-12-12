@@ -1,0 +1,53 @@
+{
+	"format": {
+		"version": "1.0"
+	},
+	"lookandfeelThemes": {
+		"windows-3": 1992,
+		"windows-95": 1995,
+		"windows-98": 1998,
+		"windows-me": 2000
+	},
+	"icons": [
+		{
+			"name": "WordCraft",
+			"icon": "assets/images/icons/desktop/wordcraft",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html",
+			"width": 640,
+			"height": 400,
+			"credits": "Real credits for WordCraft",
+			"lookandfeel": [
+				{ "from": 2000, "to": 2006, "name": "Microsoft Word 2000", "icon": "tests/lookandfeel/demo/icons/word/2000" },
+				{ "from": 2007, "to": 2012, "name": "Microsoft Office Word 2007", "icon": "tests/lookandfeel/demo/icons/word/2007" },
+				{ "from": 2013, "to": 2018, "name": "Microsoft Word 2013", "icon": "tests/lookandfeel/demo/icons/word/2013" },
+				{ "from": 2019, "to": 2024, "name": "Microsoft Word 2019", "icon": "tests/lookandfeel/demo/icons/word/2019" },
+				{ "from": 2025, "name": "Microsoft Word", "icon": "tests/lookandfeel/demo/icons/word/2025" }
+			]
+		},
+		{
+			"name": "AniCraft",
+			"icon": "assets/images/icons/desktop/anicraft",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=ani",
+			"width": 640,
+			"height": 400,
+			"credits": "Real credits for AniCraft",
+			"lookandfeel": [
+				{ "from": 1996, "to": 1996, "name": "FutureSplash Animator", "icon": "tests/lookandfeel/demo/icons/animate/1996" },
+				{ "from": 1997, "to": 2001, "name": "Macromedia Flash" },
+				{ "from": 2002, "to": 2004, "name": "Macromedia Flash MX", "icon": "tests/lookandfeel/demo/icons/animate/2002" },
+				{ "from": 2005, "to": 2006, "name": "Macromedia Flash 8", "icon": "tests/lookandfeel/demo/icons/animate/2005" },
+				{ "from": 2007, "to": 2011, "name": "Adobe Flash CS3", "icon": "tests/lookandfeel/demo/icons/animate/2007" },
+				{ "from": 2012, "to": 2015, "name": "Adobe Flash Professional CS6", "icon": "tests/lookandfeel/demo/icons/animate/2012" },
+				{ "from": 2016, "name": "Adobe Animate CC", "icon": "tests/lookandfeel/demo/icons/animate/2016" }
+			]
+		},
+		{
+			"name": "Plain App",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=plain",
+			"width": 640,
+			"height": 400,
+			"credits": "Real credits for Plain App"
+		}
+	]
+}

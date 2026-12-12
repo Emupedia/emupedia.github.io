@@ -2,6 +2,71 @@
 	"format": {
 		"version": "1.0"
 	},
+	"lookandfeelThemes": {
+		"windows-3": 1992,
+		"windows-95": 1995,
+		"windows-98": 1998,
+		"windows-me": 2000
+	},
+	"iconFormats": {
+		"assets/images/icons/desktop/MBG": "png",
+		"assets/images/icons/desktop/MBP": "png",
+		"assets/images/icons/desktop/MBU": "png",
+		"assets/images/icons/desktop/agar-emupedia": "png",
+		"assets/images/icons/desktop/flluid-paint": "png",
+		"assets/images/icons/desktop/kapwing": "png",
+		"assets/images/icons/desktop/nightviveonline": "png",
+		"assets/images/icons/desktop/starcraft-128": "png",
+		"assets/images/icons/desktop/starcraft-256": "png",
+		"assets/images/icons/desktop/starcraft-64": "png",
+		"assets/images/icons/lookandfeel/acrobat/2006": "svg",
+		"assets/images/icons/lookandfeel/acrobat/2015": "svg",
+		"assets/images/icons/lookandfeel/acrobat/2020": "svg",
+		"assets/images/icons/lookandfeel/after-effects/2010": "svg",
+		"assets/images/icons/lookandfeel/after-effects/2020": "svg",
+		"assets/images/icons/lookandfeel/after-effects/2025": "svg",
+		"assets/images/icons/lookandfeel/animate/2016": "svg",
+		"assets/images/icons/lookandfeel/animate/2020": "svg",
+		"assets/images/icons/lookandfeel/animate/2025": "svg",
+		"assets/images/icons/lookandfeel/audition/2013": "svg",
+		"assets/images/icons/lookandfeel/audition/2020": "svg",
+		"assets/images/icons/lookandfeel/audition/2025": "svg",
+		"assets/images/icons/lookandfeel/excel/1990": "svg",
+		"assets/images/icons/lookandfeel/excel/1995": "svg",
+		"assets/images/icons/lookandfeel/excel/2000": "svg",
+		"assets/images/icons/lookandfeel/excel/2007": "svg",
+		"assets/images/icons/lookandfeel/excel/2013": "svg",
+		"assets/images/icons/lookandfeel/excel/2019": "svg",
+		"assets/images/icons/lookandfeel/excel/2025": "svg",
+		"assets/images/icons/lookandfeel/illustrator/2010": "svg",
+		"assets/images/icons/lookandfeel/illustrator/2012": "svg",
+		"assets/images/icons/lookandfeel/illustrator/2025": "svg",
+		"assets/images/icons/lookandfeel/indesign/2012": "svg",
+		"assets/images/icons/lookandfeel/indesign/2020": "svg",
+		"assets/images/icons/lookandfeel/indesign/2025": "svg",
+		"assets/images/icons/lookandfeel/lightroom/2010": "svg",
+		"assets/images/icons/lookandfeel/lightroom/2017": "svg",
+		"assets/images/icons/lookandfeel/lightroom/2020": "svg",
+		"assets/images/icons/lookandfeel/lightroom/2025": "svg",
+		"assets/images/icons/lookandfeel/photoshop/2010": "svg",
+		"assets/images/icons/lookandfeel/photoshop/2015": "svg",
+		"assets/images/icons/lookandfeel/photoshop/2020": "svg",
+		"assets/images/icons/lookandfeel/photoshop/2025": "svg",
+		"assets/images/icons/lookandfeel/powerpoint/1988": "svg",
+		"assets/images/icons/lookandfeel/powerpoint/1995": "svg",
+		"assets/images/icons/lookandfeel/powerpoint/2000": "svg",
+		"assets/images/icons/lookandfeel/powerpoint/2013": "svg",
+		"assets/images/icons/lookandfeel/powerpoint/2019": "svg",
+		"assets/images/icons/lookandfeel/powerpoint/2025": "svg",
+		"assets/images/icons/lookandfeel/premiere-pro/2020": "svg",
+		"assets/images/icons/lookandfeel/premiere-pro/2025": "svg",
+		"assets/images/icons/lookandfeel/substance-3d/2021": "svg",
+		"assets/images/icons/lookandfeel/word/2000": "svg",
+		"assets/images/icons/lookandfeel/word/2007": "svg",
+		"assets/images/icons/lookandfeel/word/2013": "svg",
+		"assets/images/icons/lookandfeel/word/2019": "svg",
+		"assets/images/icons/lookandfeel/word/2025": "svg"
+	},
 	"icons": [{
 		"name": "Emupedia on GitHub",
 		"title": "External Website",
@@ -133,6 +198,24 @@
 		"disclaimer_abandoned": true,
 		"width": 640,
 		"height": 480,
+		"newtab": true,
+		"updated": true,
+		"shortcut": true,
+		"share": true
+	} , {
+		"name": "Quake 2",
+		"title": "Under Development",
+		"icon": "assets/images/icons/desktop/quake2",
+		"link": "/emupedia-game-quake2/",
+		"credits": "WebAssembly Port<hr />Author: <a href=\"https://github.com/GMH-Code\" target=\"_blank\">github.com/GMH-Code</a><br />Repository: <a href=\"https://github.com/GMH-Code/Qwasm2\" target=\"_blank\">github.com/GMH-Code/Qwasm2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />Emupedia Port<hr />Author: <a href=\"https://github.com/Emupedia\" target=\"_blank\">github.com/Emupedia</a><br />Repository: <a href=\"https://github.com/Emupedia/emupedia-game-quake2\" target=\"_blank\">github.com/Emupedia/emupedia-game-quake2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />Engine<hr />Yamagi Quake II<br />Website: <a href=\"https://www.yamagi.org/quake2/\" target=\"_blank\">yamagi.org/quake2</a><br />Repository: <a href=\"https://github.com/yquake2/yquake2\" target=\"_blank\">github.com/yquake2/yquake2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />Original Project<hr />Author: <a href=\"https://github.com/id-Software\" target=\"_blank\">github.com/id-Software</a><br />Repository: <a href=\"https://github.com/id-Software/Quake-2\" target=\"_blank\">github.com/id-Software/Quake-2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />All other assets<hr />Copyright Microsoft (formerly ZeniMax Media, Bethesda Softworks, id Software)",
+		"disclaimer_abandoned": true,
+		"width": 640,
+		"height": 480,
+		"requiresdisabled": {
+			"webassembly": {
+				"link": "/emupedia-game-quake2/wasm.html"
+			}
+		},
 		"newtab": true,
 		"updated": true,
 		"shortcut": true,
@@ -4864,7 +4947,7 @@
 			"title": "Under Development",
 			"icon": "assets/images/icons/desktop/quake2",
 			"link": "/emupedia-game-quake2/",
-			"credits": "Emscripten Port<hr />Website: <a href=\"https://fte.triptohell.info/\" target=\"_blank\">fte.triptohell.info</a><br /><br />Author(s): <a href=\"https://sourceforge.net/projects/fteqw/\" target=\"_blank\">sourceforge.net/projects/fteqw</a><br />Repository: <a href=\"https://sourceforge.net/p/fteqw/code/HEAD/tree/\" target=\"_blank\">sourceforge.net/projects/fteqw/code</a><br />License: GPL-2.0<br /><br />HTML5 Port<hr />Website: <a href=\"https://quake2playn.appspot.com/\" target=\"_blank\">quake2playn.appspot.com</a><br /><br />Author: <a href=\"https://github.com/stefanhaustein\" target=\"_blank\">github.com/stefanhaustein</a><br />Repository: <a href=\"https://github.com/stefanhaustein/quake2-playn-port\" target=\"_blank\">github.com/stefanhaustein/quake2-playn-port</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />GWT Java Port<hr />Author(s): <a href=\"https://sourceforge.net/projects/jake2\" target=\"_blank\">sourceforge.net/projects/jake2</a><br />Repository: <a href=\"https://sourceforge.net/p/jake2/git/ci/master/tree/\" target=\"_blank\">sourceforge.net/p/jake2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />Original Project<hr />Author: <a href=\"https://github.com/id-Software\" target=\"_blank\">github.com/id-Software</a><br />Repository: <a href=\"https://github.com/id-Software/Quake-2\" target=\"_blank\">github.com/id-Software/Quake-2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />All other assets<hr />Copyright Microsoft (formerly ZeniMax Media, Bethesda Softworks, id Software)",
+			"credits": "WebAssembly Port<hr />Author: <a href=\"https://github.com/GMH-Code\" target=\"_blank\">github.com/GMH-Code</a><br />Repository: <a href=\"https://github.com/GMH-Code/Qwasm2\" target=\"_blank\">github.com/GMH-Code/Qwasm2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />Emupedia Port<hr />Author: <a href=\"https://github.com/Emupedia\" target=\"_blank\">github.com/Emupedia</a><br />Repository: <a href=\"https://github.com/Emupedia/emupedia-game-quake2\" target=\"_blank\">github.com/Emupedia/emupedia-game-quake2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />Engine<hr />Yamagi Quake II<br />Website: <a href=\"https://www.yamagi.org/quake2/\" target=\"_blank\">yamagi.org/quake2</a><br />Repository: <a href=\"https://github.com/yquake2/yquake2\" target=\"_blank\">github.com/yquake2/yquake2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />Original Project<hr />Author: <a href=\"https://github.com/id-Software\" target=\"_blank\">github.com/id-Software</a><br />Repository: <a href=\"https://github.com/id-Software/Quake-2\" target=\"_blank\">github.com/id-Software/Quake-2</a><br />License: <a href=\"https://github.com/id-Software/Quake-2/blob/master/gnu.txt\" target=\"_blank\">GPL-2.0</a><br /><br />All other assets<hr />Copyright Microsoft (formerly ZeniMax Media, Bethesda Softworks, id Software)",
 			"disclaimer_abandoned": true,
 			"width": 640,
 			"height": 480,
@@ -5661,6 +5744,570 @@
 			"newtab": true,
 			"shortcut": true,
 			"share": true
+		}]
+	} , {
+		"name": "Microsoft Office Suite",
+		"title": "Folder",
+		"icon": "assets/images/icons/desktop/folder",
+		"folder": true,
+		"width": 780,
+		"height": 560,
+		"description": "Word processor, spreadsheet and presentation apps.",
+		"startMenu": "Microsoft Office",
+		"items": [{
+			"name": "WordCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/wordcraft",
+			"link": "/emupedia-app-wordcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/wordcraft\" target=\"_blank\">github.com/storytold/wordcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1983,
+				"name": "Microsoft Word"
+			} , {
+				"from": 1987,
+				"name": "Microsoft Word",
+				"icon": "assets/images/icons/lookandfeel/word/1987"
+			} , {
+				"from": 1991,
+				"name": "Microsoft Word",
+				"icon": "assets/images/icons/lookandfeel/word/1991"
+			} , {
+				"from": 1995,
+				"name": "Microsoft Word 95",
+				"icon": "assets/images/icons/lookandfeel/word/1995"
+			} , {
+				"from": 1997,
+				"name": "Microsoft Word 97"
+			} , {
+				"from": 2000,
+				"name": "Microsoft Word 2000",
+				"icon": "assets/images/icons/lookandfeel/word/2000"
+			} , {
+				"from": 2007,
+				"name": "Microsoft Office Word 2007",
+				"icon": "assets/images/icons/lookandfeel/word/2007"
+			} , {
+				"from": 2010,
+				"name": "Microsoft Word 2010",
+				"icon": "assets/images/icons/lookandfeel/word/2010"
+			} , {
+				"from": 2013,
+				"name": "Microsoft Word 2013",
+				"icon": "assets/images/icons/lookandfeel/word/2013"
+			} , {
+				"from": 2019,
+				"name": "Microsoft Word 2019",
+				"icon": "assets/images/icons/lookandfeel/word/2019"
+			} , {
+				"from": 2025,
+				"name": "Microsoft Word",
+				"icon": "assets/images/icons/lookandfeel/word/2025"
+			}]
+		} , {
+			"name": "GridCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/gridcraft",
+			"link": "/emupedia-app-gridcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/gridcraft\" target=\"_blank\">github.com/storytold/gridcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1985,
+				"name": "Microsoft Excel"
+			} , {
+				"from": 1990,
+				"name": "Microsoft Excel",
+				"icon": "assets/images/icons/lookandfeel/excel/1990"
+			} , {
+				"from": 1995,
+				"name": "Microsoft Excel 95",
+				"icon": "assets/images/icons/lookandfeel/excel/1995"
+			} , {
+				"from": 1997,
+				"name": "Microsoft Excel 97"
+			} , {
+				"from": 2000,
+				"name": "Microsoft Excel 2000",
+				"icon": "assets/images/icons/lookandfeel/excel/2000"
+			} , {
+				"from": 2007,
+				"name": "Microsoft Office Excel 2007",
+				"icon": "assets/images/icons/lookandfeel/excel/2007"
+			} , {
+				"from": 2013,
+				"name": "Microsoft Excel 2013",
+				"icon": "assets/images/icons/lookandfeel/excel/2013"
+			} , {
+				"from": 2019,
+				"name": "Microsoft Excel 2019",
+				"icon": "assets/images/icons/lookandfeel/excel/2019"
+			} , {
+				"from": 2025,
+				"name": "Microsoft Excel",
+				"icon": "assets/images/icons/lookandfeel/excel/2025"
+			}]
+		} , {
+			"name": "DeckCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/deckcraft",
+			"link": "/emupedia-app-deckcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/deckcraft\" target=\"_blank\">github.com/storytold/deckcraft</a><br />License: MIT or Apache-2.0<br /><br />Look of PowerPoint 2007: icon from Office 2007 Icons by <a href=\"https://www.softicons.com/designers/sking\" target=\"_blank\">Sking</a>, <a href=\"https://creativecommons.org/licenses/by-nc-nd/3.0/\" target=\"_blank\">CC BY-NC-ND 3.0</a> (non-commercial)",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1987,
+				"name": "Microsoft PowerPoint"
+			} , {
+				"from": 1988,
+				"name": "Microsoft PowerPoint",
+				"icon": "assets/images/icons/lookandfeel/powerpoint/1988"
+			} , {
+				"from": 1995,
+				"name": "Microsoft PowerPoint 95",
+				"icon": "assets/images/icons/lookandfeel/powerpoint/1995"
+			} , {
+				"from": 1997,
+				"name": "Microsoft PowerPoint 97"
+			} , {
+				"from": 2000,
+				"name": "Microsoft PowerPoint 2000",
+				"icon": "assets/images/icons/lookandfeel/powerpoint/2000"
+			} , {
+				"from": 2007,
+				"name": "Microsoft Office PowerPoint 2007",
+				"icon": "assets/images/icons/lookandfeel/powerpoint/2007"
+			} , {
+				"from": 2013,
+				"name": "Microsoft PowerPoint 2013",
+				"icon": "assets/images/icons/lookandfeel/powerpoint/2013"
+			} , {
+				"from": 2019,
+				"name": "Microsoft PowerPoint 2019",
+				"icon": "assets/images/icons/lookandfeel/powerpoint/2019"
+			} , {
+				"from": 2025,
+				"name": "Microsoft PowerPoint",
+				"icon": "assets/images/icons/lookandfeel/powerpoint/2025"
+			}]
+		}]
+	} , {
+		"name": "Adobe Suite",
+		"title": "Folder",
+		"icon": "assets/images/icons/desktop/folder",
+		"folder": true,
+		"width": 780,
+		"height": 560,
+		"description": "Photo, vector, layout, video, audio, animation, PDF and 3D texture apps.",
+		"startMenu": "Adobe",
+		"items": [{
+			"name": "PhotoCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/photocraft",
+			"link": "/emupedia-app-photocraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/photocraft\" target=\"_blank\">github.com/storytold/photocraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1990,
+				"name": "Adobe Photoshop"
+			} , {
+				"from": 2007,
+				"name": "Adobe Photoshop CS3",
+				"icon": "assets/images/icons/lookandfeel/photoshop/2007"
+			} , {
+				"from": 2008,
+				"name": "Adobe Photoshop CS4",
+				"icon": "assets/images/icons/lookandfeel/photoshop/2008"
+			} , {
+				"from": 2010,
+				"name": "Adobe Photoshop CS5",
+				"icon": "assets/images/icons/lookandfeel/photoshop/2010"
+			} , {
+				"from": 2012,
+				"name": "Adobe Photoshop CS6",
+				"icon": "assets/images/icons/lookandfeel/photoshop/2012"
+			} , {
+				"from": 2013,
+				"name": "Adobe Photoshop CC"
+			} , {
+				"from": 2015,
+				"name": "Adobe Photoshop CC",
+				"icon": "assets/images/icons/lookandfeel/photoshop/2015"
+			} , {
+				"from": 2020,
+				"name": "Adobe Photoshop",
+				"icon": "assets/images/icons/lookandfeel/photoshop/2020"
+			} , {
+				"from": 2025,
+				"name": "Adobe Photoshop",
+				"icon": "assets/images/icons/lookandfeel/photoshop/2025"
+			}]
+		} , {
+			"name": "VectorCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/vectorcraft",
+			"link": "/emupedia-app-vectorcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/vectorcraft\" target=\"_blank\">github.com/storytold/vectorcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1987,
+				"name": "Adobe Illustrator"
+			} , {
+				"from": 2007,
+				"name": "Adobe Illustrator CS3",
+				"icon": "assets/images/icons/lookandfeel/illustrator/2007"
+			} , {
+				"from": 2008,
+				"name": "Adobe Illustrator CS4",
+				"icon": "assets/images/icons/lookandfeel/illustrator/2008"
+			} , {
+				"from": 2010,
+				"name": "Adobe Illustrator CS5",
+				"icon": "assets/images/icons/lookandfeel/illustrator/2010"
+			} , {
+				"from": 2012,
+				"name": "Adobe Illustrator CS6",
+				"icon": "assets/images/icons/lookandfeel/illustrator/2012"
+			} , {
+				"from": 2013,
+				"name": "Adobe Illustrator CC",
+				"icon": "assets/images/icons/lookandfeel/illustrator/2013"
+			} , {
+				"from": 2020,
+				"name": "Adobe Illustrator"
+			} , {
+				"from": 2025,
+				"name": "Adobe Illustrator",
+				"icon": "assets/images/icons/lookandfeel/illustrator/2025"
+			}]
+		} , {
+			"name": "DesignCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/designcraft",
+			"link": "/emupedia-app-designcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/designcraft\" target=\"_blank\">github.com/storytold/designcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1999,
+				"name": "Adobe InDesign"
+			} , {
+				"from": 2007,
+				"name": "Adobe InDesign CS3",
+				"icon": "assets/images/icons/lookandfeel/indesign/2007"
+			} , {
+				"from": 2008,
+				"name": "Adobe InDesign CS4",
+				"icon": "assets/images/icons/lookandfeel/indesign/2008"
+			} , {
+				"from": 2010,
+				"name": "Adobe InDesign CS5",
+				"icon": "assets/images/icons/lookandfeel/indesign/2010"
+			} , {
+				"from": 2012,
+				"name": "Adobe InDesign CS6",
+				"icon": "assets/images/icons/lookandfeel/indesign/2012"
+			} , {
+				"from": 2013,
+				"name": "Adobe InDesign CC"
+			} , {
+				"from": 2020,
+				"name": "Adobe InDesign",
+				"icon": "assets/images/icons/lookandfeel/indesign/2020"
+			} , {
+				"from": 2025,
+				"name": "Adobe InDesign",
+				"icon": "assets/images/icons/lookandfeel/indesign/2025"
+			}]
+		} , {
+			"name": "LightCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/lightcraft",
+			"link": "/emupedia-app-lightcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/lightcraft\" target=\"_blank\">github.com/storytold/lightcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 2007,
+				"name": "Adobe Photoshop Lightroom",
+				"icon": "assets/images/icons/lookandfeel/lightroom/2007"
+			} , {
+				"from": 2008,
+				"name": "Adobe Photoshop Lightroom 2",
+				"icon": "assets/images/icons/lookandfeel/lightroom/2008"
+			} , {
+				"from": 2010,
+				"name": "Adobe Photoshop Lightroom 3",
+				"icon": "assets/images/icons/lookandfeel/lightroom/2010"
+			} , {
+				"from": 2012,
+				"name": "Adobe Photoshop Lightroom 4",
+				"icon": "assets/images/icons/lookandfeel/lightroom/2012"
+			} , {
+				"from": 2017,
+				"name": "Adobe Photoshop Lightroom CC",
+				"icon": "assets/images/icons/lookandfeel/lightroom/2017"
+			} , {
+				"from": 2020,
+				"name": "Adobe Lightroom Classic",
+				"icon": "assets/images/icons/lookandfeel/lightroom/2020"
+			} , {
+				"from": 2025,
+				"name": "Adobe Lightroom",
+				"icon": "assets/images/icons/lookandfeel/lightroom/2025"
+			}]
+		} , {
+			"name": "FilmCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/filmcraft",
+			"link": "/emupedia-app-filmcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/filmcraft\" target=\"_blank\">github.com/storytold/filmcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1991,
+				"name": "Adobe Premiere"
+			} , {
+				"from": 2003,
+				"name": "Adobe Premiere Pro",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2003"
+			} , {
+				"from": 2005,
+				"name": "Adobe Premiere Pro 2.0",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2005"
+			} , {
+				"from": 2007,
+				"name": "Adobe Premiere Pro CS3",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2007"
+			} , {
+				"from": 2008,
+				"name": "Adobe Premiere Pro CS4",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2008"
+			} , {
+				"from": 2010,
+				"name": "Adobe Premiere Pro CS5",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2010"
+			} , {
+				"from": 2012,
+				"name": "Adobe Premiere Pro CS6",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2012"
+			} , {
+				"from": 2013,
+				"name": "Adobe Premiere Pro CC",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2013"
+			} , {
+				"from": 2020,
+				"name": "Adobe Premiere Pro",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2020"
+			} , {
+				"from": 2025,
+				"name": "Adobe Premiere Pro",
+				"icon": "assets/images/icons/lookandfeel/premiere-pro/2025"
+			}]
+		} , {
+			"name": "EffectCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/effectcraft",
+			"link": "/emupedia-app-effectcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/effectcraft\" target=\"_blank\">github.com/storytold/effectcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1995,
+				"name": "Adobe After Effects"
+			} , {
+				"from": 2007,
+				"name": "Adobe After Effects CS3",
+				"icon": "assets/images/icons/lookandfeel/after-effects/2007"
+			} , {
+				"from": 2008,
+				"name": "Adobe After Effects CS4",
+				"icon": "assets/images/icons/lookandfeel/after-effects/2008"
+			} , {
+				"from": 2010,
+				"name": "Adobe After Effects CS5",
+				"icon": "assets/images/icons/lookandfeel/after-effects/2010"
+			} , {
+				"from": 2012,
+				"name": "Adobe After Effects CS6",
+				"icon": "assets/images/icons/lookandfeel/after-effects/2012"
+			} , {
+				"from": 2013,
+				"name": "Adobe After Effects CC",
+				"icon": "assets/images/icons/lookandfeel/after-effects/2013"
+			} , {
+				"from": 2020,
+				"name": "Adobe After Effects",
+				"icon": "assets/images/icons/lookandfeel/after-effects/2020"
+			} , {
+				"from": 2025,
+				"name": "Adobe After Effects",
+				"icon": "assets/images/icons/lookandfeel/after-effects/2025"
+			}]
+		} , {
+			"name": "SoundCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/soundcraft",
+			"link": "/emupedia-app-soundcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/soundcraft\" target=\"_blank\">github.com/storytold/soundcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 2003,
+				"name": "Adobe Audition"
+			} , {
+				"from": 2007,
+				"name": "Adobe Audition 3",
+				"icon": "assets/images/icons/lookandfeel/audition/2007"
+			} , {
+				"from": 2010,
+				"name": "Adobe Audition CS5",
+				"icon": "assets/images/icons/lookandfeel/audition/2010"
+			} , {
+				"from": 2012,
+				"name": "Adobe Audition CS6",
+				"icon": "assets/images/icons/lookandfeel/audition/2012"
+			} , {
+				"from": 2013,
+				"name": "Adobe Audition CC",
+				"icon": "assets/images/icons/lookandfeel/audition/2013"
+			} , {
+				"from": 2020,
+				"name": "Adobe Audition",
+				"icon": "assets/images/icons/lookandfeel/audition/2020"
+			} , {
+				"from": 2025,
+				"name": "Adobe Audition",
+				"icon": "assets/images/icons/lookandfeel/audition/2025"
+			}]
+		} , {
+			"name": "AniCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/anicraft",
+			"link": "/emupedia-app-anicraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/anicraft\" target=\"_blank\">github.com/storytold/anicraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1996,
+				"name": "FutureSplash Animator",
+				"icon": "assets/images/icons/lookandfeel/animate/1996"
+			} , {
+				"from": 1997,
+				"name": "Macromedia Flash"
+			} , {
+				"from": 2002,
+				"name": "Macromedia Flash MX",
+				"icon": "assets/images/icons/lookandfeel/animate/2002"
+			} , {
+				"from": 2005,
+				"name": "Macromedia Flash 8",
+				"icon": "assets/images/icons/lookandfeel/animate/2005"
+			} , {
+				"from": 2007,
+				"name": "Adobe Flash CS3",
+				"icon": "assets/images/icons/lookandfeel/animate/2007"
+			} , {
+				"from": 2012,
+				"name": "Adobe Flash Professional CS6",
+				"icon": "assets/images/icons/lookandfeel/animate/2012"
+			} , {
+				"from": 2016,
+				"name": "Adobe Animate CC",
+				"icon": "assets/images/icons/lookandfeel/animate/2016"
+			} , {
+				"from": 2019,
+				"name": "Adobe Animate"
+			} , {
+				"from": 2020,
+				"name": "Adobe Animate",
+				"icon": "assets/images/icons/lookandfeel/animate/2020"
+			} , {
+				"from": 2025,
+				"name": "Adobe Animate",
+				"icon": "assets/images/icons/lookandfeel/animate/2025"
+			}]
+		} , {
+			"name": "PDFCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/pdfcraft",
+			"link": "/emupedia-app-pdfcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/pdfcraft\" target=\"_blank\">github.com/storytold/pdfcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 1993,
+				"name": "Adobe Acrobat"
+			} , {
+				"from": 2006,
+				"name": "Adobe Acrobat 8",
+				"icon": "assets/images/icons/lookandfeel/acrobat/2006"
+			} , {
+				"from": 2008,
+				"name": "Adobe Acrobat 9",
+				"icon": "assets/images/icons/lookandfeel/acrobat/2008"
+			} , {
+				"from": 2012,
+				"name": "Adobe Acrobat XI",
+				"icon": "assets/images/icons/lookandfeel/acrobat/2012"
+			} , {
+				"from": 2015,
+				"name": "Adobe Acrobat DC",
+				"icon": "assets/images/icons/lookandfeel/acrobat/2015"
+			} , {
+				"from": 2020,
+				"name": "Adobe Acrobat",
+				"icon": "assets/images/icons/lookandfeel/acrobat/2020"
+			}]
+		} , {
+			"name": "TextureCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/texturecraft",
+			"link": "/emupedia-app-texturecraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/texturecraft\" target=\"_blank\">github.com/storytold/texturecraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 2014,
+				"name": "Adobe Substance 3D Painter"
+			} , {
+				"from": 2021,
+				"name": "Adobe Substance 3D Painter",
+				"icon": "assets/images/icons/lookandfeel/substance-3d/2021"
+			}]
+		} , {
+			"name": "MaterialCraft",
+			"title": "Under Development",
+			"icon": "assets/images/icons/desktop/materialcraft",
+			"link": "/emupedia-app-materialcraft/",
+			"credits": "Original project<hr />Author: <a href=\"https://github.com/storytold\" target=\"_blank\">github.com/storytold</a><br />Repository: <a href=\"https://github.com/storytold/materialcraft\" target=\"_blank\">github.com/storytold/materialcraft</a><br />License: MIT or Apache-2.0",
+			"width": 1000,
+			"height": 640,
+			"share": true,
+			"lookandfeel": [{
+				"from": 2010,
+				"name": "Adobe Substance 3D Designer"
+			} , {
+				"from": 2021,
+				"name": "Adobe Substance 3D Designer",
+				"icon": "assets/images/icons/lookandfeel/substance-3d/2021"
+			}]
 		}]
 	} , {
 		"name": "Clippy",
