@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generator: Adobe Illustrator 15.0.2, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 width="225px" height="225px" viewBox="0 0 225 225" enable-background="new 0 0 225 225" xml:space="preserve">
+<g>
+	<defs>
+		<filter id="Adobe_OpacityMaskFilter" filterUnits="userSpaceOnUse" x="0.136" y="6.164" width="214.184" height="202.13">
+			<feFlood  style="flood-color:white;flood-opacity:1" result="back"/>
+			<feBlend  in="SourceGraphic" in2="back" mode="normal"/>
+		</filter>
+	</defs>
+	<mask maskUnits="userSpaceOnUse" x="0.136" y="6.164" width="214.184" height="202.13" id="SVGID_1_">
+		<g filter="url(#Adobe_OpacityMaskFilter)">
+			<defs>
+				<filter id="Adobe_OpacityMaskFilter_1_" filterUnits="userSpaceOnUse" x="0.136" y="6.164" width="214.184" height="202.13">
+					<feFlood  style="flood-color:white;flood-opacity:1" result="back"/>
+					<feBlend  in="SourceGraphic" in2="back" mode="normal"/>
+				</filter>
+			</defs>
+			<mask maskUnits="userSpaceOnUse" x="0.136" y="6.164" width="214.184" height="202.13" id="SVGID_1_">
+				<g filter="url(#Adobe_OpacityMaskFilter_1_)">
+				</g>
+			</mask>
+			<linearGradient id="SVGID_2_" gradientUnits="userSpaceOnUse" x1="0.1362" y1="107.2285" x2="214.3203" y2="107.2285">
+				<stop  offset="0" style="stop-color:#FFFFFF"/>
+				<stop  offset="0.4283" style="stop-color:#FDFDFD"/>
+				<stop  offset="0.5826" style="stop-color:#F6F6F6"/>
+				<stop  offset="0.6926" style="stop-color:#EBEBEB"/>
+				<stop  offset="0.7815" style="stop-color:#DADADA"/>
+				<stop  offset="0.8576" style="stop-color:#C4C4C4"/>
+				<stop  offset="0.925" style="stop-color:#A8A8A8"/>
+				<stop  offset="0.9845" style="stop-color:#898989"/>
+				<stop  offset="1" style="stop-color:#808080"/>
+			</linearGradient>
+			<rect x="0.136" y="6.164" mask="url(#SVGID_1_)" fill="url(#SVGID_2_)" width="214.184" height="202.13"/>
+		</g>
+	</mask>
+	<linearGradient id="SVGID_3_" gradientUnits="userSpaceOnUse" x1="0.1362" y1="107.2285" x2="214.3203" y2="107.2285">
+		<stop  offset="0" style="stop-color:#AFC1CE"/>
+		<stop  offset="0.4582" style="stop-color:#ACBFCB"/>
+		<stop  offset="0.6232" style="stop-color:#A5B6C3"/>
+		<stop  offset="0.7408" style="stop-color:#9AA9B7"/>
+		<stop  offset="0.8359" style="stop-color:#8B99A7"/>
+		<stop  offset="0.9173" style="stop-color:#7A8594"/>
+		<stop  offset="0.9882" style="stop-color:#667080"/>
+		<stop  offset="1" style="stop-color:#636D7C"/>
+	</linearGradient>
+	<rect x="0.136" y="6.164" fill="url(#SVGID_3_)" width="214.184" height="202.13"/>
+	<polygon fill="#313840" points="0.136,208.342 10.75,218.835 10.75,16.664 0.136,6.164 	"/>
+	
+		<linearGradient id="SVGID_4_" gradientUnits="userSpaceOnUse" x1="-231.1768" y1="-163.3862" x2="-231.1768" y2="-365.5142" gradientTransform="matrix(1 0 0 -1 348.9482 -146.6963)">
+		<stop  offset="0" style="stop-color:#636D7C"/>
+		<stop  offset="0.1936" style="stop-color:#596270"/>
+		<stop  offset="0.7302" style="stop-color:#414954"/>
+		<stop  offset="1" style="stop-color:#383F49"/>
+	</linearGradient>
+	<rect x="10.679" y="16.69" fill="url(#SVGID_4_)" width="214.186" height="202.128"/>
+	<defs>
+		<filter id="Adobe_OpacityMaskFilter_2_" filterUnits="userSpaceOnUse" x="10.679" y="16.69" width="16.496" height="202.128">
+			<feColorMatrix  type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+		</filter>
+	</defs>
+	<mask maskUnits="userSpaceOnUse" x="10.679" y="16.69" width="16.496" height="202.128" id="SVGID_5_">
+		<g filter="url(#Adobe_OpacityMaskFilter_2_)">
+			<linearGradient id="SVGID_6_" gradientUnits="userSpaceOnUse" x1="10.6787" y1="117.7534" x2="27.1748" y2="117.7534">
+				<stop  offset="0" style="stop-color:#FFFFFF"/>
+				<stop  offset="0.0029" style="stop-color:#FAFAFB"/>
+				<stop  offset="0.0756" style="stop-color:#BABCBE"/>
+				<stop  offset="0.1438" style="stop-color:#898B8E"/>
+				<stop  offset="0.2053" style="stop-color:#646567"/>
+				<stop  offset="0.259" style="stop-color:#444446"/>
+				<stop  offset="0.3028" style="stop-color:#1C1C1D"/>
+				<stop  offset="0.3313" style="stop-color:#000000"/>
+			</linearGradient>
+			<rect x="10.679" y="16.69" fill="url(#SVGID_6_)" width="16.496" height="202.128"/>
+		</g>
+	</mask>
+	<linearGradient id="SVGID_7_" gradientUnits="userSpaceOnUse" x1="10.6787" y1="117.7534" x2="27.1748" y2="117.7534">
+		<stop  offset="0" style="stop-color:#FFFFFF"/>
+		<stop  offset="0.3313" style="stop-color:#FFFFFF"/>
+	</linearGradient>
+	<rect x="10.679" y="16.69" opacity="0.31" mask="url(#SVGID_5_)" fill="url(#SVGID_7_)" width="16.496" height="202.128"/>
+	<g>
+		<g opacity="0.5">
+			<g>
+				<g>
+					<path d="M86.262,61.41v83.703v0.5h0.5h37.779v18.316H63.536V61.41H86.262 M86.762,60.91H63.036v103.52h62.005v-19.316H86.762
+						V60.91L86.762,60.91z"/>
+				</g>
+			</g>
+			<g>
+				<path d="M176.99,85.149c1.952,0,3.082,0.147,4.736,0.458l0.162,0.029v17.858l-0.235-0.041c-1.838-0.316-3.619-0.451-5.957-0.451
+					c-9.061,0-15.807,5.347-17.607,13.962c-0.313,1.592-0.484,3.569-0.484,5.567v41.397h-20.31v-53.082
+					c0-10.778-0.188-17.678-0.648-23.82l-0.016-0.208h17.566l0.701,12.128l0.115,1.993l0.838-1.812
+					C160.622,88.81,170.221,85.149,176.99,85.149 M176.99,84.649c-7.652,0-17.042,4.427-21.593,14.269l-0.729-12.599H136.09
+					l0.059,0.747c0.461,6.15,0.646,13.041,0.646,23.781v53.582h21.31v-41.897c0-1.971,0.17-3.917,0.475-5.472
+					c1.748-8.361,8.308-13.558,17.117-13.558c2.302,0,4.057,0.131,5.872,0.443l0.82,0.143V85.218l-0.573-0.104
+					C180.114,84.795,178.96,84.649,176.99,84.649L176.99,84.649z"/>
+			</g>
+		</g>
+		<g>
+			<g>
+				
+					<image overflow="visible" opacity="0.4" width="494" height="428" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfQAAAGxCAYAAACUQ0RVAAAACXBIWXMAAC4jAAAuIwF4pT92AAAA
+GXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAACptJREFUeNrs3T9vW1UYwOFLG0hk
+VLV0CWEpXVCnqBUCsWQGIaViQSywVXyqbLAgOqAMCL4BgoGKDlQsoUtKM6SKQMgWssR7xLFk2uvG
+qR3b59znkV7dqIL+uQT/fI5P7QsNAFC8C24BAAg6ACDoAMA8rI19vRGzGbPutizUIOZxTN+tAGAe
+Qd+KuRNz3W1ZqIOYvXwFgJmDfiVmJ+am27JQ92Luug0AzCvo6fX0Xswlt2Wheo2zDADMSEgAQNAB
+AEEHAAQdABB0ABB0AEDQAQBBBwAEHQAEHQAQdABA0AEAQQcAQQcABB0AEHQAQNABQNABAEEHAAQd
+ABB0ABB0AEDQAQBBBwAEHQAEHQAQdABA0AEAQQcAQQcABB0AEHQAQNABQNABAEEHAAQdABB0ABB0
+AEDQAQBBBwAEHQAEHQAQdABA0AEAQQcABB0ABB0AEHQAQNABAEEHAEEHAAQdABB0AEDQAUDQAQBB
+BwAEHQAQdAAQdABA0AEAQQcABB0ABB0AEHQAQNABAEEHAEEHAAQdABB0AEDQAUDQAQBBBwAEHQAQ
+dAAQdABA0AEAQQcABB0ABB0AEHQAQNABAEEHAEEHAAQdABB0AEDQAQBBBwBBBwAEHQAQdABA0AFA
+0AEAQQcABB0AEHQAqMyaWwAAZ7IRsxmzfs6/ziDmcUxf0AFg/uHeirmdr+fpUcx+vp4aekEHgPZ4
+Twr35ZjtfD1PJzE38nXcQcxevgo6ACI+FvG2eE8K98X87573ObRXY67GDJ/68Xsxd5/+hwUdABFv
+j/eiwj1J+nV7LT/ea/s9CToAIr78eM9M0AEQ8QoIOlDbgzftzvRXoCr4XnizCxEXdKA26UH7Tsx1
+t2Ki1pPRFYf8RhciLuhAba7E7MTcdCsmaj0ZXUnEx7fVRyG/2oWICzpQm39i/op5pbHtPkmvorg9
+b1u9cyEXdKAmh81/76iVVme23euWYp12Yj5uOritLuhA7dI7ad1vnn1HLeoK+WhV/lnM+11ejQs6
+UKv0Tlr95tl31KKukI9eI7+Vf0zIBR2AQmL+9Pa6VbmgA1Dgqtz2uqADUMGq3Pa6oANgVS7oANQZ
+zHTtr+Dvzapc0AGYQnrzld2YX5vVeftXq3JBB+CM0tvjbuerVbmgA1CoFMr1FQnmKOZ3rMoFHYAy
+jcf8Q6vy+T5jAwAxt0IHgFNDPn74TcwFHYBCV+UOvwk6wFQGMUf56jPRVyvmDr8tgJsK1GL0meiH
+bsXKxTxtsb8R09MdQQc4jc9EX92Y22IXdICp+Ux0MRd0ABBzQQcAMRd0AMQcQQdg2dInuX0q5oIO
+QNmr87di3hNzQQdgcfHdzNd5/Xxpq/2TmOuaIugALEbaGt/N13nFPL1u/kGzOp+zLugAVC9Fd3sO
+8XUITtABWPJj/vocHvsdghN0AArnEJygA1BBzB2CE3QAKoi5Q3CCDkDBvG4u6ABUsDr3urmgA1B4
+zL1uLugAFG601e51c0EHoODVua12QQeggtX5R42tdkEHoPjV+TuNrXZBB6DYmDsIJ+gAFM5BOEEH
+oILVuYNwgg6wVIOYo3xlcrA383XS6txBOEEHWKrDmP18ZXKwd/N10urcQThBB1iqk5j7+Uq7FOrt
+CcG2Ohd0gJUwjOnnK5Mf99dbHv+tzgUdgApYnQs6AIWzOhd0AKzOEXQArM4RdACszhF0AJ7/19gQ
+dAAKsJFX6Jf1QNABKNfz3jUOQQegkNW5w3AVWXMLADoZ8/R55283DsMJOgDFGn3e+TWrc0EHoFwp
+4rdiXrY6F3QAyjX6gBYq+48KAAg6ACDoAICgAwAOxQHAixrE/JGv00gHEV9vzulAoqADwIvF+lHM
+fr5OI/39/9vN9G+1e6YnAIIOgHg/G+9pYn0S80u+TiN9CM6DfJ3lCcDDticagg5A1wPeFu9pYj3M
+P8dwyl/375jjmIszPgF4EnMo6AAI+P8D3hbvs8Z6GsMc9WlNegIwtEIHoIsh//2UgJ9HvBf+BEDQ
+Aah1NT5aiT8oJOAzEXQAal2Nj1bixzUGXNABqDnk46vxKlfigg5AF0LeidW4oAMg5IIOAEIu6ADw
+4jH/OeZrIRd0AMpelX8R872QCzoAZa/K09dHQi7oAJQX8z2rckEHoMyQj2+xf2tVLugAlLkqt8Uu
+6AAUHnNb7IIOQAUxt8U+gwtuAQBiLugAIOaCDoCYi7mgAyDmCDoAYi7oACDmgg6AmCPoAIg5gg7A
+ghzGfCnmgg5A2avz32J+EHNBB6DcmKet9q9iDsRc0AEo02ir/buYE7dD0AEoc3Vuq13QASg85rba
+BR2AwtlqF3QAKlid22oXdAAKj7mtdkEHoHC22gUdgApW57baBR2AClbn3zS22gUdgOJX5z81ttoF
+HQCrcwQdAKtzQXcLALA6F3QAuiutyu9bnQs6AOVK2+2PcsytzgUdgEKl7fb9fEXQASh0de4wnKAD
+UMHq3GE4QQegcA7DCToAhXMYTtABqIDDcIIOQAVstws6AIWz3S7oAFTAdrugA1AB2+2CDkAF0jZ7
+v7HdLugAFCu9fn6Urwg6AIXy+rmgA1ABr58LOgAV8Pq5oAMAgg7AsjkQJ+gAVMCBOEEHoAIOxAk6
+ABVwIE7QAQBBBwAEHQAEHQAQdABA0AFYDd5URtABqIA3lRF0ACrgTWUEHYAKeFMZQQcABB0AEHQA
+EHQAQNABAEEHAAQdAAQdABB0AEDQAQBBBwBBBwAEHQAQdABA0AFA0AEAQQcABB0AEHQAQNABQNAB
+AEEHAAQdABB0ABB0AEDQAQBBBwAEHQAEHQAQdABA0AEAQQcAQQcABB0AEHQAQNABQNABAEEHAAQd
+ABB0ABB0AEDQAQBBBwAEHQAEHQAQdABA0AEAQQcAQQcABB0AEHQAQNABQNABAEEHAAQdABB0ABB0
+AEDQAQBBBwAEHQAE3S0AAEEHAAQdABB0AEDQAUDQAQBBBwAEHQAQdAAQdABA0AEAQQcABB0ABB0A
+EHQAQNABAEEHAEEHAAQdABB0AEDQAUDQAQBBBwAEHQAQdAAQdABA0AEAQQcABB0ABB0AEHQAQNAB
+AEEHAEEHAAQdABB0AEDQAUDQAQBBBwAEHQAQdAAQdABA0AEAQQcAZrbmFizdRsy1mD/dChZsEPM4
+pu9WgKAzu62Yz2OO3QoW7CBmL18BQWdGV2J2YoZuBQt2L+au2wCCznykcww9t4El6DXO0UBVMQEA
+BB0AEHQAQNABAEEHAEEHAAQdABB0AEDQAUDQAQBBBwAEHQAQdAAQdABA0AEAQQcABB0ABB0AEHQA
+QNABAEEHAEEHAAQdABB0AEDQAUDQAQBBBwAEHQAQdAAQdABA0AEAQQcABB0ABB0AEHQAQNABAEEH
+AEEHAAQdABB0AEDQAUDQAQBBBwAEHQAQdAAQdLcAAAQdABB0AEDQAQBBBwBBBwAEHQAQdABA0AFA
+0AEAQQcABB0AEHQAEHQAQNABAEEHAAQdAAQdABB0AEDQAQBBBwBBBwAEHQAQdABA0AFA0AGAQqyN
+fT2IeRhzyW2BTniY/7+vjccy3yed9NLY11dj3o15zW2BTngS82PMcWV/Lo9lvk86H/SLMev5CtRv
+mFdew8r+XB7LfJ900r8CDAAoMu+riCCdtgAAAABJRU5ErkJggg==" transform="matrix(0.24 0 0 0.24 63.1577 61.7319)">
+				</image>
+				<g>
+					<g>
+						<g>
+							<path fill="#AFC1CE" d="M63.458,62.032h22.324v84.204h38.28v17.914H63.458V62.032z"/>
+						</g>
+						<path fill="#AFC1CE" d="M137.217,111.267c0-10.017-0.161-17.306-0.649-23.829h17.156l0.813,13.961h0.481
+							c3.885-10.32,13.116-15.627,21.693-15.627c1.941,0,3.075,0.152,4.697,0.454v17.451c-1.785-0.307-3.563-0.454-5.991-0.454
+							c-9.39,0-16.025,5.617-17.806,14.116c-0.326,1.665-0.486,3.643-0.486,5.615v41.195h-19.908V111.267z"/>
+					</g>
+				</g>
+			</g>
+			<g opacity="0.25">
+				<g>
+					<g>
+						<path fill="#EFF0EF" d="M85.282,62.532v83.704v0.5h0.5h37.78v16.914H63.958V62.532H85.282 M85.782,62.032H63.458V164.15
+							h60.604v-17.914h-38.28V62.032L85.782,62.032z"/>
+					</g>
+				</g>
+			</g>
+		</g>
+	</g>
+</g>
+</svg>

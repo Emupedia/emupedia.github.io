@@ -2,7 +2,7 @@
 
 (function (factory) {
 	if (typeof define === 'function' && define.amd) {
-		define(['jquery', 'router', 'toastr', 'optional!simplestorage', 'optional!moment-timezone', 'optional!octokat', 'optional!esheep', 'optional!clippy', 'optional!fireworks'], factory);
+		define(['jquery', 'router', 'toastr', 'optional!simplestorage', 'optional!moment-timezone', 'optional!octokat', 'optional!esheep', 'optional!clippy', 'optional!fireworks', 'lookandfeel', 'iconformats', 'menufit', 'seasons', 'about'], factory);
 	} else { // noinspection DuplicatedCode
 		if (typeof module === 'object' && module.exports) {
 			module.exports = function(root, jQuery) {
@@ -22,7 +22,7 @@
 			factory(jQuery);
 		}
 	}
-} (function ($, Router, toastr, simplestorage, moment, Octokat, eSheep, clippy, Fireworks) {
+} (function ($, Router, toastr, simplestorage, moment, Octokat, eSheep, clippy, Fireworks, LookAndFeel, IconFormats, MenuFit, Seasons, About) {
 	var root = location.hostname === 'localhost' ? 'https://emupedia.net' : '';
 	var hash = location.hash.toString();
 	var resizeTimeout = null;
@@ -165,112 +165,6 @@
 		return typeof src === 'string' && /youtube(-nocookie)?\.com\/embed\//.test(src);
 	}
 
-	function getEaster(year) {
-
-		year = parseInt(year);
-
-		var f = Math.floor;
-		var jDay = 0;
-		var jMonth = 0;
-		var oDay = 0;
-		var oMonth = 0;
-		var wDay = 0;
-		var wMonth = 0;
-
-		function EasterJulian() {
-			// noinspection JSUnusedAssignment
-			var g = 0;
-			// noinspection JSUnusedAssignment
-			var i = 0;
-			// noinspection JSUnusedAssignment
-			var j = 0;
-			// noinspection JSUnusedAssignment
-			var p = 0;
-
-			g = year % 19;
-			i = (19 * g + 15) % 30;
-			j = (year + f(year / 4) + i) % 7;
-			p = i - j;
-
-			jMonth = 3 + f((p + 40) / 44);
-			jDay = p + 28 - 31 * f(jMonth / 4);
-		}
-
-		function EasterGregorian() {
-			// noinspection JSUnusedAssignment
-			var g = 0;
-			// noinspection JSUnusedAssignment
-			var c = 0;
-			// noinspection JSUnusedAssignment
-			var h = 0;
-			// noinspection JSUnusedAssignment
-			var i = 0;
-			// noinspection JSUnusedAssignment
-			var j = 0;
-			// noinspection JSUnusedAssignment
-			var p = 0;
-
-			g = year % 19;
-			c = f(year / 100);
-			h = (c - f(c / 4) - f(8 * c + 13 / 25) + 19 * g + 15) % 30;
-			i = h - f(h / 28) * (1 - f(h / 28) * f(29 / h + 1) * f(21 - g / 11));
-			j = (year + f(year / 4) + i + 2 - c + f(c / 4)) % 7;
-			p = i - j;
-
-			wMonth = 3 + f((p + 40) / 44);
-			wDay = p + 28 - 31 * f(wMonth / 4);
-		}
-
-		function EasterOrthodox () {
-			var extra = 0;
-			var tmp = 0;
-
-			oDay = 0;
-			oMonth = 0;
-
-			if ((year > 1582) && (year <= 4099)) {
-				extra = 10;
-
-				if (year > 1600) {
-					tmp = f(year / 100) - 16;
-					extra = extra + tmp - f(tmp / 4);
-				}
-
-				oDay = jDay + extra;
-				oMonth = jMonth;
-
-				if ((oMonth === 3) && (oDay > 31)) {
-					oMonth = 4;
-					oDay = oDay - 31;
-				}
-
-				if ((oMonth === 4) && (oDay > 30)) {
-					oMonth = 5;
-					oDay = oDay - 30;
-				}
-			}
-		}
-
-		EasterJulian()
-		EasterGregorian()
-		EasterOrthodox()
-
-		return {
-			julian: {
-				month: jMonth || -1,
-				day: jDay || -1
-			},
-			gregorian: {
-				month: wMonth || -1,
-				day: wDay || -1
-			},
-			orthodox: {
-				month: oMonth || -1,
-				day: oDay || -1
-			}
-		}
-	}
-
 	var EmuOS = function (options) {
 		var self = this;
 
@@ -387,7 +281,10 @@
 				}
 			}
 
-			if (typeof icon_options['credits'] !== 'undefined') {
+			// the About text is built once: a redraw must not add the share link and the disclaimers again
+			if (typeof icon_options['credits'] !== 'undefined' && !icon_options['_creditsDecorated']) {
+				icon_options['_creditsDecorated'] = true;
+
 				if (typeof icon_options['link'] !== 'undefined') {
 					icon_options['credits'] = self._getShareLinkHtml(icon_options) + icon_options['credits'];
 				}
@@ -408,12 +305,12 @@
 			self._registerFolderDefinition(icon_options, icon_options['name']);
 
 			var href = typeof icon_options['target'] !== 'undefined' ? ' href="' + (icon_options['link'].indexOf('http') === 0 ? icon_options['link'] : root + icon_options['link']) + '" target="' + icon_options['target'] + '" ' : ' href="javascript:" ';
-			var icon = typeof icon_options['icon'] !== 'undefined' ? (Array.isArray(icon_options['icon']) ? icon_options['icon'][Math.floor(Math.random() * icon_options['icon'].length)] : icon_options['icon']) : 'images/icons/desktop/joystick';
+			var icon = self._displayIcon(icon_options, 'images/icons/desktop/joystick');
 
 			// noinspection JSUnfilteredForInLoop
 			var $icon = $('<a class="emuos-desktop-icon"'+ href + (icon_options['title'] ? 'data-title="' + icon_options['title'] + '"' : '') + '>' +
-							'<i class="' + self._buildIconClasses(icon_options, self.desktopIconSize) + '" style="background-image: url(' + icon  + ($sys.browser.isIE ? '.png' : '.ico') + ');"></i>' +
-							'<span>' + icon_options['name'] + '</span>' +
+							'<i class="' + self._buildIconClasses(icon_options, self.desktopIconSize) + '" style="background-image: url(' + self._iconUrl(icon) + ');"></i>' +
+							'<span>' + self._displayName(icon_options) + '</span>' +
 						'</a>');
 
 			// noinspection JSUnfilteredForInLoop
@@ -424,6 +321,9 @@
 
 			// noinspection JSUnfilteredForInLoop
 			$icon.data('icon', icon_options['icon']);
+
+			// the catalog entry, for drawing its disguise and for finding it again
+			$icon.data('entry', icon_options);
 
 			// noinspection JSUnfilteredForInLoop
 			if (typeof icon_options['link'] !== 'undefined') {
@@ -594,9 +494,10 @@
 						if ($(this).data('singleinstance') && self.$body.find('[id^="' + $(this).data('name') + '"]').length === 0) {
 							// noinspection JSUnfilteredForInLoop,JSReferencingMutableVariableFromClosure
 							self.iframe({
-								title: $(this).data('name'),
+								title: self._displayName($(this).data('entry')),
+								key: $(this).data('name'),
 								credits: $(this).data('credits'),
-								icon: $(this).data('icon'),
+								icon: self._displayIcon($(this).data('entry')),
 								src: $(this).data('link'),
 								newtab: $(this).data('newtab'),
 								width: $(this).data('width'),
@@ -619,8 +520,9 @@
 					} else {
 						// noinspection JSUnfilteredForInLoop,JSReferencingMutableVariableFromClosure
 						self.iframe({
-							title: $(this).data('name'),
-							icon: $(this).data('icon'),
+							title: self._displayName($(this).data('entry')),
+							key: $(this).data('name'),
+							icon: self._displayIcon($(this).data('entry')),
 							src: $(this).data('link'),
 							newtab: $(this).data('newtab'),
 							width: $(this).data('width'),
@@ -729,6 +631,7 @@
 			self._applyDesktopIconVisibility();
 		};
 
+		self._renderDesktopIcons = renderDesktopIcons;
 		self.desktopIcons = desktopIcons;
 		self._applyDesktopIconSize(self.desktopIconSize);
 		renderDesktopIcons(self.desktopIcons);
@@ -777,6 +680,47 @@
 			]
 		});
 
+		// choosing a program of the Start menu, by click or by Enter, starts it like a double click on its icon does; the menu is a detached
+		// element at times, so the event is caught on the document
+		$(document).off('menuselect.emuosStartProgram').on('menuselect.emuosStartProgram', 'ul[data-menu-type=start]', function(event, ui) {
+			var key = ui && ui.item ? $(ui.item).attr('data-start-app') : undefined;
+			var entry = typeof key === 'string' ? self._findEntryByName(key) : null;
+
+			if (entry) {
+				self._launchFolderItem(entry, '');
+			}
+		});
+
+		// a click on a menu item that has a submenu shows the submenu at once; hovering waits for a pause first. This is for every menu: the Start menu,
+		// the right-click menus and the menus of folders. An item whose submenu is open stays as it is.
+		$(document).off('click.emuosMenuOpen').on('click.emuosMenuOpen', 'ul.ui-menu li.ui-menu-item', function(event) {
+			var $item = $(this);
+			var $submenu = $item.children('ul.ui-menu');
+			var $root;
+			var menu;
+
+			// every item the click passed on its way up is also matched here: only the one that was clicked counts
+			if ($(event.target).closest('li.ui-menu-item')[0] !== this || !$submenu.length || $submenu.is(':visible') || $item.hasClass('ui-state-disabled')) {
+				return;
+			}
+
+			$root = $item.parents('ul.ui-menu').last();
+			menu = $root.menu('instance');
+
+			// The item stays the highlighted one and the submenu opens without the highlight going into it, as a click does in Windows (expand would
+			// move the highlight to the first item of the submenu, and the next click on this item would then choose that item).
+			if (menu) {
+				$root.menu('focus', event, $item);
+				menu._open($submenu);
+			}
+		});
+
+		// the names and icons of the Start menu are those of the look that is current now
+		self._refreshStartMenu();
+
+		// submenus stay on the screen
+		self._enableMenuFitting();
+
 		// noinspection JSUnresolvedFunction
 		self.$desktop.desktop({
 			iconClass: '.icon',
@@ -791,231 +735,8 @@
 			}
 		});
 
-		if (typeof moment === 'function') {
-			if (moment().month() + 1 === 2 && moment().date() === 14) {
-				self.$html.addClass('emuos-valentines');
-			}
-
-			if (moment().month() + 1 === 4 && moment().date() === 1) {
-				self.$html.addClass('emuos-april1st');
-
-				self.iframe({
-					title: 'FBI FBI FBI THIS WEBSITE HAS BEEN SIZED FBI FBI FBI',
-					icon: 'test',
-					src: 'april1st.html',
-					width: 1000,
-					height: 700
-				});
-			}
-
-			if ((moment().month() + 1 === getEaster(moment().year()).gregorian.month && moment().date() === getEaster(moment().year()).gregorian.day) || (moment().month() + 1 === getEaster(moment().year()).orthodox.month && moment().date() === getEaster(moment().year()).orthodox.day)) {
-				self.$html.addClass('emuos-easter');
-			}
-
-			if (moment().month() + 1 === 10 && moment().date() >= 29) {
-				self.$html.addClass('emuos-halloween');
-			}
-
-			if (moment().month() + 1 === 12) {
-				var xmas = '';
-				var newyear = '';
-
-				if (moment().date() >= 23 && moment().date() <= 25) {
-					xmas 	=	'<div class="xmas-countdown">' +
-									'<svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" viewBox="0 0 100 100" xml:space="preserve" width="130px" height="130px">' +
-										'<path class="bow-shadow" d="M58.8,26.6c0,0.6,0,1.3-0.2,1.9c-0.2,0.5,0,0.6,0.4,0.6c3.5-0.5,7,0.1,10.5-0.4\n' +
-										'c0.3,0,0.6,0,0.9,0c2.7-0.1,5.5,0,8.2-0.2c3.8-0.3,7.7-0.5,11.4-1.4c1.2-0.3,2.2-1,3.2-1.6c0,0.3,0,0.6,0,0.9c0,2.6-0.4,3.3-2.9,3.9\n' +
-										'c-3,0.8-6,1-9,1.2c-5.5,0.3-11,0.6-16.5,0.6c-0.2,0-0.3,0-0.4,0.2c-0.3-0.1-0.6-0.2-0.9-0.2c-1.2,0.4-2.5,0.1-3.7,0.1\n' +
-										'c-0.6-0.2-1.2-0.2-1.8,0c-0.7,0-1.4,0-2.1,0c-4.2,0-8.4,0-12.6,0c-0.7,0-1.4,0-2.1,0c-0.6-0.2-1.2-0.2-1.8,0c-1.6,0-3.2,0-4.9,0\n' +
-										'c-0.1-0.3-0.4-0.2-0.6-0.2c-5.6,0-11.1-0.3-16.6-0.6c-2.8-0.2-5.7-0.5-8.5-1.2c-0.4-0.1-0.9-0.3-1.3-0.4c-1.3-0.6-1.7-1.2-1.7-2.7\n' +
-										'c0-0.6,0-1.1,0-1.7c2.4,2.1,5.4,2.1,8.3,2.4c3.2,0.4,6.4,0.5,9.6,0.7c4.5,0.2,9,0.4,13.5,0.4c0.9,0,1.7,0,2.6,0.2\n' +
-										'c0.5,0.1,0.8-0.1,0.5-0.7c-0.3-0.6-0.2-1.2-0.2-1.8c0.2-1-0.2-1.4-1.1-1.7c-2.2-0.6-4.2-1.7-6.1-3c-3.1-2.2-5.7-4.9-8.4-7.5\n' +
-										'c-1.4-1.4-2.5-1.2-3.6,0.5c-0.8,1.3-1.1,2.8-1.5,4.3c-0.3-1.1-0.2-2.3,0-3.4c0.4-1.7,0.8-3.5,2-4.9c0.9-1.1,1.8-1.1,2.7-0.1\n' +
-										'c1.5,1.6,3.1,3.2,4.5,4.9c2.8,3.4,6.2,6,10.2,7.7c0.8,0.3,1.3,0.6,1.4,1.6c0.5,2.5,2.7,4.3,5.2,4.1c2.6-0.2,5.2-0.1,7.8,0\n' +
-										'c2.8,0.2,4.9-1.7,5.4-4.4c0.1-0.6,0.4-0.9,0.9-1.1c3.9-1.6,7.3-4,10.2-7.2c1.6-1.8,3.1-3.7,4.8-5.4c1.1-1.1,2.1-1.2,2.9,0.1\n' +
-										'c1.7,2.4,2.4,5.1,2,8.1c-0.4-1.5-0.7-3-1.5-4.3c-1-1.7-2.2-1.8-3.6-0.5c-1.3,1.3-2.7,2.7-4,4C67.4,21.2,64,23.8,60,25\n' +
-										'C59,25.2,58.6,25.6,58.8,26.6z M41.1,32.3c-0.6-0.2-1.2-0.2-1.8,0c0.1,0,0.1,0,0.2,0.1C40,32.3,40.5,32.3,41.1,32.3z M57.8,32.3\n' +
-										'c0.5,0,1,0,1.6,0.1c0.1,0,0.1,0,0.2-0.1C59,32,58.4,32,57.8,32.3z" />' +
-										'<path class="bow" d="M5.7,26.5c0.2-3.9,0.8-7.8,2.3-11.4c2.9-6.9,7.7-11.6,14.7-13.7c0.9-0.3,1.8-0.4,2.8-0.3\n' +
-										'c1.9,0.2,3.2,1.4,4,3.1c1.2,2.5,1.9,5.3,3.1,7.8c1.7,3.7,4.2,6.8,7.5,9.2c0.3-0.7,0.5-1.3,0.8-1.9c1-1.4,2.3-2.2,4-2.2\n' +
-										'c2.9,0,5.9,0,8.8,0c2.3,0,3.9,1.2,4.7,3.4c0.1,0.2,0.2,0.4,0.3,0.7c3.3-2.4,5.8-5.5,7.5-9.2c0.9-2,1.6-4.1,2.4-6.2\n' +
-										'c0.1-0.4,0.3-0.8,0.4-1.1c1.5-3.4,3.6-4.4,7.1-3.4c5.9,1.7,10.3,5.5,13.3,10.9c2.2,4,3.3,8.4,3.5,13c0,0.4,0.1,0.8,0.1,1.2\n' +
-										'c-1,0.7-1.9,1.4-3.2,1.6c-3.8,0.9-7.6,1-11.4,1.4c-2.7,0.2-5.4,0.2-8.2,0.2c-0.3,0-0.6,0-0.9,0c-3.5,0.5-7-0.1-10.5,0.4\n' +
-										'c-0.4,0.1-0.7-0.3-0.5-0.8c0.3-0.6,0.3-1,0.4-1.6c4.6-0.6,9.2-0.9,13.8-1.6c2-0.3,3.9-0.6,5.7-1.5c0.9-0.4,1.5-1.1,1.3-2.2\n' +
-										'c-0.1-0.7-0.1-1.5-0.2-2.2c0.5-3-0.3-5.7-2-8.1c-0.9-1.3-1.8-1.2-2.9-0.1c-1.7,1.7-3.2,3.6-4.8,5.4c-2.8,3.2-6.2,5.7-10.2,7.2\n' +
-										'c-0.5,0.2-0.8,0.5-0.9,1.1c-0.6,2.7-2.6,4.6-5.4,4.4c-2.6-0.1-5.2-0.1-7.8,0c-2.6,0.2-4.8-1.7-5.2-4.1c-0.2-0.9-0.7-1.3-1.4-1.6\n' +
-										'c-4-1.7-7.4-4.2-10.2-7.7c-1.4-1.7-3-3.3-4.5-4.9c-1-1-1.8-0.9-2.7,0.1c-1.2,1.4-1.6,3.1-2,4.9c-0.2,1.1-0.4,2.2,0,3.4\n' +
-										'c0,0.3-0.1,0.7-0.1,1c-0.3,2.5,0.1,3.1,2.4,3.8c1.1,0.4,2.3,0.6,3.5,0.8c5,0.9,10,1.1,15,1.8c0,0.6,0.2,1.2,0.4,1.7\n' +
-										'c0.3,0.6-0.2,0.8-0.7,0.7c-0.9-0.1-1.7-0.2-2.6-0.2c-4.5,0-9-0.2-13.5-0.4c-3.2-0.1-6.4-0.3-9.6-0.7C11.2,28.5,8.2,28.5,5.7,26.5z" />' +
-									'</svg>' +
-									'<div class="message"></div>' +
-									'<div class="countdown"></div>' +
-								'</div>';
-				}
-
-				xmas +=		'<div class="xmas-snow" aria-hidden="true"></div>';
-
-				self.$desktop.prepend(xmas);
-
-				if (typeof SnowfallEffect !== 'undefined') {
-					self.xmasSnowfall = SnowfallEffect.mount(self.$desktop.find('.xmas-snow').get(0), {
-						count: 100,
-						speed: 25,
-						spinRate: 15,
-						loop: true,
-						fixed: false
-					});
-					SnowfallEffect.preload();
-					self.xmasSnowfall.start();
-				}
-
-				if (moment().date() >= 23 && moment().date() <= 25) {
-					var currentYear = new Date().getFullYear();
-
-					var getRemaining = function(dt, id, timer) {
-						var end = new Date(dt);
-						var now = new Date();
-
-						var distance = end - now;
-						var daysTil = Math.ceil(distance / timer().day);
-						var message = $('.xmas-countdown .message').get(0);
-
-						$('.xmas-countdown .' + id).get(0).innerHTML = daysTil + '';
-
-						distance !== 0 ? message.innerHTML = 'Days \'til Xmas' : message.innerHTML = 'Merry Xmas!';
-					};
-
-					var timer = function() {
-						return {
-							second: 1000,
-							get minute() { return this.second * 60 },
-							get hour() { return this.minute * 60 },
-							get day() { return this.hour * 24}
-						}
-					};
-
-					getRemaining('12/25/' + currentYear, 'countdown', timer);
-				}
-
-				if (moment().date() >= 26) {
-					newyear += '<div class="newyear-countdown">' +
-									'<div class="newyear-box">' +
-										'<div id="days" class="num">00</div>' +
-										'<div id="days-text" class="text">Days</div>' +
-									'</div>' +
-									'<div class="newyear-box">' +
-										'<div id="hours" class="num">00</div>' +
-										'<div id="hours-text" class="text">Hours</div>' +
-									'</div>' +
-									'<div class="newyear-box">' +
-										'<div id="mins" class="num">00</div>' +
-										'<div id="mins-text" class="text">Minutes</div>' +
-									'</div>' +
-									'<div class="newyear-box">' +
-										'<div id="secs" class="num">00</div>' +
-										'<div id="secs-text" class="text">Seconds</div>' +
-									'</div>' +
-								'</div>';
-				}
-
-				if (moment().date() === 31) {
-					newyear += '<div class="fireworks-container" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></div>';
-				}
-
-				self.$desktop.prepend(newyear);
-
-				if (moment().date() === 31) {
-					var fireworks = new Fireworks.default($('.fireworks-container').get(0), {
-						opacity: 0.3,
-						acceleration: 1.02,
-						friction: 0.98,
-						particles: 80,
-						intensity: 20,
-						hue: {
-							min: 0,
-							max: 360
-						},
-						delay: {
-							min: 40,
-							max: 60
-						},
-						rocketsPoint: {
-							min: 40,
-							max: 60
-						},
-						brightness: {
-							min: 40,
-							max: 80
-						},
-						decay: {
-							min: 0.01,
-							max: 0.02
-						}
-					});
-
-					fireworks.start();
-				}
-
-				if (moment().date() >= 26) {
-					function timeLeft(endtime) {
-						// noinspection JSCheckFunctionSignatures
-						var t = Date.parse(endtime) - Date.parse(new Date());
-						var seconds = Math.floor( (t / 1000) % 60 );
-						var minutes = Math.floor( (t / 1000 / 60) % 60 );
-						var hours = Math.floor( (t / (1000 * 60 * 60)) % 24 );
-						var days = Math.floor( t / (1000 *60 * 60* 24) );
-
-						return {
-							total: t,
-							days: days,
-							hours: hours,
-							minutes: minutes,
-							seconds: seconds
-						};
-					}
-
-					function setClock(newyear) {
-						var timeinterval = setInterval(function() {
-							var t = timeLeft(newyear);
-
-							// noinspection JSJQueryEfficiency
-							$('#days').text(t.days);
-							// noinspection JSJQueryEfficiency
-							$('#hours').text(t.hours);
-							// noinspection JSJQueryEfficiency
-							$('#mins').text(('0' + t.minutes).slice(-2));
-							// noinspection JSJQueryEfficiency
-							$('#secs').text(('0' + t.seconds).slice(-2));
-
-							if (t.total <= 0) {
-								clearInterval(timeinterval);
-
-								var now = new Date();
-								var yearStr = now.getFullYear().toString();
-
-								$('#days').text(yearStr[0]);
-								$('#days-text').text('Happy');
-								$('#hours').text(yearStr[1]);
-								$('#hours-text').text('New');
-								$('#mins').text(yearStr[2]);
-								$('#mins-text').text('Year');
-								$('#secs').text(yearStr[3]);
-								$('#secs-text').text('!!!');
-							}
-						},1000);
-					}
-
-					var today = new Date();
-					var deadline = 'January 1 ' + (today.getFullYear() + 1) + ' 00:00:00';
-
-					if (today.getMonth() === 0 && today.getDate() === 1) {
-						deadline = 'January 1 ' + (today.getFullYear()) + ' 00:00:00';
-					}
-
-					setClock(deadline);
-				}
-			}
-		}
+		// the seasonal effects of the day, or of the season the user chose
+		self._applySeason();
 
 		self.$desktop.find('[data-autostart="true"]').trigger('dblclick');
 
@@ -1091,7 +812,7 @@
 			}
 		});
 
-		var getDesktopMenu = function() {
+		var getDesktopMenu = function(target) {
 			var hasCustomWallpaper = !!self._getCustomWallpaper();
 			var desktopMenu = [{
 				title: 'View',
@@ -1149,33 +870,71 @@
 				});
 			}
 
+			var themeMenu = [{
+				title: 'Basic',
+				cmd: 'basic'
+			} , {
+				title: 'Windows 3.1',
+				cmd: 'windows-3'
+			} , {
+				title: 'Windows 95',
+				cmd: 'windows-95'
+			} , {
+				title: 'Windows 98',
+				cmd: 'windows-98'
+			} , {
+				title: 'Windows ME',
+				cmd: 'windows-me'
+			} , {
+				title: '----'
+			}];
+
+			// what changes the look of the desktop sits in the Themes menu: the look and feel items, then the seasonal effects
+			if (self._lookAndFeelAvailable()) {
+				themeMenu = themeMenu.concat(self._buildLookAndFeelMenuItems(), [{
+					title: '----'
+				}]);
+			}
+
+			themeMenu.push(self._buildSeasonMenuItem());
+
 			desktopMenu = desktopMenu.concat([{
 				title: '----'
 			} , {
 				title: 'Themes',
-				children: [{
-					title: 'Basic',
-					cmd: 'basic'
-				} , {
-					title: 'Windows 3.1',
-					cmd: 'windows-3'
-				} , {
-					title: 'Windows 95',
-					cmd: 'windows-95'
-				} , {
-					title: 'Windows 98',
-					cmd: 'windows-98'
-				} , {
-					title: 'Windows ME',
-					cmd: 'windows-me'
-				}]
-			} , {
+				children: themeMenu
+			}]);
+
+			desktopMenu = desktopMenu.concat([{
 				title: '----'
 			} , {
 				title: 'Use Folders',
 				cmd: 'toggle-folders',
 				uiIcon: self.useFolders ? 'ui-icon-check' : ''
 			}]);
+
+			self._lookAndFeelMenuName = undefined;
+			self._iconMenuTarget = null;
+
+			if (target) {
+				var $iconTarget = $(target).closest('a.emuos-desktop-icon');
+				var lookEntry = $iconTarget.length ? $iconTarget.data('entry') : null;
+				var lookItem = lookEntry ? self._buildLookMenuItem(lookEntry) : null;
+
+				// an icon that can change its look gets a menu of its own, not the desktop menu
+				if (lookItem) {
+					self._lookAndFeelMenuName = lookEntry.name;
+					self._iconMenuTarget = $iconTarget;
+
+					return [{
+						title: self._formatFolderMenuLabel('&Open'),
+						cmd: 'icon-open',
+						addClass: 'emuos-folder-context-menu-default'
+					} , {
+						title: '----'
+					}, lookItem];
+				}
+			}
 
 			return desktopMenu;
 		};
@@ -1191,7 +950,24 @@
 				ui.menu.width(ui.menu.outerWidth());
 			},
 			select: function(e, ui) {
+					if (typeof ui.cmd === 'string' && ui.cmd.indexOf('lookandfeel-') === 0) {
+						self._handleLookAndFeelCommand(ui.cmd, self._lookAndFeelMenuName);
+						return true;
+					}
+
+					if (typeof ui.cmd === 'string' && ui.cmd.indexOf('season-') === 0) {
+						self._handleSeasonCommand(ui.cmd);
+						return true;
+					}
+
 				switch (ui.cmd) {
+					case 'icon-open':
+						// the same as a double click on the icon
+						if (self._iconMenuTarget) {
+							self._iconMenuTarget.trigger('dblclick');
+						}
+
+						break;
 					case 'view-huge-icons':
 					case 'view-extra-large-icons':
 					case 'view-large-icons':
@@ -1321,13 +1097,25 @@
 					}
 				}
 
+				if (ui.cmd === 'basic' || ui.cmd === 'windows-3' || ui.cmd === 'windows-95' || ui.cmd === 'windows-98' || ui.cmd === 'windows-me') {
+					self._refreshLookAndFeel();
+				}
+
 				return true;
 			}
 		});
 
 		self.$html.off('mousedown.emuosDesktopMenu').on('mousedown.emuosDesktopMenu', '.emuos-desktop, .emuos-taskbar', function(e) {
 			if (e.which === 3) {
-				self.$html.contextmenu('option', 'menu', getDesktopMenu());
+				self.$html.contextmenu('option', 'menu', getDesktopMenu(e.target));
+
+				// the icon that has its own menu is selected, like a left click would
+				if (typeof self._lookAndFeelMenuName !== 'undefined') {
+					var $iconTarget = $(e.target).closest('a.emuos-desktop-icon');
+
+					self.$desktop.find('a.emuos-desktop-icon.ui-selected').not($iconTarget).removeClass('ui-selected');
+					$iconTarget.addClass('ui-selected');
+				}
 			}
 		});
 
@@ -1360,7 +1148,7 @@
 
 				if (typeof icon_options['link'] !== 'undefined') {
 					var icon_link = '';
-					var $icon = self.$desktop.find('a.emuos-desktop-icon span:contains("' + icon_options['name'] + '")').first().parent();
+					var $icon = self.$desktop.find('a.emuos-desktop-icon').filter(function() { return $(this).data('name') === icon_options['name']; }).first();
 					var launchItem = $.extend(true, {}, icon_options);
 
 					if (!~icon_options['link'].indexOf('http')) {
@@ -1500,6 +1288,339 @@
 		});
 	};
 
+	// Seasonal effects. The rules (which effects a day has, what is saved) are in seasons.js, where Node tests them. The browser keeps one key,
+	// "season": missing is Automatic (the calendar decides), "off" shows no effect, and the key of one of the seasons shows that season on any day.
+	var SEASONS = Seasons.list;
+
+	// What the user chose: undefined for Automatic, 'off', or the key of a season. Anything else stored under "season" is ignored.
+	EmuOS.prototype._getSeasonSetting = function() {
+		if (typeof simplestorage === 'undefined' || typeof simplestorage.get !== 'function') {
+			return undefined;
+		}
+
+		return Seasons.setting(simplestorage.get('season'));
+	};
+
+	// Automatic (undefined) removes the key.
+	EmuOS.prototype._setSeasonSetting = function(value) {
+		if (typeof simplestorage === 'undefined') {
+			return;
+		}
+
+		if (typeof value === 'undefined') {
+			if (typeof simplestorage.deleteKey === 'function') {
+				simplestorage.deleteKey('season');
+			}
+
+			return;
+		}
+
+		if (typeof simplestorage.set === 'function') {
+			simplestorage.set('season', value);
+		}
+	};
+
+	// What to put on the page: html classes, the April popup, snow, the two countdowns, fireworks, and whether Christmas icons show
+	// (true or false, or null to let the calendar decide). The rules are in seasons.js.
+	EmuOS.prototype._seasonEffects = function() {
+		var today = typeof moment === 'function' ? { year: moment().year(), month: moment().month() + 1, day: moment().date() } : null;
+
+		return Seasons.effects(this._getSeasonSetting(), today);
+	};
+
+	// Removes whatever the season before put on the page and stops what it started.
+	EmuOS.prototype._clearSeason = function() {
+		var self = this;
+
+		self.$html.removeClass('emuos-valentines emuos-april1st emuos-easter emuos-halloween');
+		self.$body.find('.iframe[data-lookandfeel-key="april1st"]').window('close');
+
+		if (self.xmasSnowfall) {
+			self.xmasSnowfall.destroy();
+			self.xmasSnowfall = null;
+		}
+
+		if (self._seasonFireworks) {
+			self._seasonFireworks.stop(true);
+			self._seasonFireworks = null;
+		}
+
+		if (self._seasonTimer) {
+			clearInterval(self._seasonTimer);
+			self._seasonTimer = null;
+		}
+
+		self.$desktop.children('.xmas-countdown, .xmas-snow, .newyear-countdown, .fireworks-container').remove();
+	};
+
+	// Shows the effects of the day, or of the season the user chose, in place of any shown before.
+	EmuOS.prototype._applySeason = function() {
+		var self = this;
+		var effects = self._seasonEffects();
+		var xmas = '';
+		var newyear = '';
+
+		self._clearSeason();
+
+		$.each(effects.classes, function(index, name) {
+			self.$html.addClass(name);
+		});
+
+		if (effects.popup) {
+			self.iframe({
+				title: 'FBI FBI FBI THIS WEBSITE HAS BEEN SIZED FBI FBI FBI',
+				icon: 'test',
+				src: 'april1st.html',
+				width: 1000,
+				height: 700,
+				key: 'april1st'
+			});
+		}
+
+		if (effects.snow) {
+			if (effects.xmasCountdown) {
+				xmas 	=	'<div class="xmas-countdown">' +
+								'<svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" viewBox="0 0 100 100" xml:space="preserve" width="130px" height="130px">' +
+									'<path class="bow-shadow" d="M58.8,26.6c0,0.6,0,1.3-0.2,1.9c-0.2,0.5,0,0.6,0.4,0.6c3.5-0.5,7,0.1,10.5-0.4\n' +
+									'c0.3,0,0.6,0,0.9,0c2.7-0.1,5.5,0,8.2-0.2c3.8-0.3,7.7-0.5,11.4-1.4c1.2-0.3,2.2-1,3.2-1.6c0,0.3,0,0.6,0,0.9c0,2.6-0.4,3.3-2.9,3.9\n' +
+									'c-3,0.8-6,1-9,1.2c-5.5,0.3-11,0.6-16.5,0.6c-0.2,0-0.3,0-0.4,0.2c-0.3-0.1-0.6-0.2-0.9-0.2c-1.2,0.4-2.5,0.1-3.7,0.1\n' +
+									'c-0.6-0.2-1.2-0.2-1.8,0c-0.7,0-1.4,0-2.1,0c-4.2,0-8.4,0-12.6,0c-0.7,0-1.4,0-2.1,0c-0.6-0.2-1.2-0.2-1.8,0c-1.6,0-3.2,0-4.9,0\n' +
+									'c-0.1-0.3-0.4-0.2-0.6-0.2c-5.6,0-11.1-0.3-16.6-0.6c-2.8-0.2-5.7-0.5-8.5-1.2c-0.4-0.1-0.9-0.3-1.3-0.4c-1.3-0.6-1.7-1.2-1.7-2.7\n' +
+									'c0-0.6,0-1.1,0-1.7c2.4,2.1,5.4,2.1,8.3,2.4c3.2,0.4,6.4,0.5,9.6,0.7c4.5,0.2,9,0.4,13.5,0.4c0.9,0,1.7,0,2.6,0.2\n' +
+									'c0.5,0.1,0.8-0.1,0.5-0.7c-0.3-0.6-0.2-1.2-0.2-1.8c0.2-1-0.2-1.4-1.1-1.7c-2.2-0.6-4.2-1.7-6.1-3c-3.1-2.2-5.7-4.9-8.4-7.5\n' +
+									'c-1.4-1.4-2.5-1.2-3.6,0.5c-0.8,1.3-1.1,2.8-1.5,4.3c-0.3-1.1-0.2-2.3,0-3.4c0.4-1.7,0.8-3.5,2-4.9c0.9-1.1,1.8-1.1,2.7-0.1\n' +
+									'c1.5,1.6,3.1,3.2,4.5,4.9c2.8,3.4,6.2,6,10.2,7.7c0.8,0.3,1.3,0.6,1.4,1.6c0.5,2.5,2.7,4.3,5.2,4.1c2.6-0.2,5.2-0.1,7.8,0\n' +
+									'c2.8,0.2,4.9-1.7,5.4-4.4c0.1-0.6,0.4-0.9,0.9-1.1c3.9-1.6,7.3-4,10.2-7.2c1.6-1.8,3.1-3.7,4.8-5.4c1.1-1.1,2.1-1.2,2.9,0.1\n' +
+									'c1.7,2.4,2.4,5.1,2,8.1c-0.4-1.5-0.7-3-1.5-4.3c-1-1.7-2.2-1.8-3.6-0.5c-1.3,1.3-2.7,2.7-4,4C67.4,21.2,64,23.8,60,25\n' +
+									'C59,25.2,58.6,25.6,58.8,26.6z M41.1,32.3c-0.6-0.2-1.2-0.2-1.8,0c0.1,0,0.1,0,0.2,0.1C40,32.3,40.5,32.3,41.1,32.3z M57.8,32.3\n' +
+									'c0.5,0,1,0,1.6,0.1c0.1,0,0.1,0,0.2-0.1C59,32,58.4,32,57.8,32.3z" />' +
+									'<path class="bow" d="M5.7,26.5c0.2-3.9,0.8-7.8,2.3-11.4c2.9-6.9,7.7-11.6,14.7-13.7c0.9-0.3,1.8-0.4,2.8-0.3\n' +
+									'c1.9,0.2,3.2,1.4,4,3.1c1.2,2.5,1.9,5.3,3.1,7.8c1.7,3.7,4.2,6.8,7.5,9.2c0.3-0.7,0.5-1.3,0.8-1.9c1-1.4,2.3-2.2,4-2.2\n' +
+									'c2.9,0,5.9,0,8.8,0c2.3,0,3.9,1.2,4.7,3.4c0.1,0.2,0.2,0.4,0.3,0.7c3.3-2.4,5.8-5.5,7.5-9.2c0.9-2,1.6-4.1,2.4-6.2\n' +
+									'c0.1-0.4,0.3-0.8,0.4-1.1c1.5-3.4,3.6-4.4,7.1-3.4c5.9,1.7,10.3,5.5,13.3,10.9c2.2,4,3.3,8.4,3.5,13c0,0.4,0.1,0.8,0.1,1.2\n' +
+									'c-1,0.7-1.9,1.4-3.2,1.6c-3.8,0.9-7.6,1-11.4,1.4c-2.7,0.2-5.4,0.2-8.2,0.2c-0.3,0-0.6,0-0.9,0c-3.5,0.5-7-0.1-10.5,0.4\n' +
+									'c-0.4,0.1-0.7-0.3-0.5-0.8c0.3-0.6,0.3-1,0.4-1.6c4.6-0.6,9.2-0.9,13.8-1.6c2-0.3,3.9-0.6,5.7-1.5c0.9-0.4,1.5-1.1,1.3-2.2\n' +
+									'c-0.1-0.7-0.1-1.5-0.2-2.2c0.5-3-0.3-5.7-2-8.1c-0.9-1.3-1.8-1.2-2.9-0.1c-1.7,1.7-3.2,3.6-4.8,5.4c-2.8,3.2-6.2,5.7-10.2,7.2\n' +
+									'c-0.5,0.2-0.8,0.5-0.9,1.1c-0.6,2.7-2.6,4.6-5.4,4.4c-2.6-0.1-5.2-0.1-7.8,0c-2.6,0.2-4.8-1.7-5.2-4.1c-0.2-0.9-0.7-1.3-1.4-1.6\n' +
+									'c-4-1.7-7.4-4.2-10.2-7.7c-1.4-1.7-3-3.3-4.5-4.9c-1-1-1.8-0.9-2.7,0.1c-1.2,1.4-1.6,3.1-2,4.9c-0.2,1.1-0.4,2.2,0,3.4\n' +
+									'c0,0.3-0.1,0.7-0.1,1c-0.3,2.5,0.1,3.1,2.4,3.8c1.1,0.4,2.3,0.6,3.5,0.8c5,0.9,10,1.1,15,1.8c0,0.6,0.2,1.2,0.4,1.7\n' +
+									'c0.3,0.6-0.2,0.8-0.7,0.7c-0.9-0.1-1.7-0.2-2.6-0.2c-4.5,0-9-0.2-13.5-0.4c-3.2-0.1-6.4-0.3-9.6-0.7C11.2,28.5,8.2,28.5,5.7,26.5z" />' +
+								'</svg>' +
+								'<div class="message"></div>' +
+								'<div class="countdown"></div>' +
+							'</div>';
+			}
+
+			xmas +=		'<div class="xmas-snow" aria-hidden="true"></div>';
+
+			self.$desktop.prepend(xmas);
+
+			if (typeof SnowfallEffect !== 'undefined') {
+				self.xmasSnowfall = SnowfallEffect.mount(self.$desktop.find('.xmas-snow').get(0), {
+					count: 100,
+					speed: 25,
+					spinRate: 15,
+					loop: true,
+					fixed: false
+				});
+				SnowfallEffect.preload();
+				self.xmasSnowfall.start();
+			}
+
+			if (effects.xmasCountdown) {
+				var today = new Date();
+				// the next 25 December: after it has passed, the one of next year
+				var currentYear = today.getFullYear() + (today.getMonth() === 11 && today.getDate() > 25 ? 1 : 0);
+
+				var getRemaining = function(dt, id, timer) {
+					var end = new Date(dt);
+					var now = new Date();
+
+					var distance = end - now;
+					var daysTil = Math.ceil(distance / timer().day);
+					var message = $('.xmas-countdown .message').get(0);
+
+					$('.xmas-countdown .' + id).get(0).innerHTML = daysTil + '';
+
+					distance !== 0 ? message.innerHTML = 'Days \'til Xmas' : message.innerHTML = 'Merry Xmas!';
+				};
+
+				var timer = function() {
+					return {
+						second: 1000,
+						get minute() { return this.second * 60 },
+						get hour() { return this.minute * 60 },
+						get day() { return this.hour * 24}
+					}
+				};
+
+				getRemaining('12/25/' + currentYear, 'countdown', timer);
+			}
+		}
+
+		if (effects.newyearCountdown) {
+			newyear += '<div class="newyear-countdown">' +
+							'<div class="newyear-box">' +
+								'<div id="days" class="num">00</div>' +
+								'<div id="days-text" class="text">Days</div>' +
+							'</div>' +
+							'<div class="newyear-box">' +
+								'<div id="hours" class="num">00</div>' +
+								'<div id="hours-text" class="text">Hours</div>' +
+							'</div>' +
+							'<div class="newyear-box">' +
+								'<div id="mins" class="num">00</div>' +
+								'<div id="mins-text" class="text">Minutes</div>' +
+							'</div>' +
+							'<div class="newyear-box">' +
+								'<div id="secs" class="num">00</div>' +
+								'<div id="secs-text" class="text">Seconds</div>' +
+							'</div>' +
+						'</div>';
+		}
+
+		if (effects.fireworks) {
+			newyear += '<div class="fireworks-container" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></div>';
+		}
+
+		self.$desktop.prepend(newyear);
+
+		if (effects.fireworks && typeof Fireworks !== 'undefined') {
+			self._seasonFireworks = new Fireworks.default(self.$desktop.children('.fireworks-container').get(0), {
+				opacity: 0.3,
+				acceleration: 1.02,
+				friction: 0.98,
+				particles: 80,
+				intensity: 20,
+				hue: {
+					min: 0,
+					max: 360
+				},
+				delay: {
+					min: 40,
+					max: 60
+				},
+				rocketsPoint: {
+					min: 40,
+					max: 60
+				},
+				brightness: {
+					min: 40,
+					max: 80
+				},
+				decay: {
+					min: 0.01,
+					max: 0.02
+				}
+			});
+
+			self._seasonFireworks.start();
+		}
+
+		if (effects.newyearCountdown) {
+			var timeLeft = function(endtime) {
+				// noinspection JSCheckFunctionSignatures
+				var t = Date.parse(endtime) - Date.parse(new Date());
+				var seconds = Math.floor( (t / 1000) % 60 );
+				var minutes = Math.floor( (t / 1000 / 60) % 60 );
+				var hours = Math.floor( (t / (1000 * 60 * 60)) % 24 );
+				var days = Math.floor( t / (1000 *60 * 60* 24) );
+
+				return {
+					total: t,
+					days: days,
+					hours: hours,
+					minutes: minutes,
+					seconds: seconds
+				};
+			};
+
+			var setClock = function(newyear) {
+				self._seasonTimer = setInterval(function() {
+					var t = timeLeft(newyear);
+
+					// noinspection JSJQueryEfficiency
+					$('#days').text(t.days);
+					// noinspection JSJQueryEfficiency
+					$('#hours').text(t.hours);
+					// noinspection JSJQueryEfficiency
+					$('#mins').text(('0' + t.minutes).slice(-2));
+					// noinspection JSJQueryEfficiency
+					$('#secs').text(('0' + t.seconds).slice(-2));
+
+					if (t.total <= 0) {
+						clearInterval(self._seasonTimer);
+						self._seasonTimer = null;
+
+						var now = new Date();
+						var yearStr = now.getFullYear().toString();
+
+						$('#days').text(yearStr[0]);
+						$('#days-text').text('Happy');
+						$('#hours').text(yearStr[1]);
+						$('#hours-text').text('New');
+						$('#mins').text(yearStr[2]);
+						$('#mins-text').text('Year');
+						$('#secs').text(yearStr[3]);
+						$('#secs-text').text('!!!');
+					}
+				},1000);
+			};
+
+			var nowDate = new Date();
+			var deadline = 'January 1 ' + (nowDate.getFullYear() + 1) + ' 00:00:00';
+
+			if (nowDate.getMonth() === 0 && nowDate.getDate() === 1) {
+				deadline = 'January 1 ' + (nowDate.getFullYear()) + ' 00:00:00';
+			}
+
+			setClock(deadline);
+		}
+	};
+
+	// The "Seasonal Effects" submenu of the Themes menu.
+	EmuOS.prototype._buildSeasonMenuItem = function() {
+		var children = [{ title: 'Automatic', cmd: 'season-auto' }, { title: 'Off', cmd: 'season-off' }];
+
+		$.each(SEASONS, function(index, season) {
+			children.push({ title: season.title, cmd: 'season-' + season.key });
+		});
+
+		return { title: 'Seasonal Effects', children: children };
+	};
+
+	// Every menu command that starts with "season-".
+	EmuOS.prototype._handleSeasonCommand = function(cmd) {
+		var self = this;
+		var value = cmd.replace(/^season-/, '');
+		var seasonal = false;
+
+		if (value === 'auto') {
+			self._setSeasonSetting(undefined);
+		} else if (value === 'off') {
+			self._setSeasonSetting('off');
+		} else if ($.grep(SEASONS, function(season) { return season.key === value; }).length) {
+			self._setSeasonSetting(value);
+		} else {
+			return;
+		}
+
+		self._applySeason();
+
+		// the icons marked "xmas" come and go with the season
+		LookAndFeel.walk(self.options.icons, function(entry) {
+			if (typeof entry.xmas !== 'undefined') {
+				seasonal = true;
+			}
+		});
+
+		if (seasonal && typeof self._renderDesktopIcons === 'function') {
+			self.desktopIcons = self._getDesktopIcons(self.options.icons, self.useFolders);
+			self._renderDesktopIcons(self.desktopIcons);
+		}
+	};
+
+
 	// Icons marked "xmas": true are only on the desktop in December, or only from the first to the last day of "xmasdays": [first, last]
 	EmuOS.prototype._isIconInSeason = function(icon) {
 		if (typeof icon.xmas === 'undefined') {
@@ -1507,8 +1628,18 @@
 		}
 
 		var now = moment();
+		var shown = this._seasonEffects().icons;
 
-		if (!icon.xmas || now.month() !== 11) {
+		if (!icon.xmas) {
+			return false;
+		}
+
+		// Off, Christmas or New Year chosen from the menu: the icon follows the choice, not the calendar
+		if (shown !== null) {
+			return shown;
+		}
+
+		if (now.month() !== 11) {
 			return false;
 		}
 
@@ -1748,6 +1879,260 @@
 		var value = simplestorage.get('useFolders');
 
 		return typeof value === 'boolean' ? value : true;
+	};
+
+	// Look and feel mode. What the browser keeps: "lookandfeel" (on or off), "lookandfeelYear" (the chosen era's first year, or "default"; missing follows the theme)
+	// and "lookandfeelLooks" (a year per app name, the user's own picks). Anything else stored under those keys is ignored.
+	EmuOS.prototype._getLookAndFeelSettings = function() {
+		var settings = { enabled: false, year: undefined, looks: {} };
+
+		if (typeof simplestorage === 'undefined' || typeof simplestorage.get !== 'function') {
+			return settings;
+		}
+
+		var year = simplestorage.get('lookandfeelYear');
+		var looks = simplestorage.get('lookandfeelLooks');
+
+		settings.enabled = simplestorage.get('lookandfeel') === true;
+
+		if (year === 'default' || LookAndFeel.isYear(year)) {
+			settings.year = year;
+		}
+
+		if (looks && typeof looks === 'object' && !Array.isArray(looks)) {
+			for (var key in looks) {
+				if (Object.prototype.hasOwnProperty.call(looks, key) && LookAndFeel.isYear(looks[key])) {
+					settings.looks[key] = looks[key];
+				}
+			}
+		}
+
+		return settings;
+	};
+
+	// A value of undefined, or an empty object, removes the key.
+	EmuOS.prototype._setLookAndFeelSetting = function(key, value) {
+		if (typeof simplestorage === 'undefined') {
+			return;
+		}
+
+		if (typeof value === 'undefined' || (value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0)) {
+			if (typeof simplestorage.deleteKey === 'function') {
+				simplestorage.deleteKey(key);
+			}
+
+			return;
+		}
+
+		if (typeof simplestorage.set === 'function') {
+			simplestorage.set(key, value);
+		}
+	};
+
+	// The year of the current theme from the catalog's lookandfeelThemes table, undefined for a theme with no row.
+	EmuOS.prototype._getThemeYear = function() {
+		var themes = this.options.lookandfeelThemes;
+		var match = (this.$html.attr('class') || '').match(/(?:^|\s)theme-([a-z0-9-]+)(?:\s|$)/);
+		var id = match ? match[1] : null;
+
+		if (!id && typeof simplestorage !== 'undefined' && typeof simplestorage.get === 'function') {
+			id = simplestorage.get('theme') || null;
+		}
+
+		if (!id && typeof this.options.theme === 'string') {
+			id = this.options.theme.replace(/^theme-/, '');
+		}
+
+		if (!themes || typeof themes !== 'object' || !id || !Object.prototype.hasOwnProperty.call(themes, id)) {
+			return undefined;
+		}
+
+		return LookAndFeel.isYear(themes[id]) ? themes[id] : undefined;
+	};
+
+	EmuOS.prototype._lookAndFeelContext = function() {
+		var settings = this._getLookAndFeelSettings();
+
+		return { enabled: settings.enabled, looks: settings.looks, choice: settings.year, themeYear: this._getThemeYear() };
+	};
+
+	// True when at least one catalog entry has a lookandfeel timeline, so the Look and feel menu items have something to act on.
+	EmuOS.prototype._lookAndFeelAvailable = function() {
+		if (typeof this._lookAndFeelAvail === 'undefined') {
+			this._lookAndFeelAvail = LookAndFeel.hasAny(this.options.icons);
+		}
+
+		return this._lookAndFeelAvail;
+	};
+
+	EmuOS.prototype._displayName = function(item) {
+		var resolved = LookAndFeel.resolve(item, this._lookAndFeelContext());
+
+		if (typeof resolved.name === 'string') {
+			return resolved.name;
+		}
+
+		return typeof item.name !== 'undefined' ? item.name : 'Untitled';
+	};
+
+	EmuOS.prototype._displayIcon = function(item, fallback) {
+		var resolved = LookAndFeel.resolve(item, this._lookAndFeelContext());
+
+		if (typeof resolved.icon === 'string') {
+			return resolved.icon;
+		}
+
+		return this._resolveIcon(item.icon, fallback);
+	};
+
+	EmuOS.prototype._findEntryByName = function(name) {
+		var found = null;
+
+		LookAndFeel.walk(this.options.icons, function(entry) {
+			if (!found && entry.name === name && typeof entry.link === 'string') {
+				found = entry;
+			}
+		});
+
+		return found;
+	};
+
+	// Redraws everything that shows a catalog name or icon: the desktop, open folder windows and open app windows.
+	EmuOS.prototype._refreshLookAndFeel = function() {
+		var self = this;
+
+		// the live site must not be redrawn by a theme switch while no catalog entry has a lookandfeel block
+		if (!self._lookAndFeelAvailable()) {
+			return;
+		}
+		var themed = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me');
+
+		if (typeof self._renderDesktopIcons === 'function') {
+			self.desktopIcons = self._getDesktopIcons(self.options.icons, self.useFolders);
+			self._renderDesktopIcons(self.desktopIcons);
+		}
+
+		self.$body.find('.emuos-folder-window').each(function() {
+			self._renderFolderItems($(this));
+		});
+
+		self._refreshStartMenu();
+
+		self.$body.find('.iframe[data-lookandfeel-key]').each(function() {
+			var $app = $(this);
+			var entry = self._findEntryByName($app.attr('data-lookandfeel-key'));
+			var icon;
+
+			if (!entry) {
+				return;
+			}
+
+			icon = self._displayIcon(entry, '');
+
+			// noinspection JSUnresolvedFunction
+			$app.window('option', 'title', self._displayName(entry));
+			// noinspection JSUnresolvedFunction
+			$app.window('option', 'icons.main', themed ? (icon !== '' ? self._iconUrl(icon) : null) : '');
+			// the taskbar button shows the icon under every theme, also where the title bar has none
+			// noinspection JSUnresolvedFunction
+			$app.window('option', 'icons.taskbar', icon !== '' ? self._iconUrl(icon) : null);
+		});
+	};
+
+	// The "Look and feel" submenu of an icon's right-click menu: the eras of the entry, newest first. null when Look and feel is off or the entry has fewer than two eras.
+	EmuOS.prototype._buildLookMenuItem = function(entry) {
+		var settings = this._getLookAndFeelSettings();
+		var check = 'ui-icon-check';
+		var list = entry ? LookAndFeel.eras(entry) : [];
+		var pick = entry && typeof entry.name === 'string' ? settings.looks[entry.name] : undefined;
+		var picked = typeof pick === 'number' ? LookAndFeel.eraFor(entry, pick) : null;
+		var items;
+		var children;
+
+		if (!settings.enabled || list.length < 2) {
+			return null;
+		}
+
+		items = list.slice().reverse().map(function(era) {
+			var name = typeof era.name === 'string' ? era.name : entry.name;
+
+			return {
+				from: era.from,
+				title: $('<div/>').text(name).html() + ' (' + LookAndFeel.periodLabel({ from: era.from, to: era.to }) + ')',
+				cmd: 'lookandfeel-look:' + era.from,
+				uiIcon: picked && picked.from === era.from ? check : ''
+			};
+		});
+		children = [{ title: 'Follow look and feel era', cmd: 'lookandfeel-look-follow', uiIcon: picked ? '' : check }];
+
+		if (items.length > 12) {
+			LookAndFeel.decadeGroups(items).forEach(function(group) {
+				children.push({ title: group.label, children: group.entries });
+			});
+		} else {
+			children = children.concat(items);
+		}
+
+		return { title: 'Look and feel', children: children };
+	};
+
+	// The menu items of Look and feel mode, shown in the Themes menu as "Look and feel mode", "Look and feel era" and "Reset all looks".
+	EmuOS.prototype._buildLookAndFeelMenuItems = function() {
+		var settings = this._getLookAndFeelSettings();
+		var check = 'ui-icon-check';
+		var periods = LookAndFeel.periods(this.options.icons).map(function(period) {
+			return { from: period.from, title: LookAndFeel.periodLabel(period), cmd: 'lookandfeel-era-' + period.from, uiIcon: settings.year === period.from ? check : '' };
+		});
+		var children = [
+			{ title: 'Follow Theme', cmd: 'lookandfeel-era-follow', uiIcon: typeof settings.year === 'undefined' ? check : '' },
+			{ title: 'Default', cmd: 'lookandfeel-era-default', uiIcon: settings.year === 'default' ? check : '' }
+		];
+
+		if (periods.length > 12) {
+			LookAndFeel.decadeGroups(periods).forEach(function(group) {
+				children.push({ title: group.label, children: group.entries });
+			});
+		} else {
+			children = children.concat(periods);
+		}
+
+		return [
+			{ title: 'Look and feel mode', cmd: 'lookandfeel-toggle', uiIcon: settings.enabled ? check : '' },
+			{ title: 'Look and feel era', disabled: !settings.enabled, children: children },
+			{ title: 'Reset all looks', cmd: 'lookandfeel-reset-looks' }
+		];
+	};
+
+	// Every menu command that starts with "lookandfeel-". name is the real name of the entry the menu was opened on, when there is one.
+	EmuOS.prototype._handleLookAndFeelCommand = function(cmd, name) {
+		var settings = this._getLookAndFeelSettings();
+		var looks;
+		var lookPrefix = 'lookandfeel-look:';
+		var match = /^lookandfeel-era-(\d+)$/.exec(cmd);
+
+		if (cmd === 'lookandfeel-toggle') {
+			this._setLookAndFeelSetting('lookandfeel', !settings.enabled);
+		} else if (cmd === 'lookandfeel-era-follow') {
+			this._setLookAndFeelSetting('lookandfeelYear', undefined);
+		} else if (cmd === 'lookandfeel-era-default') {
+			this._setLookAndFeelSetting('lookandfeelYear', 'default');
+		} else if (match) {
+			this._setLookAndFeelSetting('lookandfeelYear', parseInt(match[1], 10));
+		} else if (cmd === 'lookandfeel-look-follow' && typeof name === 'string') {
+			looks = $.extend({}, settings.looks);
+			delete looks[name];
+			this._setLookAndFeelSetting('lookandfeelLooks', looks);
+		} else if (cmd.indexOf(lookPrefix) === 0 && typeof name === 'string' && LookAndFeel.isYear(parseInt(cmd.slice(lookPrefix.length), 10))) {
+			looks = $.extend({}, settings.looks);
+			looks[name] = parseInt(cmd.slice(lookPrefix.length), 10);
+			this._setLookAndFeelSetting('lookandfeelLooks', looks);
+		} else if (cmd === 'lookandfeel-reset-looks') {
+			this._setLookAndFeelSetting('lookandfeelLooks', undefined);
+		} else {
+			return;
+		}
+
+		this._refreshLookAndFeel();
 	};
 
 	EmuOS.prototype._getDesktopIconSizePresets = function() {
@@ -2104,6 +2489,11 @@
 		}
 	};
 
+	// The address of the file to show for an icon path: its svg when the catalog's iconFormats lists one, otherwise its ico (png in Internet Explorer).
+	EmuOS.prototype._iconUrl = function(icon) {
+		return IconFormats.url(icon, this.options.iconFormats, $sys.browser.isIE);
+	};
+
 	EmuOS.prototype._resolveIcon = function(icon, fallback) {
 		if (typeof icon === 'undefined' || icon === null || icon === '') {
 			return fallback;
@@ -2223,7 +2613,7 @@
 		var hasItems = Array.isArray(item.items);
 		var isFolder = item.folder === true || hasItems;
 		var normalizedPath = folderPath ? folderPath + '\\' + name : name;
-		var icon = self._resolveIcon(item.icon, isFolder ? 'assets/images/icons/desktop/folder' : 'assets/images/icons/desktop/joystick');
+		var icon = self._displayIcon(item, isFolder ? 'assets/images/icons/desktop/folder' : 'assets/images/icons/desktop/joystick');
 		var link = self._resolveLink(item.link);
 
 		if (isFolder) {
@@ -2272,7 +2662,8 @@
 		}
 
 		self.iframe({
-			title: name,
+			title: self._displayName(item),
+			key: name,
 			icon: icon,
 			src: link,
 			newtab: item.newtab,
@@ -2432,7 +2823,7 @@
 			icon = 'assets/images/icons/desktop/folder-open';
 		}
 
-		var iconUrl = icon + ($sys.browser.isIE ? '.png' : '.ico');
+		var iconUrl = self._iconUrl(icon);
 		var address = self._formatFolderAddress(location.path);
 
 		location = {
@@ -2836,8 +3227,8 @@
 			for (var d = 0; d < items.length; d++) {
 				var detailItem = items[d] || {};
 				var detailIsFolder = detailItem.folder === true || Array.isArray(detailItem.items);
-				var detailIcon = self._resolveIcon(detailItem.icon, detailIsFolder ? 'assets/images/icons/desktop/folder' : 'assets/images/icons/desktop/joystick');
-				var detailName = typeof detailItem.name !== 'undefined' ? detailItem.name : 'Untitled';
+				var detailIcon = self._displayIcon(detailItem, detailIsFolder ? 'assets/images/icons/desktop/folder' : 'assets/images/icons/desktop/joystick');
+				var detailName = self._displayName(detailItem);
 				var detailIconClasses = self._buildIconClasses(detailItem, 16);
 				var detailTitleAttr = detailItem.title ? ' data-title="' + detailItem.title + '"' : '';
 				var detailSize = self._formatFolderItemSize(detailItem);
@@ -2850,7 +3241,7 @@
 					'<span class="col-modified"></span>' +
 				'</a>');
 
-				$row.find('i.icon').css('background-image', 'url(' + detailIcon + ($sys.browser.isIE ? '.png' : '.ico') + ')');
+				$row.find('i.icon').css('background-image', 'url(' + self._iconUrl(detailIcon) + ')');
 				$row.find('.label').text(detailName);
 				$row.find('.col-size').text(detailSize !== '' ? detailSize : detailIsFolder ? '' : '—');
 				$row.find('.col-type').text(detailType);
@@ -2867,13 +3258,13 @@
 			for (var i = 0; i < items.length; i++) {
 				var item = items[i] || {};
 				var isFolder = item.folder === true || Array.isArray(item.items);
-				var itemIcon = self._resolveIcon(item.icon, isFolder ? 'assets/images/icons/desktop/folder' : 'assets/images/icons/desktop/joystick');
-				var itemName = typeof item.name !== 'undefined' ? item.name : 'Untitled';
+				var itemIcon = self._displayIcon(item, isFolder ? 'assets/images/icons/desktop/folder' : 'assets/images/icons/desktop/joystick');
+				var itemName = self._displayName(item);
 				var iconClasses = self._buildIconClasses(item, size);
 				var titleAttr = item.title ? ' data-title="' + item.title + '"' : '';
 				var $item = $('<a class="emuos-folder-item" href="javascript:"' + titleAttr + '><i class="' + iconClasses + '"></i><span></span></a>');
 
-				$item.find('i.icon').css('background-image', 'url(' + itemIcon + ($sys.browser.isIE ? '.png' : '.ico') + ')');
+				$item.find('i.icon').css('background-image', 'url(' + self._iconUrl(itemIcon) + ')');
 				$item.find('span').text(itemName);
 				$item.data('item', item);
 				$items.append($item);
@@ -2983,7 +3374,7 @@
 		var windowIcon = typeof options.windowIcon !== 'undefined' ? options.windowIcon : 'assets/images/icons/desktop/folder-open';
 		var $ownerWin = options.parent ? $(options.parent).first() : $();
 		var ownerInstance = null;
-		var resolvedIcon = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me') ? (windowIcon !== '' ? windowIcon + ($sys.browser.isIE ? '.png' : '.ico') : null) : '';
+		var resolvedIcon = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me') ? (windowIcon !== '' ? self._iconUrl(windowIcon) : null) : '';
 		var windowOptions = {
 			title: title,
 			width: 'auto',
@@ -3057,6 +3448,269 @@
 		return modalInstance;
 	};
 
+	// What the About dialog says about this page and this browser: the build, the free memory, the engine and the windows that are open.
+	EmuOS.prototype._aboutInfo = function(windowCount) {
+		var memory = typeof performance !== 'undefined' && performance.memory ? performance.memory : {};
+		var agent = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+		var hasSys = typeof $sys !== 'undefined' && $sys.api;
+		var seconds = hasSys ? parseInt($sys.date, 10) : NaN;
+		var built = !isNaN(seconds) && seconds > 0;
+
+		return {
+			build: hasSys ? $sys.api.get_version() : 0,
+			date: built ? $sys.api.get_date() : '',
+			buildYear: built ? new Date(seconds * 1000).getFullYear() : undefined,
+			memoryKb: About.memoryKb({ jsHeapLimit: memory.jsHeapSizeLimit, jsHeapUsed: memory.usedJSHeapSize, deviceMemory: typeof navigator !== 'undefined' ? navigator.deviceMemory : undefined }),
+			resources: About.resources(windowCount),
+			engine: /Firefox\//.test(agent) ? 'Gecko' : /Chrome\/|Chromium\/|Edg\/|OPR\//.test(agent) ? 'Blink' : /AppleWebKit\//.test(agent) ? 'WebKit' : 'Browser'
+		};
+	};
+
+	// Sizes the About window to its content, but never beyond the screen: what does not fit scrolls above the OK button.
+	EmuOS.prototype._fitAboutWindow = function($content) {
+		var $frame = $content.parent();
+		var $box = $content.find('.emuos-about').first();
+
+		if (!$box.length || !$frame.length) {
+			return;
+		}
+
+		var taskbar = this.$taskbar && this.$taskbar.length ? this.$taskbar[0].getBoundingClientRect() : null;
+		var screenWidth = this.$window.width() - 8;
+		// the room above the taskbar, not the whole screen
+		var screenHeight = MenuFit.limits(this.$window.height(), this.$window.width(), taskbar).bottom - 8;
+		var contentWidth = Math.ceil($box.outerWidth(true));
+		var contentHeight = Math.ceil($box.outerHeight(true));
+
+		// nothing to measure (the page is still starting and the window is not laid out yet): leave the size to the content
+		if (!contentWidth || !contentHeight) {
+			return;
+		}
+
+		var chromeWidth = Math.max(0, $frame.outerWidth() - $content.innerWidth());
+		var chromeHeight = Math.max(0, $frame.outerHeight() - $content.innerHeight()) + 4;
+		var width = Math.min(contentWidth + chromeWidth, screenWidth);
+		var height = Math.min(contentHeight, Math.max(80, screenHeight - chromeHeight));
+
+		$box.css('max-height', height + 'px');
+		$content.window('option', {
+			width: width,
+			height: height,
+			minHeight: null
+		});
+		// the box fills the window, whatever the frame adds around the content
+		$box.css('width', '100%');
+	};
+
+	// Centres the About window on another element, kept inside the screen and above the taskbar.
+	EmuOS.prototype._placeAboutWindow = function($frame, $of) {
+		var screenWidth = this.$window.width();
+		var screenHeight = this.$window.height();
+		var taskbar = this.$taskbar && this.$taskbar.length ? this.$taskbar[0].getBoundingClientRect() : null;
+		var floor = taskbar && taskbar.height > 0 && taskbar.top > screenHeight / 2 ? taskbar.top : screenHeight;
+		var owner = $of && $of.length ? $of[0].getBoundingClientRect() : null;
+		var size = $frame[0].getBoundingClientRect();
+		// the middle of the owner; the middle of the screen when the owner has no size (it is hidden or still opening)
+		var centreX = owner && owner.width > 0 ? owner.left + owner.width / 2 : screenWidth / 2;
+		var centreY = owner && owner.height > 0 ? owner.top + owner.height / 2 : floor / 2;
+
+		$frame.css({
+			left: Math.max(0, Math.min(Math.round(centreX - size.width / 2), screenWidth - size.width)) + 'px',
+			top: Math.max(0, Math.min(Math.round(centreY - size.height / 2), floor - size.height)) + 'px'
+		});
+	};
+
+	// The year the About dialog is drawn for: the era the visitor chose (Look and feel mode on), else the year of the theme, else today.
+	EmuOS.prototype._aboutYear = function(settings) {
+		settings = settings || this._getLookAndFeelSettings();
+
+		return About.year({ enabled: settings.enabled, choice: settings.year, themeYear: this._getThemeYear(), today: new Date().getFullYear() });
+	};
+
+	// The name of the Help menu item that opens the dialog, as it is now: the Windows of the year names it with Look and feel mode on, EmuOS names it otherwise. It
+	// is read each time the menu opens, as the mode, the era and the theme can change while a window is open.
+	EmuOS.prototype._aboutMenuLabel = function() {
+		var settings = this._getLookAndFeelSettings();
+
+		return About.menuLabel(settings.enabled === true, this._aboutYear(settings));
+	};
+
+	// The About EmuOS dialog: the About dialog of Windows in the year the desktop shows (the era the visitor chose, else the year of the theme). The rules, which year,
+	// which of the five layouts and what it reads, are in about.js; this draws them as a modal window, in the frame of the current theme. options: parent (the
+	// window it was opened from), windowIcon, year (to show a given year).
+	EmuOS.prototype.aboutDialog = function(options) {
+		options = options || {};
+
+		var self = this;
+		var $existing = $('.emuos-about').first();
+
+		// one dialog at a time: choosing About again brings the open one forward
+		if ($existing.length) {
+			$existing.find('.emuos-about-ok').trigger('focus');
+
+			return $existing.closest('.emuos-window-content').data('emuos-window') || null;
+		}
+
+		var settings = self._getLookAndFeelSettings();
+		var year = typeof options.year === 'number' ? options.year : self._aboutYear(settings);
+		var layout = About.era(year);
+		// With Look and feel mode on the dialog is the About dialog of the Windows of that year, with its text and its logo; with the mode off it is EmuOS's own.
+		var asWindows = settings.enabled === true;
+		// the dialog is a window too
+		var lines = About.lines(layout, $.extend(self._aboutInfo($('.emuos-window').length + 1), { windows: asWindows, year: year }));
+		var $box = $('<div class="emuos-about emuos-about-' + layout + ' emuos-about-brand-' + (asWindows ? 'windows' : 'emuos') + '"></div>').attr('data-product', lines.product);
+		var $main = $('<div class="emuos-about-main"></div>');
+		var $text = $('<div class="emuos-about-text"></div>');
+
+		// the logos of the Windows of the year reach the style sheet as custom properties holding the whole address (an address in a custom property is read against
+		// the page that uses it, so it must not be a relative one); without them the layouts draw the Emupedia logo
+		$.each({ logo: lines.art.logo, bannerLogo: lines.art.bannerLogo, bannerImage: lines.art.bannerImage, hero: lines.art.hero }, function(name, key) {
+			var path = About.artPath(key);
+			var link;
+
+			if (path) {
+				link = document.createElement('a');
+				link.href = path;
+				$box[0].style.setProperty('--about-' + name.replace(/[A-Z]/g, function(letter) { return '-' + letter.toLowerCase(); }), 'url("' + link.href + '")');
+			}
+		});
+
+		if (lines.art.bannerImage) {
+			// the picture already holds the name
+			$box.addClass('emuos-about-banner-image');
+		}
+
+		if (lines.banner) {
+			var $banner = $('<div class="emuos-about-banner"></div>').append($('<span class="emuos-about-wordmark"></span>').text(lines.banner));
+
+			if (lines.bannerNote) {
+				$banner.append($('<span class="emuos-about-banner-note"></span>').text(lines.bannerNote));
+			}
+
+			if (lines.bannerBrand) {
+				$banner.append($('<span class="emuos-about-banner-brand"></span>').text(lines.bannerBrand));
+			}
+
+			$box.append($banner);
+		}
+
+		// ME and XP have their logo in the banner, none beside the text
+		if (layout !== 'winme' && layout !== 'winxp') {
+			$main.append('<div class="emuos-about-logo"></div>');
+		}
+
+		$main.append($text);
+
+		$.each(lines.order, function(index, key) {
+			var value = lines[key];
+			// the lines are text, never markup
+			var $line = $('<div></div>').addClass('emuos-about-' + key.replace(/[A-Z]/g, function(letter) { return '-' + letter.toLowerCase(); }));
+
+			if (value !== null && typeof value === 'object') {
+				// a label and a value, which Windows shows in two columns
+				$line.addClass('emuos-about-pair').append($('<span class="emuos-about-label"></span>').text(value.label)).append(document.createTextNode(' ')).append($('<span class="emuos-about-value"></span>').text(value.value));
+			} else {
+				$line.text(value);
+			}
+
+			$text.append($line);
+		});
+
+		$box.append($main).append($('<div class="emuos-about-buttons"></div>').append($('<button type="button" class="emuos-about-ok"></button>').text('OK')));
+
+		var windowIcon = typeof options.windowIcon !== 'undefined' ? options.windowIcon : 'assets/images/icons/desktop/emupedia';
+		var $ownerWin = options.parent ? $(options.parent).first() : $();
+		var ownerInstance = null;
+		var themed = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me');
+		var windowOptions = {
+			title: lines.title,
+			width: 'auto',
+			height: 'auto',
+			widgetClass: 'emuos-message-box-window-preparing',
+			modal: true,
+			closeOnEscape: true,
+			minimizable: false,
+			maximizable: false,
+			resizable: false,
+			help: false,
+			minHeight: null,
+			minWidth: null,
+			icons: {
+				// the About dialogs of Windows have no icon in their title bar
+				main: themed ? (windowIcon !== '' && !asWindows ? self._iconUrl(windowIcon) : null) : ''
+			},
+			beforeClose: function() {
+				if (ownerInstance) {
+					ownerInstance._unblock();
+				}
+			}
+		};
+
+		// centred on the window it was opened from (or the desktop), and kept on the screen whatever the size of the screen
+		windowOptions.position = {
+			my: 'center',
+			at: 'center',
+			of: $ownerWin.length ? $ownerWin.get(0) : self.$window.get(0),
+			collision: 'fit'
+		};
+
+		if ($ownerWin.length) {
+			ownerInstance = $ownerWin.children('.emuos-window-content').first().data('emuos-window');
+
+			if (ownerInstance) {
+				ownerInstance.moveToTop(null, true);
+				ownerInstance._placeOverlay({
+					window: true
+				});
+			}
+		}
+
+		var $content = $('<div class="window"></div>').attr('data-title', lines.title).append($box);
+
+		// A window does not shrink once it has its size, so a dialog that is taller than the room above the taskbar is cut down before the window is made: what does not fit
+		// scrolls above the OK button. The title bar and the borders are about forty pixels.
+		$box.css('max-height', Math.max(80, MenuFit.limits(self.$window.height(), self.$window.width(), self.$taskbar && self.$taskbar.length ? self.$taskbar[0].getBoundingClientRect() : null).bottom - 8 - 44) + 'px');
+
+		self.$body.append($content);
+		$content.window(windowOptions);
+		$content.addClass('emuos-about-window');
+
+		var modalInstance = $content.data('emuos-window');
+		var $ok = $content.find('.emuos-about-ok').first();
+
+		$ok.on('click', function() {
+			$content.window('close');
+		});
+
+		// Enter chooses the OK button, like the default button of any Windows dialog; Escape is handled by the window
+		$content.on('keydown', function(event) {
+			if (event.which === 13) {
+				event.preventDefault();
+				$content.window('close');
+			}
+		});
+
+		if (modalInstance) {
+			modalInstance._finalizeModalOpen($ownerWin.length ? $ownerWin : null, {
+				attrFor: 'data-about-for'
+			});
+		}
+
+		self._fitAboutWindow($content);
+		// the window grew to its size after it was placed: centre it on its owner again, inside the screen and above the taskbar
+		self._placeAboutWindow($content.parent(), $ownerWin.length ? $ownerWin : self.$window);
+		// the frame takes its last few pixels (title bar and borders) one frame later: place it again then
+		window.requestAnimationFrame(function() {
+			if ($content.closest('.emuos-window').length) {
+				self._placeAboutWindow($content.parent(), $ownerWin.length ? $ownerWin : self.$window);
+			}
+		});
+		$content.window('option', 'widgetClass', '');
+		$ok.trigger('focus');
+
+		return modalInstance;
+	};
+
 	EmuOS.prototype._folderMenuNotSupported = function(title, windowIcon, $ownerWin) {
 		this.messageBox({
 			title: title,
@@ -3070,8 +3724,7 @@
 	EmuOS.prototype._getFolderItemContextMenu = function(item) {
 		var self = this;
 		var isFolder = item && (item.folder === true || Array.isArray(item.items));
-
-		return [
+		var menu = [
 			{
 				title: self._formatFolderMenuLabel('E&xplore'),
 				cmd: 'explore',
@@ -3108,6 +3761,13 @@
 			{ title: '----' },
 			{ title: self._formatFolderMenuLabel('P&roperties'), cmd: 'properties' }
 		];
+		var look = self._buildLookMenuItem(item);
+
+		if (look) {
+			menu.splice(menu.length - 2, 0, look);
+		}
+
+		return menu;
 	};
 
 	EmuOS.prototype._activateFolderItem = function($folder, item, action) {
@@ -3142,6 +3802,172 @@
 		self._launchFolderItem(item, currentPath);
 	};
 
+	// Keeps the submenus of every menu on the screen. A submenu that would end under the taskbar (or below the screen) moves up until it fits, one that
+	// would run past the right edge opens on the left of its row instead, and one that starts above the top or the left edge moves back in. The move is a
+	// CSS transform: the Start menu clears the top and left of its submenus every time it shows one, so a top or left would not last. The move is worked
+	// out from where the menu would be without it, so doing it twice gives the same result.
+	EmuOS.prototype._fitMenu = function(menu) {
+		var $menu = $(menu);
+		var $row = $menu.parent().closest('li.ui-menu-item');
+		var applied = String($menu.attr('data-menu-fit') || '0,0').split(',');
+		var appliedX = parseFloat(applied[0]) || 0;
+		var appliedY = parseFloat(applied[1]) || 0;
+		var taskbar = this.$taskbar && this.$taskbar.length ? this.$taskbar[0].getBoundingClientRect() : null;
+		var move;
+
+		if (!$row.length || $menu.css('display') === 'none') {
+			return;
+		}
+
+		// the arithmetic is in menufit.js, where Node tests it
+		move = MenuFit.shift(menu.getBoundingClientRect(), { x: appliedX, y: appliedY }, $row[0].getBoundingClientRect().left, MenuFit.limits(window.innerHeight, document.documentElement.clientWidth, taskbar));
+
+		if (move.dx !== appliedX || move.dy !== appliedY) {
+			menu.style.transform = move.dx || move.dy ? 'translate(' + move.dx + 'px, ' + move.dy + 'px)' : '';
+			$menu.attr('data-menu-fit', move.dx + ',' + move.dy);
+		}
+	};
+
+	// Fits a submenu every time it is shown or moved, whichever menu it belongs to.
+	EmuOS.prototype._enableMenuFitting = function() {
+		var self = this;
+
+		if (typeof MutationObserver === 'undefined' || self._menuFitObserver) {
+			return;
+		}
+
+		self._menuFitObserver = new MutationObserver(function(records) {
+			var menus = [];
+
+			$.each(records, function(index, record) {
+				var element = record.target;
+
+				if (element.tagName === 'UL' && element.className.indexOf('ui-menu') !== -1 && $.inArray(element, menus) === -1) {
+					menus.push(element);
+				}
+			});
+
+			$.each(menus, function(index, element) {
+				self._fitMenu(element);
+			});
+		});
+
+		self._menuFitObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['style'] });
+	};
+
+	// Sorts Start menu items by label, ignoring case, the way Windows lists the programs of a folder. The order of equal labels is kept.
+	EmuOS.prototype._sortStartMenuItems = function(items) {
+		return $.map(items, function(item, index) {
+			return { item: item, index: index, key: String(item.name).toLowerCase() };
+		}).sort(function(a, b) {
+			return a.key < b.key ? -1 : (a.key > b.key ? 1 : a.index - b.index);
+		}).map(function(wrapped) {
+			return wrapped.item;
+		});
+	};
+
+	// The catalog folders that ask for a place under Programs in the Start menu (startMenu: the name a Windows computer would show for it), each with
+	// its programs: the entries that have a link, under the name and the icon of their look. With Look and feel mode off the folder shows its own
+	// catalog name, like on the desktop. Folders are sorted by label, and so are the programs.
+	EmuOS.prototype._getStartMenuFolders = function() {
+		var self = this;
+		var enabled = self._getLookAndFeelSettings().enabled;
+		var folders = [];
+
+		$.each(self.options.icons || [], function(index, entry) {
+			var programs = [];
+
+			if (!entry || typeof entry.startMenu !== 'string' || entry.startMenu === '' || typeof entry.name !== 'string' || !$.isArray(entry.items)) {
+				return;
+			}
+
+			$.each(entry.items, function(position, item) {
+				if (item && typeof item.name === 'string' && typeof item.link === 'string') {
+					programs.push({
+						name: self._displayName(item),
+						app: item.name,
+						iconUrl: self._iconUrl(self._displayIcon(item, 'assets/images/icons/desktop/joystick'))
+					});
+				}
+			});
+
+			folders.push({
+				name: enabled ? entry.startMenu : entry.name,
+				folder: entry.name,
+				icon: 'programs-small',
+				hasSubmenu: true,
+				submenu: self._sortStartMenuItems(programs)
+			});
+		});
+
+		return self._sortStartMenuItems(folders);
+	};
+
+	// Puts the current names, icons and order into the folders and programs of the Start menu that is already on the page.
+	EmuOS.prototype._refreshStartMenu = function() {
+		var self = this;
+		var folders = self._getStartMenuFolders();
+		var setLabel = function($li, text) {
+			var $label = $li.children('.ui-menu-item-wrapper').find('.emuos-start-menu-label').first();
+
+			if (!$label.length) {
+				$label = $li.children('.emuos-start-menu-item-text').first();
+			}
+
+			$label.text(text);
+		};
+		var labelOf = function($li) {
+			return ($li.children('.ui-menu-item-wrapper').find('.emuos-start-menu-label').first().text() || $li.children('.emuos-start-menu-item-text').first().text()).toLowerCase();
+		};
+
+		$('ul[data-menu-type=start]').each(function() {
+			var $programs = $(this).children('li').filter(function() {
+				return $(this).attr('data-start-icon') === 'programs';
+			}).first().children('ul').first();
+
+			if (!$programs.length) {
+				return;
+			}
+
+			$.each(folders, function(index, folder) {
+				var $folder = $programs.children('li').filter(function() {
+					return $(this).attr('data-start-folder') === folder.folder;
+				}).first();
+				var $list = $folder.children('ul').first();
+
+				if (!$folder.length) {
+					return;
+				}
+
+				setLabel($folder, folder.name);
+
+				$.each(folder.submenu, function(position, program) {
+					var $program = $list.children('li').filter(function() {
+						return $(this).attr('data-start-app') === program.app;
+					}).first();
+
+					if (!$program.length) {
+						return;
+					}
+
+					setLabel($program, program.name);
+					$program.attr('data-start-icon-url', program.iconUrl).find('.emuos-start-menu-icon').first().css('background-image', 'url("' + program.iconUrl + '")');
+					// appending in sorted order puts the programs in that order
+					$list.append($program);
+				});
+			});
+
+			// the folders and StartUp, by label
+			$.each($programs.children('li').get().map(function(li, position) {
+				return { li: li, position: position, key: labelOf($(li)) };
+			}).sort(function(a, b) {
+				return a.key < b.key ? -1 : (a.key > b.key ? 1 : a.position - b.position);
+			}), function(index, wrapped) {
+				$programs.append(wrapped.li);
+			});
+		});
+	};
+
 	EmuOS.prototype._getWin9xStartMenuItems = function() {
 		return [{
 			name: 'Windows Update',
@@ -3154,11 +3980,11 @@
 			icon: 'programs',
 			mnemonic: 'P',
 			hasSubmenu: true,
-			submenu: [{
+			submenu: this._sortStartMenuItems([{
 				name: 'StartUp',
 				icon: 'programs-small',
 				mnemonic: 'S'
-			}]
+			}].concat(this._getStartMenuFolders()))
 		}, {
 			name: 'Favorites',
 			icon: 'favorites',
@@ -3245,6 +4071,9 @@
 	EmuOS.prototype._appendStartMenuItemHtml = function(items) {
 		var html = '';
 		var self = this;
+		var escapeAttribute = function(value) {
+			return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+		};
 
 		for (var i = 0; i < items.length; i++) {
 			var item = items[i];
@@ -3260,11 +4089,25 @@
 				html += ' data-start-icon="' + item.icon + '"';
 			}
 
+			// programs and folders that come from the catalog: the real name is the key, the icon is the address of a file
+			if (typeof item.iconUrl === 'string') {
+				html += ' data-start-icon-url="' + escapeAttribute(item.iconUrl) + '"';
+			}
+
+			if (typeof item.app === 'string') {
+				html += ' data-start-app="' + escapeAttribute(item.app) + '"';
+			}
+
+			if (typeof item.folder === 'string') {
+				html += ' data-start-folder="' + escapeAttribute(item.folder) + '"';
+			}
+
 			if (item.disabled) {
 				html += ' class="ui-state-disabled" aria-disabled="true"';
 			}
 
-			html += '><span class="emuos-start-menu-item-text">' + self._formatStartMenuLabel(item.name, item.mnemonic) + '</span>';
+			// a label that has a mnemonic is one of the fixed ones, which are written as HTML here; any other label is text
+			html += '><span class="emuos-start-menu-item-text">' + (item.mnemonic ? self._formatStartMenuLabel(item.name, item.mnemonic) : $('<div/>').text(item.name).html()) + '</span>';
 
 			if ((item.submenu && item.submenu.length) || item.hasSubmenu) {
 				html += '<ul>';
@@ -3320,12 +4163,21 @@
 			}
 
 			var labelHtml = $wrapper.html();
+			// an item given "uiIcon: ui-icon-check" is ticked
+			var ticked = $wrapper.children('.ui-icon-check').length > 0;
+			var $label = $('<span class="emuos-folder-menu-label"></span>').html(labelHtml);
 
 			$wrapper.children('.ui-icon').remove();
 			$wrapper.empty().append(
 				'<span class="emuos-folder-menu-checkbox-area" aria-hidden="true"></span>',
-				$('<span class="emuos-folder-menu-label"></span>').html(labelHtml)
+				$label
 			);
+
+			// one look for every tick: the mark the menus draw for Use Folders and the themes, not jQuery UI's own icon
+			if (ticked) {
+				$label.children('.ui-icon-check').remove();
+				$li.addClass('emuos-folder-menu-checkable').attr('aria-checked', 'true');
+			}
 
 			if ($li.children('ul').length) {
 				$li.addClass('emuos-folder-menu-has-submenu');
@@ -3401,6 +4253,15 @@
 				return;
 			}
 
+			if (cmd.indexOf('season-') === 0) {
+				$item
+					.addClass('emuos-folder-menu-radio')
+					.removeClass('emuos-folder-menu-checkable')
+					.attr('aria-checked', cmd === 'season-' + (self._getSeasonSetting() || 'auto') ? 'true' : 'false');
+				$checkbox.addClass('radio');
+				return;
+			}
+
 			if (themeCommands[cmd]) {
 				$item
 					.addClass('emuos-folder-menu-radio')
@@ -3462,7 +4323,12 @@
 						self._activateFolderItem($folder, item, 'open');
 						break;
 					default:
-						self._folderMenuNotSupported(windowTitle, windowIcon, $folder.closest('.emuos-window'));
+						if (typeof ui.cmd === 'string' && ui.cmd.indexOf('lookandfeel-') === 0) {
+							// the menu may have been opened on a child of the row, which holds no data
+							self._handleLookAndFeelCommand(ui.cmd, ($(ui.target).closest('.emuos-folder-item').data('item') || item).name);
+						} else {
+							self._folderMenuNotSupported(windowTitle, windowIcon, $folder.closest('.emuos-window'));
+						}
 						break;
 				}
 
@@ -3570,6 +4436,7 @@
 		var self = this;
 		var $li;
 		var $div;
+		var labelHtml;
 
 		if (!item) {
 			return;
@@ -3589,13 +4456,14 @@
 			return;
 		}
 
+		labelHtml = self._formatFolderMenuLabel((item.labelFn ? item.labelFn() : item.label) || '');
 		$li = $('<li></li>');
 		$div = $('<div></div>');
 		$div.append(
 			'<span class="emuos-folder-menu-checkbox-area' + (item.radioGroup ? ' radio' : '') + '" aria-hidden="true"></span>'
 		);
 		$div.append(
-			$('<span class="emuos-folder-menu-label"></span>').html(self._formatFolderMenuLabel(item.label || ''))
+			$('<span class="emuos-folder-menu-label"></span>').html(labelHtml).data('emuosLabel', labelHtml)
 		);
 
 		if (item.description) {
@@ -3652,16 +4520,31 @@
 		});
 	};
 
+	// Brings the items of an open-to-be menu up to date: enabled, checked, and the name of those that have a labelFn (it follows Look and feel mode). Returns whether a
+	// name changed, as the menu has to measure its width again then.
 	EmuOS.prototype._refreshFolderMenuStates = function($menu) {
 		var self = this;
+		var relabelled = false;
 
 		$menu.find('.ui-menu-item').each(function() {
 			var $item = $(this);
 			var item = $item.data('folderMenuItem');
 			var checked;
+			var label;
+			var $label;
 
 			if (!item) {
 				return;
+			}
+
+			if (item.labelFn) {
+				label = self._formatFolderMenuLabel(item.labelFn());
+				$label = $item.find('.emuos-folder-menu-label').first();
+
+				if ($label.data('emuosLabel') !== label) {
+					$label.html(label).data('emuosLabel', label);
+					relabelled = true;
+				}
 			}
 
 			$item.toggleClass('ui-state-disabled', !self._isFolderMenuItemEnabled(item));
@@ -3680,6 +4563,8 @@
 		});
 
 		self._syncFolderMenuSubmenuArrows($menu);
+
+		return relabelled;
 	};
 
 	EmuOS.prototype._getFolderViewsMenuItems = function($folder) {
@@ -4048,9 +4933,13 @@
 				},
 				{ divider: true },
 				{
+					// named as the Windows of the year named it with Look and feel mode on (see About.menuLabel), refreshed each time the menu opens
 					label: '&About EmuOS',
+					labelFn: function() {
+						return self._aboutMenuLabel();
+					},
 					action: function() {
-						self._folderMenuNotSupported(title, windowIcon, $folder.closest('.emuos-window'));
+						self.aboutDialog({ parent: $folder.closest('.emuos-window') });
 					},
 					description: 'Displays program information, version number, and copyright.'
 				}
@@ -4103,7 +4992,11 @@
 				return;
 			}
 
-			self._refreshFolderMenuStates($menu);
+			// a menu that has its width fixed from an earlier opening is measured again when a name in it changed
+			if (self._refreshFolderMenuStates($menu)) {
+				$menu.css('width', '');
+			}
+
 			$menu.menu('refresh');
 			decorateFolderMenuTree($menu);
 			self._syncFolderMenuSubmenuArrows($menu);
@@ -4367,7 +5260,7 @@
 		var singleinstance = typeof options.singleinstance !== 'undefined' ? options.singleinstance : false;
 		var restoreState = typeof options.restoreState !== 'undefined' ? options.restoreState : null;
 		var folderId = 'folder-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
-		var iconUrl = icon + ($sys.browser.isIE ? '.png' : '.ico');
+		var iconUrl = self._iconUrl(icon);
 		var myComputerIconUrl = 'assets/images/themes/icons/windows-9x/my-computer.ico';
 		var address = self._formatFolderAddress(path);
 		var defaultWebView = self._isWindows3xTheme() ? 'false' : 'true';
@@ -4860,7 +5753,9 @@
 			dragStop: dragStop,
 			resizeStop: resizeStop,
 			icons: {
-				main: this.$html.hasClass('theme-basic') || this.$html.hasClass('theme-windows-95') || this.$html.hasClass('theme-windows-98') || this.$html.hasClass('theme-windows-me') ? (icon !== '' ? icon + ($sys.browser.isIE ? '.png' : '.ico') : null) : ''
+				main: this.$html.hasClass('theme-basic') || this.$html.hasClass('theme-windows-95') || this.$html.hasClass('theme-windows-98') || this.$html.hasClass('theme-windows-me') ? (icon !== '' ? this._iconUrl(icon) : null) : '',
+				// the taskbar button shows the icon under every theme, also under Windows 3.1, which has no app icon in the title bar
+				taskbar: icon !== '' ? this._iconUrl(icon) : null
 			}
 		});
 
@@ -4876,10 +5771,24 @@
 			}, 0);
 		}
 
-		// noinspection DuplicatedCode
+		self._enableWindowMenus();
+
+		// noinspection JSValidateTypes
+		return win.window('instance');
+	};
+
+	// The menu of the icon in the corner of a window (Restore, Move, Size, Minimize, Maximize, Close, Next). It is decorated like the other menus
+	// (label and mark column, the emuos-folder-menu classes), so that every theme draws it like its right-click menu and Start menu.
+	EmuOS.prototype._enableWindowMenus = function () {
+		var self = this;
+
 		$('.emuos-window').contextmenu({
 			autoTrigger: false,
 			delegate: '.emuos-window-icon',
+			addClass: 'ui-contextmenu emuos-folder-menu emuos-folder-context-menu emuos-window-menu',
+			// menus appear and disappear at once, like the right-click menu (the default is a slide)
+			show: { effect: 'show', duration: 0 },
+			hide: { effect: 'hide', duration: 0 },
 			menu: [{
 				title: 'Restore',
 				cmd: 'restore',
@@ -4907,30 +5816,29 @@
 				title: 'Next',
 				cmd: 'next'
 			}],
+			// before the menu is shown ("open" comes after the show effect, a moment too late: the menu would be drawn plain for a frame)
+			beforeOpen: function(event, ui) {
+				self._decorateFolderContextMenu(ui.menu);
+			},
 			select: function(e, ui) {
 				// noinspection JSRedundantSwitchStatement
 				switch (ui.cmd) {
 					case 'close':
-						// noinspection JSValidateTypes,JSUnresolvedFunction
+						// noinspection JSUnresolvedFunction
 						$(e.target).children('.window, .iframe').first().window('close');
 						break;
 				}
 
 				return true;
-			},
-			close: function (e) {
-				console.log(e);
 			}
 		});
 
-		$('.emuos-window-icon').on('click', function(e) {
+		// one handler for every icon, however many windows were opened
+		$('.emuos-window-icon').off('click.emuosWindowMenu').on('click.emuosWindowMenu', function(e) {
 			// noinspection JSUnresolvedFunction
 			$(this).parents('.emuos-window').first().contextmenu('open', $(this));
 			e.preventDefault();
 		});
-
-		// noinspection JSValidateTypes
-		return win.window('instance');
 	};
 
 	// noinspection DuplicatedCode
@@ -4943,6 +5851,7 @@
 		var width		= typeof options.width		!== 'undefined' ? options.width		: 640;
 		var height		= typeof options.height		!== 'undefined' ? options.height	: 400;
 		var credits		= typeof options.credits	!== 'undefined' ? options.credits	: '';
+		var key			= typeof options.key		!== 'undefined' ? options.key		: title;
 		var newtab			= typeof options.newtab		!== 'undefined';
 		var startMaximized			= self._shouldOpenMaximized(width, height);
 		var referrerPolicy	= 'same-origin';
@@ -4958,21 +5867,21 @@
 		}
 
 		// noinspection HtmlDeprecatedAttribute,JSUnresolvedVariable,JSUnresolvedFunction
-		var win = $('<div class="iframe" data-title="'+ title +'"><iframe id="' + title + '" src="' + src + '" onload="this.focus();this.contentWindow.focus();" frameborder="0" referrerpolicy="' + referrerPolicy + '" allowTransparency="true" allow="' + allowAttr + '"' + allowFullscreen + ' sandbox="allow-forms allow-downloads allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
+		var win = $('<div class="iframe" data-title="'+ title +'" data-lookandfeel-key="' + key + '"><iframe id="' + key + '" src="' + src + '" onload="this.focus();this.contentWindow.focus();" frameborder="0" referrerpolicy="' + referrerPolicy + '" allowTransparency="true" allow="' + allowAttr + '"' + allowFullscreen + ' sandbox="allow-forms allow-downloads allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
 
 		self.$body.append(win);
 
 		win.find('iframe').off('load').on('load', function() {
 			var $el = $(this);
 
-			if (title === 'EmuChat') {
+			if (key === 'EmuChat') {
 				var net = window['NETWORK_CONNECTION'];
 
 				if (typeof net !== 'undefined') {
 					// noinspection JSUnresolvedVariable
 					if (typeof net.register_iframe === 'function') {
 						// noinspection JSUnresolvedFunction
-						net.register_iframe(title);
+						net.register_iframe(key);
 						net.badge = 0;
 						var $icon = self.$body.find('.emuos-desktop-icon span:contains("EmuChat")').siblings('i.icon').first();
 						$icon.attr('class', 'icon overlay shortcut badge');
@@ -4998,6 +5907,7 @@
 		// noinspection JSValidateTypes
 		win.window({
 			help: credits ? self._formatSidebarCredits(credits, true) : credits,
+			helpTitle: key,
 			newtab: newtab,
 			newtabUrl: src,
 			fullscreen: true,
@@ -5013,7 +5923,9 @@
 				collision: 'fit'
 			},
 			icons: {
-				main: this.$html.hasClass('theme-basic') || this.$html.hasClass('theme-windows-95') || this.$html.hasClass('theme-windows-98') || this.$html.hasClass('theme-windows-me') ? (icon !== '' ? icon + ($sys.browser.isIE ? '.png' : '.ico') : null) : ''
+				main: this.$html.hasClass('theme-basic') || this.$html.hasClass('theme-windows-95') || this.$html.hasClass('theme-windows-98') || this.$html.hasClass('theme-windows-me') ? (icon !== '' ? this._iconUrl(icon) : null) : '',
+				// the taskbar button shows the icon under every theme, also under Windows 3.1, which has no app icon in the title bar
+				taskbar: icon !== '' ? this._iconUrl(icon) : null
 			}
 		});
 
@@ -5029,58 +5941,7 @@
 			}, 0);
 		}
 
-		// noinspection DuplicatedCode
-		$('.emuos-window').contextmenu({
-			autoTrigger: false,
-			delegate: '.emuos-window-icon',
-			menu: [{
-				title: 'Restore',
-				cmd: 'restore',
-				disabled: true
-			} , {
-				title: 'Move',
-				cmd: 'move'
-			} , {
-				title: 'Size',
-				cmd: 'size'
-			} , {
-				title: 'Minimize',
-				cmd: 'minimize'
-			} , {
-				title: 'Maximize',
-				cmd: 'maximize'
-			} , {
-				title: '----'
-			} , {
-				title: 'Close',
-				cmd: 'close'
-			} , {
-				title: '----'
-			} , {
-				title: 'Next',
-				cmd: 'next'
-			}],
-			select: function(e, ui) {
-				// noinspection JSRedundantSwitchStatement
-				switch (ui.cmd) {
-					case 'close':
-						// noinspection JSUnresolvedFunction
-						$(e.target).children('.window, .iframe').first().window('close');
-						break;
-				}
-
-				return true;
-			},
-			close: function (e) {
-				console.log(e);
-			}
-		});
-
-		$('.emuos-window-icon').on('click', function(e) {
-			// noinspection JSUnresolvedFunction
-			$(this).parents('.emuos-window').first().contextmenu('open', $(this));
-			e.preventDefault();
-		});
+		self._enableWindowMenus();
 
 		// noinspection JSValidateTypes
 		return win.window('instance');

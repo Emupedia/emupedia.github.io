@@ -1,0 +1,495 @@
+/* The About EmuOS dialog. The window around it is the frame of the current theme; what is inside is drawn in the style of the About dialog of Windows in the year
+   the desktop shows (about.js picks one of six layouts): win31, win9x (95 and 98), winme, winxp, aero (Vista and 7) and flat (8, 10 and 11). Each layout brings its
+   own colours and fonts, not the theme's. The layouts up to Windows XP follow the screenshots of the About dialogs on GUIdebook. The logo is the Emupedia logo
+   of 2025. */
+
+.emuos-window .emuos-window-content.emuos-about-window {
+	padding: 0;
+	height: auto !important;
+	max-height: none !important;
+	width: auto !important;
+	overflow: hidden;
+}
+
+.emuos-about {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	max-width: 100%;
+	color: #000;
+	text-align: left;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.emuos-about-main {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+}
+
+.emuos-about-text {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* lines are divs, not paragraphs: the Windows 3.1 theme resets margin and padding of every paragraph in a window, which took the space between the lines away */
+.emuos-about-text > div {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+/* The logos: the Emupedia logo, or, with Look and feel mode on, the logo of the Windows of the year, which the page hands over in custom properties */
+.emuos-about-logo {
+	flex: 0 0 auto;
+	background: var(--about-logo, url(../../../../images/logos/emupedia/emupeda-2025-logo-v2-optimized.png)) center / contain no-repeat;
+}
+
+.emuos-about-banner::before {
+	flex: 0 0 auto;
+	background: var(--about-banner-logo, url(../../../../images/logos/emupedia/emupeda-2025-logo-v2-optimized.png)) center / contain no-repeat;
+}
+
+.emuos-about-pair {
+	display: flex;
+	gap: 6px;
+}
+
+.emuos-about-label {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
+.emuos-about-ok {
+	cursor: default;
+	color: #000;
+	font: inherit;
+}
+
+/* Windows 3.1: a white box, the logo on the left, the OK button at the top right, the licence between black rules, the memory in two columns */
+.emuos-about-win31 {
+	position: relative;
+	width: 392px;
+	padding: 14px 14px 14px;
+	background: #fff;
+	font: 11px/1.4 "MS Sans Serif", Arial, Helvetica, sans-serif;
+}
+
+.emuos-about-win31 .emuos-about-main {
+	gap: 14px;
+}
+
+.emuos-about-win31 .emuos-about-logo {
+	width: 48px;
+	height: 52px;
+}
+
+.emuos-about-win31 .emuos-about-license-lead {
+	padding-top: 22px;
+}
+
+.emuos-about-win31 .emuos-about-license-org {
+	padding-bottom: 8px;
+}
+
+.emuos-about-win31 .emuos-about-paragraph {
+	padding: 7px 0;
+	border-top: 2px solid #000;
+	border-bottom: 2px solid #000;
+}
+
+.emuos-about-win31 .emuos-about-mode {
+	padding-top: 8px;
+}
+
+.emuos-about-win31 .emuos-about-pair {
+	font-weight: bold;
+}
+
+.emuos-about-win31 .emuos-about-label {
+	min-width: 132px;
+}
+
+.emuos-about-win31 .emuos-about-buttons {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+}
+
+.emuos-about-win31 .emuos-about-ok {
+	width: 58px;
+	height: 22px;
+	padding: 0;
+	border: 2px solid #000;
+	border-radius: 3px;
+	background: #c0c0c0;
+	box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #fff;
+}
+
+.emuos-about-win31 .emuos-about-ok:focus {
+	outline: 1px dotted #000;
+	outline-offset: -5px;
+}
+
+/* Windows 95 and 98: grey, the logo on the left, a licensed-to block, an etched line above the two columns of memory and resources, OK at the bottom right */
+.emuos-about-win9x {
+	width: 404px;
+	padding: 14px 12px 12px;
+	background: #c0c0c0;
+	font: 11px/1.4 "MS Sans Serif", "Segoe UI", Tahoma, sans-serif;
+}
+
+.emuos-about-win9x .emuos-about-main {
+	gap: 12px;
+}
+
+.emuos-about-win9x .emuos-about-logo {
+	width: 50px;
+	height: 50px;
+}
+
+.emuos-about-win9x .emuos-about-license-lead {
+	padding-top: 18px;
+}
+
+.emuos-about-win9x .emuos-about-license-org {
+	padding-bottom: 12px;
+}
+
+.emuos-about-win9x .emuos-about-memory {
+	padding-top: 8px;
+	border-top: 1px solid #808080;
+	box-shadow: inset 0 1px 0 #fff;
+}
+
+.emuos-about-win9x .emuos-about-label,
+.emuos-about-winme .emuos-about-label {
+	min-width: 190px;
+}
+
+.emuos-about-win9x .emuos-about-buttons,
+.emuos-about-winme .emuos-about-buttons {
+	padding: 10px 0 0;
+	text-align: right;
+}
+
+.emuos-about-win9x .emuos-about-ok,
+.emuos-about-winme .emuos-about-ok {
+	width: 75px;
+	height: 23px;
+	padding: 0;
+	border: 0;
+	background: #c0c0c0;
+	box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #fff, inset -2px -2px 0 #808080, inset 2px 2px 0 #dfdfdf;
+}
+
+.emuos-about-win9x .emuos-about-ok:focus,
+.emuos-about-winme .emuos-about-ok:focus {
+	outline: 1px dotted #000;
+	outline-offset: -5px;
+}
+
+/* Windows ME: a banner with the logo and the name, a stripe under it, a beige body whose text is indented where the logo would be, as in 98 otherwise */
+.emuos-about-winme {
+	width: 420px;
+	background: #d4d0c8;
+	font: 11px/1.4 "MS Sans Serif", "Segoe UI", Tahoma, sans-serif;
+}
+
+.emuos-about-winme .emuos-about-banner {
+	position: relative;
+	display: flex;
+	align-items: center;
+	flex: 0 0 auto;
+	height: 68px;
+	padding: 0 14px;
+	background: #fff;
+	border-bottom: 5px solid #1d6f5e;
+	border-image: linear-gradient(90deg, #1b3f8c, #1d6f5e 60%, #5aa832) 1;
+}
+
+.emuos-about-winme .emuos-about-banner::before {
+	content: '';
+	width: 52px;
+	height: 52px;
+	margin-right: 12px;
+}
+
+.emuos-about-winme .emuos-about-wordmark {
+	font: italic bold 34px "Trebuchet MS", Tahoma, sans-serif;
+	color: #000;
+	letter-spacing: -1px;
+}
+
+/* with Look and feel mode on, the banner is the picture of Windows Me, which holds the name: the text stays for screen readers only */
+.emuos-about-banner-image .emuos-about-banner {
+	background: #fff var(--about-banner-image) left 12px center / auto 54px no-repeat;
+}
+
+.emuos-about-banner-image .emuos-about-banner::before {
+	display: none;
+}
+
+.emuos-about-banner-image .emuos-about-wordmark,
+.emuos-about-banner-image .emuos-about-banner-note,
+.emuos-about-banner-image .emuos-about-banner-brand {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.emuos-about-winme .emuos-about-banner-brand {
+	position: absolute;
+	top: 8px;
+	right: 14px;
+	font: italic bold 12px Arial, sans-serif;
+}
+
+.emuos-about-winme .emuos-about-main {
+	padding: 18px 16px 4px 84px;
+}
+
+.emuos-about-winme .emuos-about-license-lead {
+	padding-top: 16px;
+}
+
+.emuos-about-winme .emuos-about-license-org {
+	padding-bottom: 10px;
+}
+
+.emuos-about-winme .emuos-about-memory {
+	padding-top: 6px;
+	border-top: 1px solid #808080;
+	box-shadow: inset 0 1px 0 #fff;
+}
+
+.emuos-about-winme .emuos-about-buttons {
+	padding: 6px 16px 14px;
+}
+
+/* Windows XP: a blue banner with the logo, the name and two small notes; a beige body whose text is indented under the logo; OK at the bottom right */
+.emuos-about-winxp {
+	width: 424px;
+	background: #ece9d8;
+	font: 11px/1.45 Tahoma, "Segoe UI", sans-serif;
+}
+
+.emuos-about-winxp .emuos-about-banner {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	flex: 0 0 auto;
+	height: 84px;
+	padding: 8px 16px 0 14px;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 45%), linear-gradient(90deg, #1b4fd0 0%, #3a78e6 55%, #6ea0f2 100%);
+}
+
+.emuos-about-winxp .emuos-about-banner::before {
+	content: '';
+	width: 52px;
+	height: 52px;
+	margin-right: 12px;
+}
+
+.emuos-about-winxp .emuos-about-wordmark {
+	color: #fff;
+	font: italic bold 26px/52px "Trebuchet MS", "Franklin Gothic Medium", Tahoma, sans-serif;
+	white-space: nowrap;
+	text-shadow: 1px 1px 0 #0a2c75;
+}
+
+.emuos-about-winxp .emuos-about-banner-note {
+	position: absolute;
+	left: 14px;
+	bottom: 6px;
+	color: #fff;
+	font-size: 8px;
+	line-height: 1;
+}
+
+.emuos-about-winxp .emuos-about-banner-brand {
+	position: absolute;
+	right: 16px;
+	bottom: 6px;
+	color: #fff;
+	font: italic bold 11px Arial, sans-serif;
+	line-height: 1;
+}
+
+.emuos-about-winxp .emuos-about-main {
+	padding: 18px 16px 8px 84px;
+}
+
+.emuos-about-winxp .emuos-about-license-lead {
+	padding-top: 18px;
+}
+
+.emuos-about-winxp .emuos-about-license-org {
+	padding-bottom: 12px;
+}
+
+.emuos-about-winxp .emuos-about-memory {
+	padding-top: 8px;
+	border-top: 1px solid #aca899;
+}
+
+.emuos-about-winxp .emuos-about-buttons {
+	padding: 4px 16px 14px;
+	text-align: right;
+}
+
+.emuos-about-winxp .emuos-about-ok {
+	width: 75px;
+	height: 23px;
+	padding: 0;
+	border: 1px solid #003c74;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #fff 0%, #ece9d8 80%, #d6d0c5 100%);
+}
+
+/* Windows Vista and 7: a pale glass banner, a white body, a grey bar with the OK button */
+.emuos-about-aero {
+	width: 480px;
+	background: #fff;
+	font: 12px/1.5 "Segoe UI", Tahoma, sans-serif;
+}
+
+.emuos-about-aero .emuos-about-banner {
+	display: flex;
+	align-items: center;
+	flex: 0 0 auto;
+	height: 76px;
+	padding: 0 22px;
+	background: radial-gradient(ellipse at 85% 130%, rgba(120, 175, 235, 0.55) 0%, rgba(120, 175, 235, 0) 60%), linear-gradient(180deg, #fff 0%, #e6eef8 62%, #cddff2 100%);
+	border-bottom: 1px solid #9ab5d6;
+}
+
+.emuos-about-aero .emuos-about-banner::before {
+	content: '';
+	width: 56px;
+	height: 56px;
+	margin-right: 14px;
+}
+
+.emuos-about-aero .emuos-about-wordmark {
+	color: #2b3d55;
+	font-size: 34px;
+	font-weight: 300;
+	text-shadow: 0 0 10px #fff;
+}
+
+.emuos-about-aero .emuos-about-main {
+	gap: 16px;
+	padding: 18px 22px 8px;
+}
+
+.emuos-about-aero .emuos-about-logo {
+	width: 48px;
+	height: 48px;
+}
+
+.emuos-about-aero .emuos-about-paragraph {
+	padding-top: 14px;
+}
+
+.emuos-about-aero .emuos-about-license-lead {
+	padding-top: 14px;
+}
+
+.emuos-about-aero .emuos-about-license-name {
+	padding-left: 16px;
+}
+
+.emuos-about-aero .emuos-about-buttons {
+	padding: 12px 22px;
+	text-align: right;
+	background: #f0f0f0;
+	border-top: 1px solid #dfdfdf;
+}
+
+.emuos-about-aero .emuos-about-ok {
+	min-width: 75px;
+	height: 23px;
+	padding: 0 8px;
+	border: 1px solid #707070;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #f2f2f2 0%, #ebebeb 49%, #dddddd 50%, #cfcfcf 100%);
+}
+
+.emuos-about-aero .emuos-about-ok:focus {
+	border-color: #3c7fb1;
+	box-shadow: inset 0 0 0 1px #98d1ef;
+}
+
+/* Windows 8, 10 and 11: flat and white, a big logo with the name on top, a thin rule, the small logo beside the text, the OK button at the bottom right */
+.emuos-about-flat {
+	width: 460px;
+	padding: 20px 22px 0;
+	background: #fff;
+	font: 12px/1.5 "Segoe UI", Tahoma, sans-serif;
+}
+
+.emuos-about-flat::before {
+	content: attr(data-product);
+	display: block;
+	flex: 0 0 auto;
+	height: 62px;
+	padding: 0 0 14px 76px;
+	margin-bottom: 14px;
+	border-bottom: 1px solid #ccc;
+	background: url(../../../../images/logos/emupedia/emupeda-2025-logo-v2-optimized.png) left center / 60px 60px no-repeat;
+	box-sizing: content-box;
+	color: #0078d7;
+	font-size: 46px;
+	font-weight: 300;
+	line-height: 62px;
+}
+
+/* with Look and feel mode on the head is the picture of the Windows of the year (logo and name in one) */
+.emuos-about-flat.emuos-about-brand-windows::before {
+	content: '';
+	padding-left: 0;
+	background: var(--about-hero) left center / auto 44px no-repeat;
+}
+
+.emuos-about-flat .emuos-about-main {
+	gap: 14px;
+}
+
+.emuos-about-flat .emuos-about-logo {
+	width: 32px;
+	height: 32px;
+}
+
+.emuos-about-flat .emuos-about-paragraph {
+	padding-top: 22px;
+}
+
+.emuos-about-flat .emuos-about-license-lead {
+	padding-top: 22px;
+}
+
+.emuos-about-flat .emuos-about-license-name {
+	padding-left: 20px;
+}
+
+.emuos-about-flat .emuos-about-buttons {
+	padding: 22px 0 14px;
+	text-align: right;
+}
+
+.emuos-about-flat .emuos-about-ok {
+	min-width: 75px;
+	height: 23px;
+	padding: 0 8px;
+	border: 1px solid #0078d7;
+	background: #e1e1e1;
+}
+
+.emuos-about-flat .emuos-about-ok:hover {
+	background: #e5f1fb;
+}

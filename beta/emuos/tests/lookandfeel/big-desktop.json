@@ -1,0 +1,217 @@
+{
+	"format": {
+		"version": "1.0"
+	},
+	"lookandfeelThemes": {
+		"windows-3": 1992,
+		"windows-95": 1995,
+		"windows-98": 1998,
+		"windows-me": 2000
+	},
+	"iconFormats": {},
+	"icons": [
+		{
+			"name": "Big Folder",
+			"icon": "assets/images/icons/desktop/folder",
+			"folder": true,
+			"startMenu": "Big Programs",
+			"width": 788,
+			"height": 587,
+			"description": "A folder with 24 programs, a Start menu list that is taller than a small screen.",
+			"items": [
+				{
+					"name": "Big01",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big01",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big01"
+				},
+				{
+					"name": "Big02",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big02",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big02"
+				},
+				{
+					"name": "Big03",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big03",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big03"
+				},
+				{
+					"name": "Big04",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big04",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big04"
+				},
+				{
+					"name": "Big05",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big05",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big05"
+				},
+				{
+					"name": "Big06",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big06",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big06"
+				},
+				{
+					"name": "Big07",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big07",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big07"
+				},
+				{
+					"name": "Big08",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big08",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big08"
+				},
+				{
+					"name": "Big09",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big09",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big09"
+				},
+				{
+					"name": "Big10",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big10",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big10"
+				},
+				{
+					"name": "Big11",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big11",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big11"
+				},
+				{
+					"name": "Big12",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big12",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big12"
+				},
+				{
+					"name": "Big13",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big13",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big13"
+				},
+				{
+					"name": "Big14",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big14",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big14"
+				},
+				{
+					"name": "Big15",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big15",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big15"
+				},
+				{
+					"name": "Big16",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big16",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big16"
+				},
+				{
+					"name": "Big17",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big17",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big17"
+				},
+				{
+					"name": "Big18",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big18",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big18"
+				},
+				{
+					"name": "Big19",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big19",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big19"
+				},
+				{
+					"name": "Big20",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big20",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big20"
+				},
+				{
+					"name": "Big21",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big21",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big21"
+				},
+				{
+					"name": "Big22",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big22",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big22"
+				},
+				{
+					"name": "Big23",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big23",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big23"
+				},
+				{
+					"name": "Big24",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=big24",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for Big24"
+				}
+			]
+		}
+	]
+}

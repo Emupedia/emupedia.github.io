@@ -37,6 +37,7 @@
 			group: null,
 			height: 'auto',
 			help: false,
+			helpTitle: null,
 			fullscreen: false,
 			newtab: false,
 			newtabUrl: '',
@@ -50,7 +51,10 @@
 				maximize: 'ui-icon-arrow-4-diag',
 				minimize: 'ui-icon-minusthick',
 				restore: 'ui-icon-newwin',
-				newtab: 'ui-icon-extlink'
+				newtab: 'ui-icon-extlink',
+				// the icon on the taskbar button of the window; when it is not set the button shows "main", which a theme can leave empty (Windows 3.1
+				// has no app icon in the title bar, only the control box)
+				taskbar: null
 			},
 			maxHeight: null,
 			maximizable: true,
@@ -1278,7 +1282,7 @@
 						},
 						// end of options that propagate from main window
 						title: self._i18n('helpTitle', {
-							title: o.realTitle
+							title: o.helpTitle !== null && typeof o.helpTitle !== 'undefined' ? o.helpTitle : o.realTitle
 						}),
 						closeOnEscape: true,
 						modal: true,

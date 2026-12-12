@@ -1,0 +1,74 @@
+{
+	"format": {
+		"version": "1.0"
+	},
+	"lookandfeelThemes": {
+		"windows-3": 1992,
+		"windows-95": 1995,
+		"windows-98": 1998,
+		"windows-me": 2000
+	},
+	"iconFormats": {
+		"tests/lookandfeel/fixture-icons/vector": "svg"
+	},
+	"icons": [
+		{
+			"name": "Alpha Folder",
+			"icon": "assets/images/icons/desktop/folder",
+			"folder": true,
+			"startMenu": "Zeta & <b>Programs</b>",
+			"width": 788,
+			"height": 587,
+			"description": "A folder that is listed in the Start menu under another name.",
+			"items": [
+				{ "name": "AlphaOne", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=alphaone", "width": 640, "height": 400, "credits": "Credits for AlphaOne" }
+			]
+		},
+		{
+			"name": "Beta Folder",
+			"icon": "assets/images/icons/desktop/folder",
+			"folder": true,
+			"startMenu": "Gamma Programs",
+			"width": 788,
+			"height": 587,
+			"description": "A folder with three apps, two of them with eras.",
+			"items": [
+				{
+					"name": "BetaOne",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=betaone",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for BetaOne",
+					"lookandfeel": [
+						{ "from": 1995, "to": 1999, "name": "Zulu One 95", "icon": "tests/lookandfeel/fixture-icons/vector" },
+						{ "from": 2000, "name": "Alpha One 2000", "icon": "assets/images/icons/desktop/folder" }
+					]
+				},
+				{ "name": "BetaTwo", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=betatwo", "width": 640, "height": 400, "credits": "Credits for BetaTwo" },
+				{
+					"name": "BetaThree",
+					"icon": "assets/images/icons/desktop/joystick",
+					"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=betathree",
+					"width": 640,
+					"height": 400,
+					"credits": "Credits for BetaThree",
+					"lookandfeel": [
+						{ "from": 1995, "name": "Middle Three", "icon": "assets/images/icons/desktop/tyrian" }
+					]
+				}
+			]
+		},
+		{
+			"name": "Plain Folder",
+			"icon": "assets/images/icons/desktop/folder",
+			"folder": true,
+			"width": 788,
+			"height": 587,
+			"description": "A folder that is not in the Start menu.",
+			"items": [
+				{ "name": "PlainItem", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=plainitem", "width": 640, "height": 400, "credits": "Credits for PlainItem" }
+			]
+		}
+	]
+}

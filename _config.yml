@@ -8,6 +8,8 @@ exclude:
   - .github/**
   - beta/emuos/**/*.md
   - beta/emuos/**/*.markdown
+  - beta/emuos/tests/**
+  - docs/**
   - .editorconfig
   - .gitignore
   - .gitpod.yml

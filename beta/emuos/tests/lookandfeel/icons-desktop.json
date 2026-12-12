@@ -1,0 +1,66 @@
+{
+	"format": {
+		"version": "1.0"
+	},
+	"lookandfeelThemes": {
+		"windows-3": 1992,
+		"windows-95": 1995,
+		"windows-98": 1998,
+		"windows-me": 2000
+	},
+	"iconFormats": {
+		"tests/lookandfeel/fixture-icons/vector": "svg",
+		"tests/lookandfeel/fixture-icons/raster": "png"
+	},
+	"icons": [
+		{
+			"name": "VectorApp",
+			"icon": "tests/lookandfeel/fixture-icons/vector",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=vector",
+			"width": 640,
+			"height": 400,
+			"credits": "Credits for VectorApp"
+		},
+		{
+			"name": "RasterApp",
+			"icon": "tests/lookandfeel/fixture-icons/raster",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=raster",
+			"width": 640,
+			"height": 400,
+			"credits": "Credits for RasterApp"
+		},
+		{
+			"name": "ClassicApp",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=classic",
+			"width": 640,
+			"height": 400,
+			"credits": "Credits for ClassicApp"
+		},
+		{
+			"name": "EraApp",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=era",
+			"width": 640,
+			"height": 400,
+			"credits": "Credits for EraApp",
+			"lookandfeel": [
+				{ "from": 1995, "to": 2006, "name": "Era 95", "icon": "tests/lookandfeel/fixture-icons/vector" },
+				{ "from": 2007, "name": "Era 2007", "icon": "assets/images/icons/desktop/folder" }
+			]
+		},
+		{
+			"name": "Icon Folder",
+			"icon": "tests/lookandfeel/fixture-icons/vector",
+			"folder": true,
+			"width": 788,
+			"height": 587,
+			"description": "A folder with an svg icon that holds one app of each kind of icon.",
+			"items": [
+				{ "name": "Inner Vector", "icon": "tests/lookandfeel/fixture-icons/vector", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=ivector", "width": 640, "height": 400, "credits": "Credits for Inner Vector" },
+				{ "name": "Inner Raster", "icon": "tests/lookandfeel/fixture-icons/raster", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=iraster", "width": 640, "height": 400, "credits": "Credits for Inner Raster" },
+				{ "name": "Inner Classic", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=iclassic", "width": 640, "height": 400, "credits": "Credits for Inner Classic" }
+			]
+		}
+	]
+}

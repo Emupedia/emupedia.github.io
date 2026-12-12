@@ -137,6 +137,8 @@
 				filesystem: FileSystem,
 				network: Network,
 				theme: 'theme-windows-me',
+				lookandfeelThemes: desktop.lookandfeelThemes,
+				iconFormats: desktop.iconFormats,
 				icons: desktop.icons
 			});
 		});
