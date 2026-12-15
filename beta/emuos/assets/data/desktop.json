@@ -5746,7 +5746,7 @@
 			"share": true
 		}]
 	} , {
-		"name": "Microsoft Office Suite",
+		"name": "Office Suite",
 		"title": "Folder",
 		"icon": "assets/images/icons/desktop/folder",
 		"folder": true,
@@ -5754,6 +5754,10 @@
 		"height": 560,
 		"description": "Word processor, spreadsheet and presentation apps.",
 		"startMenu": "Microsoft Office",
+		"lookandfeel": [{
+			"from": 1983,
+			"name": "Microsoft Office Suite"
+		}],
 		"items": [{
 			"name": "WordCraft",
 			"title": "Under Development",
@@ -5896,7 +5900,7 @@
 			}]
 		}]
 	} , {
-		"name": "Adobe Suite",
+		"name": "ArtCraft Suite",
 		"title": "Folder",
 		"icon": "assets/images/icons/desktop/folder",
 		"folder": true,
@@ -5904,6 +5908,10 @@
 		"height": 560,
 		"description": "Photo, vector, layout, video, audio, animation, PDF and 3D texture apps.",
 		"startMenu": "Adobe",
+		"lookandfeel": [{
+			"from": 1987,
+			"name": "Adobe Suite"
+		}],
 		"items": [{
 			"name": "PhotoCraft",
 			"title": "Under Development",

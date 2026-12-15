@@ -24,7 +24,7 @@ test('Look and feel switch, era menu, theme hook and live refresh', async (t) =>
 			assert.ok(!labels.includes(label), label + ' should not be in the desktop menu: ' + labels.join(' | '));
 		}
 
-		assert.deepEqual(await page.submenu('Themes'), ['Basic', 'Windows 3.1', 'Windows 95', 'Windows 98', 'Windows ME', '----', 'Look and feel mode', 'Look and feel era', 'Reset all looks', '----', 'Seasonal Effects']);
+		assert.deepEqual(await page.submenu('Themes'), ['Basic', 'Windows 3.1', 'Windows 95', 'Windows 98', 'Windows ME', '----', 'Look and feel mode', 'Look and feel era', 'Reset all looks', '----', 'Effects', 'Seasonal Effects']);
 	});
 
 	await t.test('Look and feel mode turns the disguises on and off and saves only the choice', async () => {

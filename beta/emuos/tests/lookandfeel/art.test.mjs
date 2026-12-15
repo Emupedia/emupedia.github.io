@@ -822,7 +822,7 @@ test('emupedia-logo-<size>.png: all 18 sizes show the 2025 logo, each one the 10
 	}
 });
 
-test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<size>.png, in the page folder and in the site above it; emupedia-logo.svg stays a vector file', () => {
+test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<size>.png, in the page folder and in the site above it; emupedia-logo.svg is a vector drawing', () => {
 	const favicon = fs.readFileSync(path.join(emuos, 'favicon.ico'));
 	const sizes = [256, 128, 64, 48, 32, 24, 16];
 
@@ -840,12 +840,15 @@ test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<s
 
 	assert.ok(fs.readFileSync(path.join(site, 'apple-touch-icon.png')).equals(fs.readFileSync(logoFile(256))), 'apple-touch-icon.png of the site is emupedia-logo-256.png');
 
-	// The 2025 logo only exists as a picture. An SVG file that wraps a PNG (that was made once, and taken out again) is not a vector drawing, so emupedia-logo.svg must not
-	// be one: it is the vector file the project had.
+	// The 2025 logo only exists as a picture. An SVG file that wraps a PNG (that was made once, and taken out again) is not a vector drawing, so emupedia-logo.svg must not be
+	// one: it is VectorCraft's trace of the picture (scripts/make-emuos-logo-svg.mjs), a few hundred shapes with gradients, 110 KB (art.ui.test.mjs has Chrome draw it next
+	// to the picture).
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 
-	assert.ok(!/<image[^>]*data:image\/(png|jpeg)/.test(svg), 'emupedia-logo.svg does not wrap a picture');
-	assert.ok(/<(path|polygon|circle|ellipse|rect|g)\b/.test(svg), 'emupedia-logo.svg is drawn with shapes');
+	assert.ok(!/<image\b|data:image\//.test(svg), 'emupedia-logo.svg does not wrap a picture');
+	assert.ok((svg.match(/<path\b/g) || []).length >= 100, 'emupedia-logo.svg is drawn with shapes');
+	assert.ok(/<linearGradient\b/.test(svg), 'emupedia-logo.svg shades its shapes with gradients');
+	assert.ok(svg.length < 250 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`);
 });
 
 test('every favicon, touch icon and share picture that the pages and the manifest name is a file, and a square of the size its name says', () => {

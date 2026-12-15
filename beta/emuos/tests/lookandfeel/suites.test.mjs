@@ -29,7 +29,7 @@ const ADOBE = [
 	['TextureCraft', 'texturecraft', 'Adobe Substance 3D Painter', 2014],
 	['MaterialCraft', 'materialcraft', 'Adobe Substance 3D Designer', 2010]
 ];
-const SUITES = [['Microsoft Office Suite', OFFICE], ['Adobe Suite', ADOBE]];
+const SUITES = [['Office Suite', OFFICE], ['ArtCraft Suite', ADOBE]];
 const folder = (name) => real.icons.find((entry) => entry.name === name);
 const today = { enabled: true, looks: {}, choice: 2026, themeYear: undefined };
 
@@ -150,7 +150,7 @@ test('every app has the looks of the history, and each year shows the icon of it
 });
 
 test('the PowerPoint 2007 icon is credited to its author, as its licence asks', () => {
-	const credits = folder('Microsoft Office Suite').items.find((item) => item.name === 'DeckCraft').credits;
+	const credits = folder('Office Suite').items.find((item) => item.name === 'DeckCraft').credits;
 
 	assert.match(credits, /Sking/);
 	assert.match(credits, /CC BY-NC-ND 3.0/);
@@ -204,7 +204,7 @@ test('every icon in the Look and feel icon folders has a row in SOURCES.md, and 
 });
 
 test('Word, Excel and PowerPoint show the icon of their time under the Windows themes', () => {
-	const office = folder('Microsoft Office Suite').items;
+	const office = folder('Office Suite').items;
 	const shown = (name, year) => LookAndFeel.resolve(office.find((item) => item.name === name), { ...today, choice: undefined, themeYear: year });
 	const icon = (file) => 'assets/images/icons/lookandfeel/' + file;
 
@@ -223,8 +223,8 @@ test('Word, Excel and PowerPoint show the icon of their time under the Windows t
 });
 
 test('the two suites ask for a place under Programs in the Start menu, under the names a Windows computer shows', () => {
-	assert.equal(folder('Microsoft Office Suite').startMenu, 'Microsoft Office');
-	assert.equal(folder('Adobe Suite').startMenu, 'Adobe');
+	assert.equal(folder('Office Suite').startMenu, 'Microsoft Office');
+	assert.equal(folder('ArtCraft Suite').startMenu, 'Adobe');
 });
 
 test('the suite names are used only once in the catalog, so they stay usable as keys', () => {
@@ -238,8 +238,8 @@ test('the suite names are used only once in the catalog, so they stay usable as 
 });
 
 test('Word and Animate keep the eras with icons that were checked in the demo', () => {
-	const word = folder('Microsoft Office Suite').items[0];
-	const animate = folder('Adobe Suite').items.find((item) => item.name === 'AniCraft');
+	const word = folder('Office Suite').items[0];
+	const animate = folder('ArtCraft Suite').items.find((item) => item.name === 'AniCraft');
 
 	assert.deepEqual(LookAndFeel.eras(word).map((era) => era.from), [1983, 1987, 1991, 1995, 1997, 2000, 2007, 2010, 2013, 2019, 2025]);
 	assert.deepEqual(LookAndFeel.eras(animate).map((era) => era.from), [1996, 1997, 2002, 2005, 2007, 2012, 2016, 2019, 2020, 2025]);
@@ -253,13 +253,13 @@ const underTheme = (theme, suite) => folder(suite).items.map((item) => LookAndFe
 const shownNames = (theme, suite) => underTheme(theme, suite).map((look) => look.name);
 
 test('the Office suite shows the products of the era of the theme: Windows 95, 98 and ME', () => {
-	assert.deepEqual(shownNames('windows-95', 'Microsoft Office Suite'), ['Microsoft Word 95', 'Microsoft Excel 95', 'Microsoft PowerPoint 95']);
-	assert.deepEqual(shownNames('windows-98', 'Microsoft Office Suite'), ['Microsoft Word 97', 'Microsoft Excel 97', 'Microsoft PowerPoint 97']);
-	assert.deepEqual(shownNames('windows-me', 'Microsoft Office Suite'), ['Microsoft Word 2000', 'Microsoft Excel 2000', 'Microsoft PowerPoint 2000']);
+	assert.deepEqual(shownNames('windows-95', 'Office Suite'), ['Microsoft Word 95', 'Microsoft Excel 95', 'Microsoft PowerPoint 95']);
+	assert.deepEqual(shownNames('windows-98', 'Office Suite'), ['Microsoft Word 97', 'Microsoft Excel 97', 'Microsoft PowerPoint 97']);
+	assert.deepEqual(shownNames('windows-me', 'Office Suite'), ['Microsoft Word 2000', 'Microsoft Excel 2000', 'Microsoft PowerPoint 2000']);
 });
 
 test('the Adobe suite under Windows ME: Animate is Macromedia Flash in the year 2000, and an app that did not exist yet wears its first look', () => {
-	const names = shownNames('windows-me', 'Adobe Suite');
+	const names = shownNames('windows-me', 'ArtCraft Suite');
 
 	assert.equal(names.length, 11);
 	assert.ok(names.includes('Macromedia Flash'), names.join(' | '));
@@ -290,6 +290,34 @@ test('with Look and feel mode off both suites show the real names, in the order 
 		return typeof look.name === 'string' ? look.name : item.name;
 	});
 
-	assert.deepEqual(off('Microsoft Office Suite'), ['WordCraft', 'GridCraft', 'DeckCraft']);
-	assert.deepEqual(off('Adobe Suite'), ['PhotoCraft', 'VectorCraft', 'DesignCraft', 'LightCraft', 'FilmCraft', 'EffectCraft', 'SoundCraft', 'AniCraft', 'PDFCraft', 'TextureCraft', 'MaterialCraft']);
+	assert.deepEqual(off('Office Suite'), ['WordCraft', 'GridCraft', 'DeckCraft']);
+	assert.deepEqual(off('ArtCraft Suite'), ['PhotoCraft', 'VectorCraft', 'DesignCraft', 'LightCraft', 'FilmCraft', 'EffectCraft', 'SoundCraft', 'AniCraft', 'PDFCraft', 'TextureCraft', 'MaterialCraft']);
+});
+
+// With Look and feel mode off the folders carry no brand: "Office Suite" and "ArtCraft Suite" (the apps in them are WordCraft and PhotoCraft, not Word and Photoshop). With the
+// mode on they are the folders that hold the products, "Microsoft Office Suite" and "Adobe Suite", under every theme: one era each (no "Look and feel" menu on a folder),
+// starting in a year that another entry starts one in, so the periods of the era menu stay as they were.
+test('the suite folders are called Office Suite and ArtCraft Suite, and Microsoft Office Suite and Adobe Suite only with Look and feel mode on', () => {
+	const periods = LookAndFeel.periods(real.icons).map((period) => period.from);
+	const expected = [['Office Suite', 'Microsoft Office Suite', 'Microsoft Office'], ['ArtCraft Suite', 'Adobe Suite', 'Adobe']];
+
+	for (const [name, shown, startMenu] of expected) {
+		const entry = folder(name);
+
+		assert.ok(entry, name + ' is on the desktop');
+		assert.doesNotMatch(entry.name, /Microsoft|Adobe/, name + ' is the real name, without a brand');
+		assert.deepEqual(LookAndFeel.resolve(entry, { enabled: false, looks: {}, choice: undefined, themeYear: real.lookandfeelThemes['windows-me'] }), {}, name + ': mode off shows the real name');
+		assert.equal(LookAndFeel.eras(entry).length, 1, name + ' has one era, so no Look and feel menu');
+		assert.ok(periods.includes(LookAndFeel.eras(entry)[0].from), name + ' starts in a year that is a boundary already');
+		assert.equal(entry.startMenu, startMenu, name + ': the Start menu label with the mode on');
+
+		for (const theme of Object.keys(real.lookandfeelThemes)) {
+			const look = LookAndFeel.resolve(entry, { enabled: true, looks: {}, choice: undefined, themeYear: real.lookandfeelThemes[theme] });
+
+			assert.deepEqual(look, { name: shown }, `${name} under ${theme}: the folder icon stays, the name is ${shown}`);
+		}
+
+		assert.deepEqual(LookAndFeel.resolve(entry, { ...today, choice: 1999 }), { name: shown }, name + ' under a chosen era');
+		assert.deepEqual(LookAndFeel.resolve(entry, { ...today, choice: 'default', themeYear: undefined }), { name: shown }, name + ' with the default era');
+	}
 });

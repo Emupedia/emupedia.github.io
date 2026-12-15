@@ -25,7 +25,7 @@ test('the real catalog with Look and feel mode', async (t) => {
 		const labels = await page.menu();
 
 		assert.ok(labels.includes('Themes'), 'the menu opened: ' + labels.join(' | '));
-		assert.deepEqual(await page.submenu('Themes'), ['Basic', 'Windows 3.1', 'Windows 95', 'Windows 98', 'Windows ME', '----', 'Look and feel mode', 'Look and feel era', 'Reset all looks', '----', 'Seasonal Effects']);
+		assert.deepEqual(await page.submenu('Themes'), ['Basic', 'Windows 3.1', 'Windows 95', 'Windows 98', 'Windows ME', '----', 'Look and feel mode', 'Look and feel era', 'Reset all looks', '----', 'Effects', 'Seasonal Effects']);
 	});
 
 	await t.test('theme switches leave the About text of every icon alone', async () => {
@@ -40,8 +40,8 @@ test('the real catalog with Look and feel mode', async (t) => {
 		assert.deepEqual(await credits(), before);
 	});
 
-	await t.test('every desktop label is an entry name of the catalog', async () => {
-		const names = new Set(real.icons.map((icon) => icon.name));
+	await t.test('every desktop label is an entry name of the catalog, or the name that Look and feel mode gives an entry (the suite folders)', async () => {
+		const names = new Set(real.icons.flatMap((icon) => [icon.name, ...(icon.lookandfeel || []).map((era) => era.name)]));
 		const labels = (await page.desktopIcons()).map((icon) => icon.label);
 
 		assert.ok(labels.length > 10, 'the desktop has icons: ' + labels.length);
@@ -55,7 +55,7 @@ test('the real catalog with Look and feel mode', async (t) => {
 	await t.test('Look and feel mode on under Windows 95: the Office suite shows the 1995 products, each with a disguise icon and none with an ArtCraft animal', async () => {
 		await page.reload({ theme: 'windows-95', lookandfeel: true });
 
-		const rows = await folderRows(page, 'Microsoft Office Suite');
+		const rows = await folderRows(page, 'Office Suite');
 		const icons = await page.eval("$('.emuos-folder-window .emuos-folder-item i.icon').map(function () { return $(this).css('background-image'); }).get()");
 
 		assert.deepEqual(rows, ['Microsoft Word 95', 'Microsoft Excel 95', 'Microsoft PowerPoint 95']);
@@ -82,17 +82,59 @@ test('the real catalog with Look and feel mode', async (t) => {
 
 		await page.reload({ theme: 'windows-me' });
 		assert.deepEqual(await startMenu(), {
-			'Adobe Suite': ['AniCraft', 'DesignCraft', 'EffectCraft', 'FilmCraft', 'LightCraft', 'MaterialCraft', 'PDFCraft', 'PhotoCraft', 'SoundCraft', 'TextureCraft', 'VectorCraft'],
-			'Microsoft Office Suite': ['DeckCraft', 'GridCraft', 'WordCraft'],
+			'ArtCraft Suite': ['AniCraft', 'DesignCraft', 'EffectCraft', 'FilmCraft', 'LightCraft', 'MaterialCraft', 'PDFCraft', 'PhotoCraft', 'SoundCraft', 'TextureCraft', 'VectorCraft'],
+			'Office Suite': ['DeckCraft', 'GridCraft', 'WordCraft'],
 			StartUp: []
 		});
 	});
 
-	await t.test('Look and feel mode off: both suites show the real names', async () => {
-		await page.reload({ theme: 'windows-me' });
-		assert.deepEqual(await folderRows(page, 'Microsoft Office Suite'), ['WordCraft', 'GridCraft', 'DeckCraft']);
+	// The suite folders carry no brand with the mode off, "Office Suite" and "ArtCraft Suite", and the Microsoft Office Suite and Adobe Suite names with it on: on the desktop, in the
+	// title bar of the folder window, in its heading at the left and in its address, and a window that is open follows the menu item at once.
+	await t.test('the suite folders: Office Suite and ArtCraft Suite with the mode off, Microsoft Office Suite and Adobe Suite with it on, in every place the name shows', async () => {
+		const labels = (folderName) => page.eval(`(function () {
+			var $folder = $('.emuos-folder-window').first();
+			var $window = $folder.closest('.emuos-window');
+
+			return {
+				desktop: $('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === ${JSON.stringify(folderName)}; }).first().find('span').text(),
+				title: $window.find('.ui-dialog-title').first().text(),
+				heading: $folder.find('.emuos-folder-sidebar-title').first().text(),
+				address: $folder.find('.emuos-folder-address-input').first().val()
+			};
+		}())`);
+		const shown = (office, adobe) => ({
+			office: { desktop: office, title: office, heading: office, address: 'C:\\Desktop\\' + office + '\\' },
+			adobe: { desktop: adobe, title: adobe, heading: adobe, address: 'C:\\Desktop\\' + adobe + '\\' }
+		});
+		const off = shown('Office Suite', 'ArtCraft Suite');
+		const on = shown('Microsoft Office Suite', 'Adobe Suite');
 
 		await page.reload({ theme: 'windows-me' });
-		assert.deepEqual(await folderRows(page, 'Adobe Suite'), ['PhotoCraft', 'VectorCraft', 'DesignCraft', 'LightCraft', 'FilmCraft', 'EffectCraft', 'SoundCraft', 'AniCraft', 'PDFCraft', 'TextureCraft', 'MaterialCraft']);
+		await folderRows(page, 'Office Suite');
+		assert.deepEqual(await labels('Office Suite'), off.office, 'mode off');
+
+		await page.openDesktopMenu();
+		await page.chooseMenu('Themes', 'Look and feel mode');
+		assert.deepEqual(await labels('Office Suite'), on.office, 'the open window follows the menu item: mode on');
+
+		await page.openDesktopMenu();
+		await page.chooseMenu('Themes', 'Look and feel mode');
+		assert.deepEqual(await labels('Office Suite'), off.office, 'and back: mode off');
+
+		await page.reload({ theme: 'windows-me', lookandfeel: true });
+		await folderRows(page, 'ArtCraft Suite');
+		assert.deepEqual(await labels('ArtCraft Suite'), on.adobe, 'a page started with the mode on');
+
+		await page.reload({ theme: 'windows-me' });
+		await folderRows(page, 'ArtCraft Suite');
+		assert.deepEqual(await labels('ArtCraft Suite'), off.adobe, 'a page started with the mode off');
+	});
+
+	await t.test('Look and feel mode off: both suites show the real names', async () => {
+		await page.reload({ theme: 'windows-me' });
+		assert.deepEqual(await folderRows(page, 'Office Suite'), ['WordCraft', 'GridCraft', 'DeckCraft']);
+
+		await page.reload({ theme: 'windows-me' });
+		assert.deepEqual(await folderRows(page, 'ArtCraft Suite'), ['PhotoCraft', 'VectorCraft', 'DesignCraft', 'LightCraft', 'FilmCraft', 'EffectCraft', 'SoundCraft', 'AniCraft', 'PDFCraft', 'TextureCraft', 'MaterialCraft']);
 	});
 });

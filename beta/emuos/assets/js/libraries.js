@@ -230,6 +230,16 @@
 			'/beta/emuos/assets/js/seasons',
 			'//' + location + '/beta/emuos/assets/js/seasons'
 		],
+		'effects': [
+			'effects',
+			'/beta/emuos/assets/js/effects',
+			'//' + location + '/beta/emuos/assets/js/effects'
+		],
+		'screeneffect': [
+			'screeneffect',
+			'/beta/emuos/assets/js/screeneffect',
+			'//' + location + '/beta/emuos/assets/js/screeneffect'
+		],
 		'about': [
 			'about',
 			'/beta/emuos/assets/js/about',
