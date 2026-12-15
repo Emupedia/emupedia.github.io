@@ -839,7 +839,7 @@ for (const crystal of CRYSTALS) {
 		const ridge = ridgeLines(J, to, crystal.trace && crystal.trace[i]); // (the colours are read along the ridge of the picture, to the corner)
 
 		return {
-			curve: ridges[i], tip: tips[i], d, n: [-d[1], d[0]], ridge,
+			i, curve: ridges[i], tip: tips[i], d, n: [-d[1], d[0]], ridge,
 			plus: turns.filter(({ a }) => a > 0).sort((p, q) => p.a - q.a)[0], // the next ridge on the n side
 			minus: turns.filter(({ a }) => a < 0).sort((p, q) => q.a - p.a)[0], // and on the other side
 			side: ridge.shadow ? Math.sign(ridge.shadow.offset) : 0
@@ -861,6 +861,22 @@ for (const crystal of CRYSTALS) {
 		if (r.bend !== undefined && !info.some((s, k) => k !== i && k !== other && s.ridge.shadow)) { r.wrap = other; } // their shadows wrap round the outside of the bend only where no third line, with a shadow of its own, runs out of it there
 	});
 
+	// What the lines are at a junction (reported, with a crop of a hook at 50x: "the meeting of the lines in the center still doesn't look right, make it look nice"). The two lines of the lit
+	// face are one bright line bending round its corner, in a mitre on both sides. A third line with a shadow of its own (on the hooks) is a branch that leaves it on the outside: it is
+	// drawn first and starts square at the junction, under the bend, so that the bend is the one clean shape over it and no mitre of the three leaves an ear (the end of the third line, cut
+	// on the bisectors, stuck up over the bend) and the bend's outer corner is whole. The shadow of a line ends against what it meets: against the shadow of the next ridge, where both lie
+	// in the wedge between them, in a mitre (the red line under the diagonal runs on under the third line as one bent line), and against a bright line, where it runs on under it to the
+	// axis of that line (the orange shadow of the vertical ridge ended in a diagonal cut over the third line, leaving a wedge of the face between them), so that the bright line is its edge.
+	info.forEach((r) => {
+		r.tee = Boolean(r.ridge.shadow) && r.bend === undefined;
+
+		if (r.side) {
+			const o = info[(r.side > 0 ? r.plus : r.minus).j];
+
+			r.shared = o.side === (o.plus.j === r.i ? 1 : -1) ? o.i : undefined; // the ridge next to it on the side of its shadow, if the shadow of that one lies in the same wedge
+		}
+	});
+
 	// In the picture the two bright lines of such a boundary are one line bending round the corner of the face. Measured on the two ridges separately their colours near the junction
 	// differ a little (#fff024 and #ffe510 on the hooks), and that step shows across the mitre once the hairline there is closed. So the two start in the mean of their colours.
 	info.forEach((r, i) => {
@@ -871,10 +887,19 @@ for (const crystal of CRYSTALS) {
 		a.c0 = b.c0 = hex([1, 3, 5].map((p) => (parseInt(a.c0.slice(p, p + 2), 16) + parseInt(b.c0.slice(p, p + 2), 16)) / 2));
 	});
 
+	// Two shadows that meet in a mitre are one line bending round the corner, and start in the same colour (#da4400 and #d83200 on the hooks, a step across the mitre).
+	info.forEach((r) => {
+		if (r.shared === undefined || r.shared < r.i || info[r.shared].shared !== r.i) { return; }
+
+		const [a, b] = [r.ridge.shadow.fill, info[r.shared].ridge.shadow.fill];
+
+		a.c0 = b.c0 = hex([1, 3, 5].map((p) => (parseInt(a.c0.slice(p, p + 2), 16) + parseInt(b.c0.slice(p, p + 2), 16)) / 2));
+	});
+
 	// The stretch of the ridge between the distances lo and hi from its axis (n side positive), all the way to the corner: of full width as far as that fits inside the crystal, and from
 	// there narrowing to a point in the corner. The base corners are sharp (a straight edge and the arc round the ball), and a line of full width cut off square stopped 7 to 21 px short
 	// of them, further back the sharper the corner ("the lines don't go fully to the tips like they should"). The tip is the corner of the hull (the outline 0.4 px in), so it lies inside.
-	const band = (r, fill, lo, hi, wrapped) => {
+	const band = (r, fill, lo, hi, wrapped, shadow) => {
 		const half = [r.plus.a / 2, Math.abs(r.minus.a) / 2]; // half the angle to the next ridge on the n side and on the other side
 		const mitre = (w) => add(add(J, mul(r.d, Math.abs(w) / Math.tan(half[w > 0 ? 0 : 1]))), mul(r.n, w)); // on the bisector with the next ridge on that side
 		const outer = wrapped === undefined ? null : mul(unit(add(r.d, info[wrapped].d)), -1); // away from the face that the two ridges bound
@@ -883,6 +908,12 @@ for (const crystal of CRYSTALS) {
 		// On the outside of the bend (the side of the shadow) a line starts on the outer bisector, shared with the other ridge of the lit face; cut on the bisector with the third ridge it
 		// left a wedge beside the junction that neither line covered. (The bright line has a shadow only on the outside, so w on that side is the outside; both edges of a shadow are.)
 		if (outer && Math.abs(dot(outer, r.n)) > 0.05) { start = (w) => (Math.sign(w) === r.side ? add(add(J, mul(r.d, w * dot(outer, r.d) / dot(outer, r.n))), mul(r.n, w)) : mitre(w)); }
+		else if (!shadow && r.tee) { start = (w) => add(J, mul(r.n, w)); } // the branch starts square at the junction, under the bend
+		else if (shadow && wrapped === undefined && r.shared === undefined) { // a shadow that meets a bright line runs on under it, as far as the axis of that line
+			const o = info[(r.side > 0 ? r.plus : r.minus).j];
+
+			start = (w) => add(add(J, mul(r.d, -w * cross(r.n, o.d) / cross(r.d, o.d))), mul(r.n, w));
+		}
 
 		const endAt = (w, t) => pointOn(r.curve, t, w);
 		const tip = r.tip;
@@ -917,14 +948,13 @@ for (const crystal of CRYSTALS) {
 	for (const r of info) { if (!r.ridge.shadow) { shapes.push(band(r, r.ridge.light, ...seamed(-RIDGE / 2, RIDGE / 2, 0))); } }
 
 	for (const r of info) {
-		if (r.ridge.shadow) { shapes.push(band(r, r.ridge.shadow.fill, ...seamed(r.ridge.shadow.offset - SHADOW / 2, r.ridge.shadow.offset + SHADOW / 2, Math.sign(r.ridge.shadow.offset)), r.wrap)); }
+		if (r.ridge.shadow) { shapes.push(band(r, r.ridge.shadow.fill, ...seamed(r.ridge.shadow.offset - SHADOW / 2, r.ridge.shadow.offset + SHADOW / 2, Math.sign(r.ridge.shadow.offset)), r.wrap, true)); }
 	}
 
-	// The two bright lines that bend round the lit face come first, the third ridge after them: its start lies across the outer corner of the bend, and drawn last the corner of the bend
-	// stuck out over it as a small tab; now the third line covers it and the three meet in a T.
+	// The bright lines: the branch first (a third line with a shadow of its own, under the bend), then the two that bend round the lit face, on top.
 	const lit = info.filter((r) => r.ridge.shadow);
 
-	for (const r of [...lit.filter((s) => s.wrap !== undefined), ...lit.filter((s) => s.wrap === undefined)]) { shapes.push(band(r, r.ridge.light, ...seamed(-RIDGE / 2, RIDGE / 2, 0), r.wrap)); }
+	for (const r of [...lit.filter((s) => s.bend === undefined), ...lit.filter((s) => s.bend !== undefined)]) { shapes.push(band(r, r.ridge.light, ...seamed(-RIDGE / 2, RIDGE / 2, 0), r.bend)); }
 
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
 }
