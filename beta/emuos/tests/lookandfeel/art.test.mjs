@@ -982,7 +982,7 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 
 // the ridge lines in the file, in the order they are drawn: each a thin filled pentagon (a hexagon for the bright line, which has a point at the junction), full width up to two
 // shoulders and narrowing from there to a tip in the corner of the crystal, in a gradient that fades out (the faces and pieces have no stop-opacity)
-const ridgeLinesIn = (svg) => [...svg.matchAll(/<path d="M([\d.\- L]+)Z" fill="url\(#(\w+)\)"(?: stroke="([^"]*)" stroke-width="([\d.]+)")?\/>/g)].flatMap(([, d, gradient, stroke, strokeWidth]) => {
+const ridgeLinesIn = (svg) => [...svg.matchAll(/<path d="M([\d.\- L]+)Z" fill="url\(#(\w+)\)"(?: stroke="([^"]*)" stroke-width="([\d.]+)" stroke-linejoin="round")?\/>/g)].flatMap(([, d, gradient, stroke, strokeWidth]) => {
 	const text = (svg.match(new RegExp(`<linearGradient id="${gradient}"[\\s\\S]*?</linearGradient>`)) || [''])[0];
 
 	if (!/stop-opacity/.test(text)) { return []; }
@@ -1121,11 +1121,8 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 	assert.ok(shadows.every(({ colour }) => colour.r > 150 && colour.g < 140), 'a shadow is a dark red or orange line, darker than the faces it lies between');
 });
 
-// The ridge lines stay inside the crystal they are on (reported, with a crop of the top crystal: "some other lines from the curve are going outside the element"). A line is cut off
-// square at the corner it runs to, and where the corner is sharp (the base corners of the crystals are, between a straight edge and the arc round the ball) the corners of the square
-// end stuck out past the edge: grey and brown bits of the shadow lines hung in the air under the left and right base corners of the top crystal.
-test('emupedia-logo.svg keeps every ridge line inside the outline of its crystal', () => {
-	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+// The outlines of the three crystals, as lists of points (the arc of radius 69 round the ball sampled in 40 steps), read from the paths of the bases under them.
+const crystalOutlinesIn = (svg) => {
 	const balls = [[510, 227.2], [207.3, 767], [812.7, 767]];
 	const polygons = [...svg.matchAll(/<path d="(M[^"]*A69 69 [^"]*)"\/>/g)].map(([, d]) => d.match(/[MLA][^MLAZ]*/g).map((part) => ({ type: part[0], numbers: part.slice(1).trim().split(/[\s,]+/).map(Number) }))).filter((commands) => new Set(commands.map(({ numbers }) => numbers.slice(-2).join(' '))).size === 3).map((commands) => {
 		const points = [];
@@ -1152,6 +1149,16 @@ test('emupedia-logo.svg keeps every ridge line inside the outline of its crystal
 
 		return points;
 	});
+
+	return polygons;
+};
+
+// The ridge lines stay inside the crystal they are on (reported, with a crop of the top crystal: "some other lines from the curve are going outside the element"). A line is cut off
+// square at the corner it runs to, and where the corner is sharp (the base corners of the crystals are, between a straight edge and the arc round the ball) the corners of the square
+// end stuck out past the edge: grey and brown bits of the shadow lines hung in the air under the left and right base corners of the top crystal.
+test('emupedia-logo.svg keeps every ridge line inside the outline of its crystal', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const polygons = crystalOutlinesIn(svg);
 	const lines = ridgeLinesIn(svg);
 	const outside = [];
 	const within = (poly, [x, y]) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) { c = !c; } } return c; };
@@ -1183,6 +1190,50 @@ test('emupedia-logo.svg runs every ridge line into the corner of its crystal tha
 	assert.equal(corners.length, 9, 'three corners on each of the three crystals');
 	assert.ok(lines.length >= 17, `${lines.length} ridge lines and shadows`);
 	assert.equal(short.length, 0, `${short.length} of ${lines.length} ridge lines end more than 3 px short of their corner, the worst ${Math.max(0, ...short.map(({ gap }) => gap)).toFixed(1)} px, the first at ${short[0] && short[0].line.points[short[0].line.points.length - 2]}`);
+});
+
+// The lines end in the middle of the tips, not along the outline. At the base corners of the top crystal the ridge from the junction meets the arc round the ball at 2 degrees, so a
+// straight line to the corner ran along the arc for tens of px, touching it, with its shadow over the edge (reported with three crops of the tips: "lines should be in the middle of the
+// tips, now it touches"). Now each ridge bends in front of its tip, on to the bisector of the wedge, and keeps its distance from the outline until it narrows into the tip.
+test('emupedia-logo.svg keeps the ridge lines off the outline of their crystal until they narrow into its tip: they end in the middle of the tip', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const outlines = crystalOutlinesIn(svg);
+	const within = (poly, [x, y]) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) { c = !c; } } return c; };
+	const distance = (poly, p) => Math.min(...poly.map((a, i) => {
+		const b = poly[(i + 1) % poly.length];
+		const [ab, ap] = [[b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]];
+		const s = Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1]) / (ab[0] * ab[0] + ab[1] * ab[1] || 1)));
+
+		return Math.hypot(p[0] - a[0] - s * ab[0], p[1] - a[1] - s * ab[1]);
+	}));
+	const lines = ridgeLinesIn(svg);
+	let least = { gap: Infinity, at: '' };
+
+	assert.equal(outlines.length, 3, 'the outlines of the three crystals');
+	assert.ok(lines.length >= 17, `${lines.length} ridge lines and shadows`);
+
+	for (const line of lines) {
+		const n = line.xy.length;
+		const tip = lineTip(line);
+		const poly = outlines.find((o) => line.xy.every((p) => within(o, p)));
+		const sides = [[line.xy[n - 3], line.xy[n - 4]], [line.xy[n - 1], line.xy[0]]]; // from each shoulder back to the start corner on its side: the long sides of the line
+
+		for (const [from, to] of sides) {
+			const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+
+			for (let s = 0; s <= length; s += 0.5) {
+				const p = [from[0] + (to[0] - from[0]) * s / length, from[1] + (to[1] - from[1]) * s / length];
+
+				if (Math.hypot(p[0] - tip[0], p[1] - tip[1]) < 6) { continue; } // the last stretch narrows into the tip
+
+				const gap = distance(poly, p);
+
+				if (gap < least.gap) { least = { gap, at: p.map((v) => v.toFixed(1)).join(' ') }; }
+			}
+		}
+	}
+
+	assert.ok(least.gap >= 0.6, `a ridge line comes within ${least.gap.toFixed(2)} px of the outline of its crystal, at ${least.at}, before it narrows into the tip`);
 });
 
 // Lines that meet on an edge they share (two bright lines in a mitre at a junction, two dark lines round it, a bright line and the shadow beside it) are anti-aliased on that edge, each
