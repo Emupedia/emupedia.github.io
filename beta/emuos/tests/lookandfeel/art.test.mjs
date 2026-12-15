@@ -1117,15 +1117,16 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 			pieces++;
 			seen.add(first);
 
-			for (let again = 0; again < near.length; again++) { for (const s of near) { if (!seen.has(s) && [...seen].some((c) => gap(s, c) < 0.3)) { seen.add(s); } } }
+			for (let again = 0; again < near.length; again++) { for (const s of near) { if (!seen.has(s) && [...seen].some((c) => gap(s, c) < 0.1)) { seen.add(s); } } }
 		}
 
 		// where the third ridge is a faint line with no shadow of its own (the top crystal), the shadows of the two ridges that bound the lit face run on round the junction, one chain.
-		// Where it has one (the hooks), that line runs out between them on the outside: the shadow of the vertical ridge ends against it, and the shadows of the other two, which lie
-		// in the wedge below it, meet in a mitre and run on as one bent line (as the picture has them): two pieces.
+		// Where it has one (the hooks), that line runs out between them on the outside: the shadows of the other two, which lie in the wedge below it, meet in a mitre and run on as one bent
+		// line (as the picture has them), so there are at most two pieces; the shadow of the vertical ridge runs on under the third line, to its axis, and may or may not touch the others there
+		// (under the line, where nobody sees it: the first drawing of this junction ended it in a diagonal cut over the third line, with a wedge of the face between them).
 		const faint = bare.filter((light) => light.xy[1].join(' ') === junctionPoint).length;
 
-		assert.equal(pieces, faint ? 1 : 2, `at the junction ${junctionPoint} the ${near.length} shadows near it form ${pieces} separate pieces, not ${faint ? 1 : 2}: the dark lines do not meet where they should`);
+		assert.ok(pieces <= (faint ? 1 : 2), `at the junction ${junctionPoint} the ${near.length} shadows near it form ${pieces} separate pieces, more than ${faint ? 1 : 2}: the dark lines do not meet where they should`);
 	}
 
 	assert.ok(lines.every((line) => line.width > 0 && line.width <= 3), 'a ridge and its shadow are thin lines');
@@ -1277,6 +1278,63 @@ test('emupedia-logo.svg keeps the ridge lines off the outline of their crystal u
 	assert.ok(least.gap >= 0.6, `a ridge line comes within ${least.gap.toFixed(2)} px of the outline of its crystal, at ${least.at}, before it narrows into the tip`);
 });
 
+// The three lines of a hook meet in a T that is clean at 50x (reported, with a crop at that zoom: "the meeting of the lines in the center still doesn't look right, make it look nice"). The
+// two lines of the lit face are one bright line bending round the corner, on top. The third line leaves it on the outside: it is drawn first and starts square at the junction, under the
+// bend, where cut on the bisectors (a "<" end) it had an ear that stuck up over the bend. The shadow of the vertical ridge runs on under the third line, to its axis, so that the line is its
+// edge (it ended in a diagonal cut over the line, with a wedge of the face between them). The two red shadows below the lines meet in a mitre and are one line, so they start in one colour
+// (#da4400 and #d83200, a step across the mitre).
+test('emupedia-logo.svg draws the third line of a hook under the bend, square at the junction, with the shadow beside the bend running on under it and the red shadows in one colour', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const lines = ridgeLinesIn(svg);
+	const lights = lines.filter((line) => line.points.length === 6);
+	const shadows = lines.filter((line) => line.points.length === 5);
+	const bare = bareRidgesIn(lines);
+	const line = (a, b) => { const length = Math.hypot(b[0] - a[0], b[1] - a[1]); return { from: a, d: [(b[0] - a[0]) / length, (b[1] - a[1]) / length] }; };
+	const distanceTo = (l, p) => Math.abs((p[0] - l.from[0]) * l.d[1] - (p[1] - l.from[1]) * l.d[0]);
+	const junctions = new Map();
+	let hooks = 0;
+
+	for (const light of lights) { junctions.set(light.points[1], [...(junctions.get(light.points[1]) || []), light]); }
+
+	for (const [junction, group] of junctions) {
+		if (group.some((light) => bare.includes(light))) { continue; } // the top crystal: its third ridge is a faint line, under everything
+
+		hooks++;
+
+		const J = group[0].xy[1];
+		const shares = (a, b) => [a.xy[0], a.xy[2]].some((p) => [b.xy[0], b.xy[2]].some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05));
+		const tee = group.find((light) => group.every((other) => other === light || !shares(light, other))); // the line that shares no corner with the others: the branch
+		const bend = group.filter((light) => light !== tee);
+
+		assert.ok(tee, `at the junction ${junction} one of the three bright lines is the branch, cut on its own`);
+
+		// it starts square: the junction lies on its straight start edge, and the edge is at right angles to the line
+		const [a, b] = [tee.xy[0], tee.xy[2]];
+		const edge = line(a, b);
+		const side = line(tee.xy[2], pointOnSide(tee.xy[2], tee.xy[3], tee.parts[3], 0.01)); // the direction of the line where it starts: its long side at the start corner
+
+		assert.ok(distanceTo(edge, J) < 0.05, `the branch at ${junction} starts in a "<" with its point at the junction, ${distanceTo(edge, J).toFixed(2)} px off its start edge`);
+		assert.ok(Math.abs(edge.d[0] * side.d[0] + edge.d[1] * side.d[1]) < 0.25, `the start edge of the branch at ${junction} is not at right angles to the line`);
+
+		// and it is drawn before the lines that bend round the lit face
+		assert.ok(bend.every((light) => lines.indexOf(tee) < lines.indexOf(light)), `the branch at ${junction} is drawn after the bend and sticks out over it`);
+
+		// the shadow beside the bend that runs out to the branch ends on its axis, under it
+		const axis = { from: J, d: [-edge.d[1], edge.d[0]] };
+		const near = shadows.filter((s) => s.xy.some(([x, y]) => Math.hypot(x - J[0], y - J[1]) < 6));
+
+		assert.ok(near.some((s) => distanceTo(axis, s.xy[0]) < 0.4 && distanceTo(axis, s.xy[1]) < 0.4), `no shadow near ${junction} ends on the axis of the branch: it ends in a cut that leaves a wedge of the face over the branch`);
+
+		// the other two shadows (the red ones, below the lines) meet in a mitre and are one line bending round the corner: they start in one colour
+		const below = near.filter((s) => !(distanceTo(axis, s.xy[0]) < 0.4 && distanceTo(axis, s.xy[1]) < 0.4));
+
+		assert.equal(below.length, 2, `${below.length} shadows near ${junction} that do not end on the axis of the branch (the two red ones)`);
+		assert.deepEqual(below[0].colour, below[1].colour, `the two red shadows near ${junction} start in different colours: a step across the mitre`);
+	}
+
+	assert.equal(hooks, 2, 'the two hooks, with a third line of their own');
+});
+
 // A ridge reaches its tip in a curve, not a bend (reported, with a crop of the left hook: "instead of the extreme bend, make the lines a curve that goes to the middle of the tip").
 // The ridge is an arc of a circle that arrives along the bisector of the tip, the sides of a line on it are arcs round the same centre, and from the shoulders, where a line stops being
 // full width, each side narrows to the tip along an arc that leaves the shoulder in the direction the side came in: the outline of a line has no corner but its tip and its start. The
@@ -1398,11 +1456,9 @@ test('emupedia-logo.svg joins the bright lines that bound the lit face of a crys
 			}
 		}
 
-		// With a faint third ridge (no shadow, the top crystal) the two lines that bound the lit face meet in a mitre inside and outside the bend and it is cut on its own: 2 corners shared.
-		// With a third line of its own (the hooks) all three meet in mitres, each with the next: the inside of the bend and the two sides where the third line leaves it: 3.
-		const faint = bareRidgesIn(ridgeLinesIn(svg)).some((light) => light.points[1] === junction);
-
-		assert.equal(shared, faint ? 2 : 3, `at the junction ${junction} the bright lines share ${shared} start corners, not ${faint ? 2 : 3}`);
+		// The third ridge is not cut on the bisectors: a faint one (the top crystal) is drawn first, under everything, and a line of its own (the hooks) starts square at the junction, under
+		// the bend, so that the two lines of the lit face meet only each other: in a mitre inside the bend and one outside it.
+		assert.equal(shared, 2, `at the junction ${junction} the bright lines share ${shared} start corners, not 2`);
 	}
 });
 
