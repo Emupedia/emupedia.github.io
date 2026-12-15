@@ -487,44 +487,41 @@ const paint = (fill) => {
 const bases = [], shapes = [], outlines = [];
 const shape = (d, points, margin) => `<path d="${d}" fill="${paint(fitFill(pixelsIn(points, margin)))}"/>`;
 
-// The stripes along the edges of a polygon, [{ to, fill }] for each edge (`fill` is a fill, or a function of the levels, the level and the edge that makes one): drawn from the
-// deepest to the first, each from a little (0.6 px) before its own start, so that the one on top covers the start of the one under it and no seam lets the base colour through
-// between two of them. Returns the polygon inside the last stripes.
-// The stripes of the edges are lined up at the foot of the bevel, not at the edge: the last stripe of every edge ends at the last level, the one before it at the level before, and
-// an edge with fewer stripes than the others has nothing at the middle levels (the rim, the first stripe of an edge that has several, is at the first level on every edge). The thin lines where the bevel meets the face are then the same ring round the piece, and meet at the
-// corners; counted from the outside, a stripe of one edge ran against a stripe of the next that has nothing to do with it, and where the depths differ much (16 px against 20 px at
-// one level) the line of one edge ended in a long thin needle across the next ("where the lines overlap in the middle they overlap strangely").
-// Where a short edge between sharp corners would be moved inward right through itself (the polygon at some level has that edge turned round or shorter than 1.5 px: the tip of the
-// bar of the "e" is a chamfer of 23 px), the stripes of that edge and the two next to it are made thinner (15 percent at a time) until every level is a proper polygon.
+// The stripes along the edges of a polygon, [{ to, fill }] for each edge (`fill` is a fill, or a function of the polygon outside the stripe, the polygon inside it and the edge that
+// makes one). The bevel is mitred: edge k has its own depth, the foot of its last stripe, and a stripe of it between the depths a and b is the band between the polygon with every edge
+// moved inward by the same fraction a / foot and b / foot of its own depth, so that the corners of that polygon run in a straight line from the corner of the piece to the corner of
+// its face, and the stripes of two neighbouring edges meet along that line, wherever each of them changes colour. (First the stripes of the edges were lined up by their number, the
+// first of every edge at the first level and the last at the last, and where one edge had a stripe more than the next, its stripe ended against a stripe of another depth: wedges and
+// blobs at the corners, reported with three red boxes: "some things are still not correct".) Each stripe is drawn from a little (0.6 px) before its own start, deepest first, so that
+// the one on top covers the start of the one under it and no seam lets the base colour through between two of them. Returns the polygon inside the last stripes.
+// Where a short edge between sharp corners would be moved inward right through itself (the polygon at some depth has that edge turned round or shorter than 1.5 px: the tip of the
+// bar of the "e" is a chamfer of 23 px), the stripes of that edge and the two next to it are made thinner (15 percent at a time) until every polygon is a proper one.
 const drawBevel = (edges, given) => {
 	let stripes = given;
-	let levels;
-	let behind;
-	let J;
-	const at = (k, j) => (j === 1 && stripes[k].length > 1 ? 1 : J - stripes[k].length + j); // the level that the j-th stripe (1-based) of edge k ends at: the rim, which every edge has, at the first
+	const feet = () => stripes.map((list) => list[list.length - 1].to);
+	const polygons = new Map();
+	const polygonAt = (t) => { // every edge moved inward by t of its own depth
+		const key = Math.round(t * 1e6);
+
+		if (!polygons.has(key)) { polygons.set(key, t <= 0 ? edges : inset(edges, feet().map((d) => t * d))); }
+
+		return polygons.get(key);
+	};
 
 	for (let attempt = 0; attempt < 40; attempt++) {
-		J = Math.max(...stripes.map((list) => list.length));
+		polygons.clear();
 
-		const depthAt = (level) => stripes.map((list, k) => list.reduce((d, s, i) => (at(k, i + 1) <= level ? s.to : d), 0)); // how deep edge k is at a level: 0 before its first stripe
-
-		levels = [edges];
-		behind = [edges];
-
-		for (let level = 1; level <= J; level++) {
-			levels.push(inset(edges, depthAt(level)));
-			behind.push(inset(edges, depthAt(level).map((d) => Math.max(0, d - 0.6))));
-		}
-
+		const depth = feet();
+		const fractions = [...new Set(stripes.flatMap((list, k) => list.map((s) => s.to / depth[k])))];
 		let broken = -1;
 
-		levels.forEach((level, j) => {
-			level.forEach((moved, k) => {
+		for (const t of fractions) {
+			polygonAt(t).forEach((moved, k) => {
 				const [was, is] = [sub(edges[k].b, edges[k].a), sub(moved.b, moved.a)];
 
-				if (broken < 0 && j > 0 && !edges[k].arc && (dot(was, is) <= 0 || Math.hypot(...is) < 1.5)) { broken = k; }
+				if (broken < 0 && !edges[k].arc && (dot(was, is) <= 0 || Math.hypot(...is) < 1.5)) { broken = k; }
 			});
-		});
+		}
 
 		if (broken < 0) { break; }
 
@@ -533,23 +530,26 @@ const drawBevel = (edges, given) => {
 		stripes = stripes.map((list, k) => (near.includes(k) ? list.map((s) => ({ ...s, to: s.to * 0.85 })) : list));
 	}
 
-	const jobs = [];
+	const depth = feet();
 
-	stripes.forEach((list, k) => list.forEach((s, i) => jobs.push({ level: at(k, i + 1), k, fill: s.fill })));
-	jobs.sort((a, b) => b.level - a.level || a.k - b.k);
+	polygons.clear();
+	stripes.forEach((list, k) => {
+		for (let j = list.length - 1; j >= 0; j--) {
+			const [outer, inner] = [polygonAt(j ? Math.max(0, list[j - 1].to - 0.6) / depth[k] : 0), polygonAt(list[j].to / depth[k])];
+			const fill = list[j].fill;
 
-	for (const { level, k, fill } of jobs) {
-		shapes.push(`<path d="${band(behind[level - 1], levels[level], k)}" fill="${paint(typeof fill === 'function' ? fill(levels, level, k) : fill)}"/>`);
-	}
+			shapes.push(`<path d="${band(outer, inner, k)}" fill="${paint(typeof fill === 'function' ? fill(outer, inner, k) : fill)}"/>`);
+		}
+	});
 
-	return levels[levels.length - 1];
+	return polygonAt(1);
 };
 
 // a gear piece: the bevel of each edge is the stripes measured on the picture (bevelStripes); an edge too short to measure has the old rule, a lit band of two tones (6 px, then 10
 // more) where it faces the light, one band (13 px) where it faces away, a narrow one (8 px) between.
 for (const piece of PIECES) {
 	const edges = edgesOf(piece.corners, piece.arcs);
-	const fallback = (e) => { const lit = dot(mul(e.nIn, -1), unit(LIGHT)); return (lit > 0.35 ? [6, 16] : lit < -0.35 ? [13] : [8]).map((to) => ({ to, fill: (levels, j, k) => fitFill(pixelsIn(bandPoints(levels[j - 1], levels[j], k), 1.4)) })); };
+	const fallback = (e) => { const lit = dot(mul(e.nIn, -1), unit(LIGHT)); return (lit > 0.35 ? [6, 16] : lit < -0.35 ? [13] : [8]).map((to) => ({ to, fill: (outer, inner, k) => fitFill(pixelsIn(bandPoints(outer, inner, k), 1.4)) })); };
 
 	bases.push(`<path d="${closed(edges)}"/>`);
 
