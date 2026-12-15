@@ -4,8 +4,7 @@
 //   favicon.ico                                              sizes 256 128 64 48 32 24 16 (PNG inside the .ico, which every browser reads)
 //   ../../favicon.ico and ../../apple-touch-icon.png         the same favicon and the 256 picture for the site above beta/emuos (404.html, README.md)
 // Every picture is the logo with its ink 96 percent as wide as the picture, in the middle, on nothing (transparent): the 1024 picture is made first and the others are
-// made from it. emupedia-logo.svg is not made here: the 2025 logo only exists as a picture, and an SVG file that wraps a picture is not a vector drawing, so the vector
-// file stays as it is. Run: node scripts/make-emuos-web-icons.mjs [folder]   (with a folder, the files go there instead of the repository, to look at them first:
+// made from it. emupedia-logo.svg is not made here (an SVG file that wraps a picture is not a vector drawing): scripts/make-emuos-logo-svg.mjs traces it. Run: node scripts/make-emuos-web-icons.mjs [folder]   (with a folder, the files go there instead of the repository, to look at them first:
 // folder/emupedia-logo-*.png, folder/favicon.ico, folder/apple-touch-icon.png)
 import fs from 'node:fs';
 import os from 'node:os';

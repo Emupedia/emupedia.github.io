@@ -2,7 +2,7 @@
 
 (function (factory) {
 	if (typeof define === 'function' && define.amd) {
-		define(['jquery', 'router', 'toastr', 'optional!simplestorage', 'optional!moment-timezone', 'optional!octokat', 'optional!esheep', 'optional!clippy', 'optional!fireworks', 'lookandfeel', 'iconformats', 'menufit', 'seasons', 'about'], factory);
+		define(['jquery', 'router', 'toastr', 'optional!simplestorage', 'optional!moment-timezone', 'optional!octokat', 'optional!esheep', 'optional!clippy', 'optional!fireworks', 'lookandfeel', 'iconformats', 'menufit', 'seasons', 'about', 'effects', 'screeneffect'], factory);
 	} else { // noinspection DuplicatedCode
 		if (typeof module === 'object' && module.exports) {
 			module.exports = function(root, jQuery) {
@@ -22,7 +22,7 @@
 			factory(jQuery);
 		}
 	}
-} (function ($, Router, toastr, simplestorage, moment, Octokat, eSheep, clippy, Fireworks, LookAndFeel, IconFormats, MenuFit, Seasons, About) {
+} (function ($, Router, toastr, simplestorage, moment, Octokat, eSheep, clippy, Fireworks, LookAndFeel, IconFormats, MenuFit, Seasons, About, Effects, ScreenEffect) {
 	var root = location.hostname === 'localhost' ? 'https://emupedia.net' : '';
 	var hash = location.hash.toString();
 	var resizeTimeout = null;
@@ -737,6 +737,9 @@
 		// the seasonal effects of the day, or of the season the user chose
 		self._applySeason();
 
+		// the screen effect the user chose
+		self._applyEffect();
+
 		self.$desktop.find('[data-autostart="true"]').trigger('dblclick');
 
 		self.$desktop.find('[data-runonce="true"]').each(function() {
@@ -895,6 +898,7 @@
 				}]);
 			}
 
+			themeMenu.push(self._buildEffectMenuItem());
 			themeMenu.push(self._buildSeasonMenuItem());
 
 			desktopMenu = desktopMenu.concat([{
@@ -956,6 +960,11 @@
 
 					if (typeof ui.cmd === 'string' && ui.cmd.indexOf('season-') === 0) {
 						self._handleSeasonCommand(ui.cmd);
+						return true;
+					}
+
+					if (typeof ui.cmd === 'string' && ui.cmd.indexOf('effect-') === 0) {
+						self._handleEffectCommand(ui.cmd);
 						return true;
 					}
 
@@ -1577,6 +1586,102 @@
 		}
 	};
 
+	// The screen effects of the Effects submenu of the Themes menu: EmuShell's 21 effects, drawn by its own shaders over the whole page (screeneffect.js, which needs
+	// HTML-in-Canvas). The rules (what is listed, what is saved, whether the browser can do it) are in effects.js, where Node tests them. The browser keeps one key,
+	// "effect": missing is Off, and the key of one of the effects shows that effect. In a browser that cannot draw them the menu is there and disabled.
+	EmuOS.prototype._effectsSupported = function() {
+		if (typeof this._effectsSupport === 'undefined') {
+			this._effectsSupport = Effects.supported(Effects.capabilities(window));
+		}
+
+		return this._effectsSupport;
+	};
+
+	EmuOS.prototype._getEffectSetting = function() {
+		if (typeof simplestorage === 'undefined' || typeof simplestorage.get !== 'function') {
+			return undefined;
+		}
+
+		return Effects.setting(simplestorage.get('effect'));
+	};
+
+	// Off (undefined) removes the key.
+	EmuOS.prototype._setEffectSetting = function(value) {
+		if (typeof simplestorage === 'undefined') {
+			return;
+		}
+
+		if (typeof value === 'undefined') {
+			if (typeof simplestorage.deleteKey === 'function') {
+				simplestorage.deleteKey('effect');
+			}
+
+			return;
+		}
+
+		if (typeof simplestorage.set === 'function') {
+			simplestorage.set('effect', value);
+		}
+	};
+
+	// Shows the effect the user chose, or none. A browser that cannot draw effects shows none and leaves the choice saved, for one that can.
+	EmuOS.prototype._applyEffect = function() {
+		var key = this._getEffectSetting();
+
+		if (typeof key === 'undefined' || !this._effectsSupported()) {
+			ScreenEffect.stop();
+
+			return;
+		}
+
+		ScreenEffect.start(key);
+	};
+
+	// The "Effects" submenu of the Themes menu: Off, then the four groups of EmuShell with their effects. Disabled in a browser that cannot draw them.
+	EmuOS.prototype._buildEffectMenuItem = function() {
+		var children = [{ title: 'Off', cmd: 'effect-off' }, { title: '----' }];
+
+		$.each(Effects.groups, function(group, title) {
+			var entries = [];
+
+			$.each(Effects.list, function(index, effect) {
+				if (effect.group === group) {
+					entries.push({ title: effect.title, cmd: 'effect-' + effect.key });
+				}
+			});
+
+			children.push({ title: title, children: entries });
+		});
+
+		return { title: 'Effects', disabled: !this._effectsSupported(), children: children };
+	};
+
+	// Every menu command that starts with "effect-". Turning an effect on or off moves the page in the document, which restarts the windows of apps (their iframes
+	// load again), so that is asked first when some are open; going from one effect to another changes nothing but the shader.
+	EmuOS.prototype._handleEffectCommand = function(cmd) {
+		var value = cmd.replace(/^effect-/, '');
+		var change;
+
+		if (!this._effectsSupported()) {
+			return;
+		}
+
+		if (value === 'off') {
+			change = ScreenEffect.active();
+		} else if (typeof Effects.setting(value) !== 'undefined') {
+			change = !ScreenEffect.active();
+		} else {
+			return;
+		}
+
+		if (change && this.$body.find('.emuos-window iframe').length && typeof window.confirm === 'function' && !window.confirm('This restarts the windows of the open apps. Continue?')) {
+			return;
+		}
+
+		this._setEffectSetting(value === 'off' ? undefined : value);
+		this._applyEffect();
+	};
+
 	// The "Seasonal Effects" submenu of the Themes menu.
 	EmuOS.prototype._buildSeasonMenuItem = function() {
 		var children = [{ title: 'Automatic', cmd: 'season-auto' }, { title: 'Off', cmd: 'season-off' }];
@@ -2021,6 +2126,7 @@
 		}
 
 		self.$body.find('.emuos-folder-window').each(function() {
+			self._refreshFolderLabels($(this));
 			self._renderFolderItems($(this));
 		});
 
@@ -2369,6 +2475,8 @@
 		this._foldersByPath[folderPath] = {
 			path: folderPath,
 			title: folderName,
+			// the catalog entry, for the name Look and feel mode gives the folder (_folderDisplayTitle)
+			entry: folder,
 			icon: this._resolveIcon(folder.icon, 'assets/images/icons/desktop/folder'),
 			items: hasItems ? folder.items : [],
 			width: folder.width,
@@ -2717,12 +2825,43 @@
 		});
 	};
 
+	// The name a catalog folder shows in its title bar, its heading and its address: the name Look and feel mode gives it (the real name without the mode). `path` is the
+	// folder's key in _foldersByPath, made of the real names; a folder that is not in the catalog shows the fallback.
+	EmuOS.prototype._folderDisplayTitle = function(path, fallback) {
+		var definition = this._foldersByPath[path];
+
+		return definition && definition.entry ? this._displayName(definition.entry) : fallback;
+	};
+
 	EmuOS.prototype._formatFolderAddress = function(path) {
+		var self = this;
+		var walked = '';
+
 		if (typeof path !== 'string' || path === '') {
 			return 'C:\\Desktop\\';
 		}
 
-		return 'C:\\Desktop\\' + path.replace(/\//g, '\\') + '\\';
+		// every part of the path shows the name of its own folder
+		return 'C:\\Desktop\\' + $.map(path.replace(/\//g, '\\').split('\\'), function(part) {
+			walked = walked === '' ? part : walked + '\\' + part;
+
+			return self._folderDisplayTitle(walked, part);
+		}).join('\\') + '\\';
+	};
+
+	// Puts the name that Look and feel mode gives the folder into the title bar, the heading and the address of an open folder window.
+	EmuOS.prototype._refreshFolderLabels = function($folder) {
+		var location = this._getFolderLocation($folder);
+		var title = this._folderDisplayTitle(location.path, location.title);
+		var $windowWidget = this._getFolderWindowWidget($folder);
+
+		location.title = title;
+		$folder.find('.emuos-folder-address-input').first().val(this._formatFolderAddress(location.path));
+		$folder.find('.emuos-folder-sidebar-title').first().text(title);
+
+		if ($windowWidget.length) {
+			$windowWidget.window('option', 'title', title);
+		}
 	};
 
 	EmuOS.prototype._getFolderLocation = function($folder) {
@@ -2836,7 +2975,7 @@
 
 		location = {
 			path: location.path || '',
-			title: location.title || 'Folder',
+			title: self._folderDisplayTitle(location.path, location.title || 'Folder'),
 			icon: icon,
 			items: Array.isArray(location.items) ? location.items : [],
 			description: typeof location.description === 'string' ? location.description : ''
@@ -4280,6 +4419,15 @@
 				return;
 			}
 
+			if (cmd.indexOf('effect-') === 0) {
+				$item
+					.addClass('emuos-folder-menu-radio')
+					.removeClass('emuos-folder-menu-checkable')
+					.attr('aria-checked', cmd === 'effect-' + (self._getEffectSetting() || 'off') ? 'true' : 'false');
+				$checkbox.addClass('radio');
+				return;
+			}
+
 			if (themeCommands[cmd]) {
 				$item
 					.addClass('emuos-folder-menu-radio')
@@ -5273,6 +5421,10 @@
 		var width = typeof options.width !== 'undefined' ? options.width : 780;
 		var height = typeof options.height !== 'undefined' ? options.height : 560;
 		var path = typeof options.path !== 'undefined' ? options.path : title;
+
+		// the folder of the catalog shows the name that Look and feel mode gives it
+		title = self._folderDisplayTitle(path, title);
+
 		var items = Array.isArray(options.items) ? options.items : [];
 		var description = typeof options.description === 'string' ? options.description : '';
 		var singleinstance = typeof options.singleinstance !== 'undefined' ? options.singleinstance : false;

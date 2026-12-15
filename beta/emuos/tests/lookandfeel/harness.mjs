@@ -36,7 +36,7 @@ const killAll = () => live.forEach((id) => { if (typeof id === 'number') { killT
 process.on('exit', killAll);
 ['SIGINT', 'SIGTERM'].forEach((signal) => process.on(signal, () => { killAll(); process.exit(1); }));
 
-// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'real' }
+// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'real', prelude?: string (a script that runs first in every document) }
 export async function startPage(options = {}) {
 	const catalog = options.catalog || 'fixture';
 	const catalogs = { fixture: path.join(here, 'fixture-desktop.json'), demo: path.join(here, 'demo-desktop.json'), icons: path.join(here, 'icons-desktop.json'), start: path.join(here, 'start-desktop.json'), big: path.join(here, 'big-desktop.json') };
@@ -225,8 +225,9 @@ export async function startPage(options = {}) {
 			seedId = null;
 		}
 
-		if (storage) {
-			const added = await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (window.top === window) { localStorage.setItem('simpleStorage', ${JSON.stringify(JSON.stringify(storage))}); } } catch (e) {}` });
+		// options.prelude: a script that runs before the page's own in every new document, to make the browser lack something (a test of what the page does without it)
+		if (storage || options.prelude) {
+			const added = await send('Page.addScriptToEvaluateOnNewDocument', { source: (options.prelude || '') + '\n' + (storage ? `try { if (window.top === window) { localStorage.setItem('simpleStorage', ${JSON.stringify(JSON.stringify(storage))}); } } catch (e) {}` : '') });
 
 			seedId = added.identifier;
 		}

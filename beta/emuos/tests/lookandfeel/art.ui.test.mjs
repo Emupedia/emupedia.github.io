@@ -148,3 +148,56 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 		}
 	});
 });
+
+// emupedia-logo.svg is the page's icon (index.html names it as the image/svg+xml icon, which browsers prefer to the .png and .ico ones) and the logo of the README. It has to
+// be a real vector drawing of the 2025 logo, made by scripts/make-emuos-logo-svg.mjs (VectorCraft traces the 2025 picture into shapes and gradients). Chrome draws it next to the
+// picture it was traced from, over white at 256 px: measured, the trace differs from it by 1.3 of 255 on average, the old vector logo (a sun with a thick black outline) by
+// much more and with a hundred dark pixels or more.
+test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the picture it was traced from', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var draw = function (image) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 256;
+
+			var context = canvas.getContext('2d');
+
+			context.fillStyle = '#ffffff';
+			context.fillRect(0, 0, 256, 256);
+			context.drawImage(image, 0, 0, 256, 256);
+
+			return context.getImageData(0, 0, 256, 256).data;
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var svg = draw(await load(folder + 'emupedia-logo.svg'));
+		var png = draw(await load(folder + 'emupeda-2025-logo-v2-optimized.png'));
+		var sum = 0;
+		var dark = 0;
+
+		for (var i = 0; i < svg.length; i += 4) {
+			sum += (Math.abs(svg[i] - png[i]) + Math.abs(svg[i + 1] - png[i + 1]) + Math.abs(svg[i + 2] - png[i + 2])) / 3;
+
+			if (svg[i] < 90 && svg[i + 1] < 90 && svg[i + 2] < 90) {
+				dark++;
+			}
+		}
+
+		return { difference: sum / (svg.length / 4), dark: dark };
+	}())`);
+
+	assert.ok(result.difference < 4, `Chrome draws emupedia-logo.svg ${result.difference.toFixed(1)} of 255 away from the 2025 logo on average, it is another picture`);
+	assert.ok(result.dark < 20, `${result.dark} dark pixels in emupedia-logo.svg, the outline of the old logo`);
+});

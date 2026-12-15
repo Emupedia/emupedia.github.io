@@ -1,0 +1,53 @@
+/*
+ * The screen effects of the Effects submenu (Themes menu): EmuShell's own shaders over the whole page, through HTML-in-Canvas. assets/js/screeneffect.js wraps the page:
+ *
+ *   .emuos-effect-frame                     fixed to the screen, holds the two canvases
+ *     canvas.emuos-effect-source[content]   the source: keeps the page (.emuos-effect-page, the desktop, the taskbar, the windows and the menus) laid out, and the mouse and
+ *                                           the keyboard work on it where it is drawn; EmuShell's display copies what it draws. Not painted (opacity 0) once the display has
+ *                                           a picture (the frame gets the class "effect", display.js)
+ *     canvas.display                        EmuShell's display (display.js): the effect, over the source, taking no pointer events
+ *
+ * Without an effect none of this exists.
+ */
+
+.emuos-effect-frame {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100vw;
+	height: 100vh;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.emuos-effect-frame > canvas.emuos-effect-source {
+	display: block;
+	width: 100%;
+	height: 100%;
+	outline: none;
+}
+
+.emuos-effect-frame.effect > canvas.emuos-effect-source {
+	opacity: 0;
+}
+
+/* the page: the size of the window, a containing block for what is fixed inside it (the canvas that draws it is) */
+.emuos-effect-page {
+	position: relative;
+	width: 100vw;
+	height: 100vh;
+	overflow: hidden;
+}
+
+.emuos-effect-frame > canvas.display {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	image-rendering: pixelated;
+}
