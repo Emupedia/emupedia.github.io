@@ -1289,7 +1289,8 @@ test('emupedia-logo.svg has no bow-tie stripes: a stripe along an edge never cro
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 	const crosses = (p1, p2, p3, p4) => turn(p1, p2, p3) * turn(p1, p2, p4) < 0 && turn(p3, p4, p1) * turn(p3, p4, p2) < 0;
-	const quads = [...svg.matchAll(/<path d="(M[\d.\- L]+Z)" fill="[^"]*"\/>/g)].map(([, d]) => d.slice(1, -1).split('L').map((p) => p.trim().split(' ').map(Number))).filter((p) => p.length === 4);
+	// (a stripe is the quad that its first part draws, with the slivers across its corner lines and under the face as parts after it; they are quads too and may not cross themselves either)
+	const quads = [...svg.matchAll(/<path d="(M[\d.\- L]+Z(?:M[\d.\- L]+Z)*)" fill="[^"]*"\/>/g)].flatMap(([, d]) => d.split('Z').filter(Boolean).map((part) => part.slice(1).split('L').map((p) => p.trim().split(' ').map(Number)))).filter((p) => p.length === 4);
 	const bad = quads.filter((p) => crosses(p[0], p[1], p[2], p[3]) || crosses(p[1], p[2], p[3], p[0]));
 
 	assert.ok(quads.length >= 150, `${quads.length} stripes (the bevels of the six pieces, the rims of the crystals and the ridge lines)`);
@@ -1303,7 +1304,8 @@ test('emupedia-logo.svg has no bow-tie stripes: a stripe along an edge never cro
 // touch: the old drawing had 63 pairs overlapping by more than 0.3 px2, 123 px2 in all, up to 9 px2 in one.
 test('emupedia-logo.svg lays the stripes of neighbouring edges side by side at the corners of a piece, not over one another', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
-	const quads = [...svg.matchAll(/<path d="(M[\d.\- L]+Z)" fill="([^"]*)"\/>/g)].flatMap(([, d, fill]) => {
+	// (only the first part of a stripe's path: its slivers across the corner lines and under the face are meant to overlap the next stripe, which covers them)
+	const quads = [...svg.matchAll(/<path d="(M[\d.\- L]+Z)(?:M[\d.\- L]+Z)*" fill="([^"]*)"\/>/g)].flatMap(([, d, fill]) => {
 		if (fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0])) { return []; } // a ridge line
 
 		const xy = d.slice(1, -1).split('L').map((p) => p.trim().split(' ').map(Number));
@@ -1369,7 +1371,7 @@ test('emupedia-logo.svg lays the stripes of neighbouring edges side by side at t
 test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one line round a corner: neighbouring last stripes are about as thick', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const ridgeIds = new Set(ridgeLinesIn(svg).map((line) => line.points.join('L')));
-	const quads = [...svg.matchAll(/<path d="M([\d.\- L]+)Z" fill="[^"]*"\/>/g)].flatMap(([, d]) => {
+	const quads = [...svg.matchAll(/<path d="M([\d.\- L]+)Z(?:M[\d.\- L]+Z)*" fill="([^"]*)"\/>/g)].flatMap(([, d, fill]) => {
 		if (ridgeIds.has(d.split('L').map((p) => p.trim()).join('L'))) { return []; }
 
 		const p = d.split('L').map((q) => q.trim().split(' ').map(Number));
@@ -1379,8 +1381,21 @@ test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one lin
 		const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 		const area = Math.abs(p.reduce((sum, [x, y], i) => sum + x * p[(i + 1) % 4][1] - p[(i + 1) % 4][0] * y, 0)) / 2;
 
-		return [{ p, thick: area / ((length(p[0], p[1]) + length(p[3], p[2])) / 2 || 1), d }];
+		return [{ p, thick: area / ((length(p[0], p[1]) + length(p[3], p[2])) / 2 || 1), d, fill }];
 	});
+	const along = (q) => Math.atan2(q.p[0][1] - q.p[1][1], q.p[0][0] - q.p[1][0]);
+
+	// a stripe that crosses the end of the body of the bevel, where the corner lines bend, is drawn as two pieces of one colour, the ring piece (the foot) first and the body piece right
+	// after it: one stripe, as thick as the two together less the 0.6 px that the second starts before its own start
+	for (let i = quads.length - 2; i >= 0; i--) {
+		const turn = Math.abs(along(quads[i]) - along(quads[i + 1])) % Math.PI;
+
+		if (quads[i].fill === quads[i + 1].fill && Math.min(turn, Math.PI - turn) < 0.01) {
+			quads[i].thick += quads[i + 1].thick - 0.6;
+			quads.splice(i + 1, 1);
+		}
+	}
+
 	const pairs = [];
 
 	for (const a of quads) {

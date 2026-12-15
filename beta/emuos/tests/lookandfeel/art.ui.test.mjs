@@ -203,6 +203,73 @@ test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the pi
 	assert.ok(result.dark < 20, `${result.dark} dark pixels in emupedia-logo.svg, the outline of the old logo`);
 });
 
+// Under the bevel of every piece lies a base of one orange, so that nothing lets the page through between two facets. Two stripes that meet exactly on the corner line of the bevel (the
+// mitre) are both anti-aliased there, and each lets some of the base through: a hairline of that orange along every corner, and round every face where the last stripes end (reported,
+// with three red boxes on the notch of the top left piece: "close small gaps and seams"; 4230 pixels inside the pieces were not the stripes' colour, up to 134 of 255 away). So the
+// base is drawn once as it is and once in magenta, and inside the pieces (every pixel within 3 px of it opaque, so the anti-aliased silhouette is left out) the two drawings may
+// not differ by 16 of 255 or more (12 percent of the base showing: the stripes' own overlaps leak up to 6 percent in places, which no eye sees).
+test('emupedia-logo.svg has no seams: the base under the bevel does not show through between two stripes or between the stripes and the face', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var base = text.match(/<g fill="(#[0-9a-f]{6})">/)[1];
+		var raster = async function (source) {
+			var image = new Image();
+
+			image.src = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml' }));
+
+			await image.decode();
+
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1024;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(image, 0, 0, 1024, 1024);
+
+			return context.getImageData(0, 0, 1024, 1024).data;
+		};
+		var plain = await raster(text);
+		var magenta = await raster(text.replace('<g fill="' + base + '">', '<g fill="#ff00ff">'));
+		var count = 0;
+		var worst = 0;
+		var first = [];
+
+		for (var y = 4; y < 1020; y++) {
+			for (var x = 4; x < 1020; x++) {
+				var i = (y * 1024 + x) * 4;
+				var d = (Math.abs(plain[i] - magenta[i]) + Math.abs(plain[i + 1] - magenta[i + 1]) + Math.abs(plain[i + 2] - magenta[i + 2])) / 3;
+
+				if (d < 16) { continue; }
+
+				var inside = true;
+
+				for (var dy = -3; dy <= 3 && inside; dy++) {
+					for (var dx = -3; dx <= 3; dx++) {
+						if (plain[((y + dy) * 1024 + x + dx) * 4 + 3] < 255) { inside = false; break; }
+					}
+				}
+
+				if (inside) {
+					count++;
+					worst = Math.max(worst, d);
+
+					if (first.length < 5) { first.push(x + ',' + y); }
+				}
+			}
+		}
+
+		return { base: base, count: count, worst: worst, first: first };
+	}())`);
+
+	assert.equal(result.base, '#ee8300', 'the base under the bevel');
+	assert.ok(result.count <= 30, `${result.count} pixels inside the pieces let the base through (up to ${result.worst.toFixed(0)} of 255 away from the stripes), the first at ${result.first.join(' ')}`);
+});
+
 // The bevel of the gear pieces has a profile across each edge in the picture (a thin dark rim, a band, a thin pale or bright line where the bevel meets the face, the face) and
 // that is what the drawing has to show along its edges (reported: "there is a wrong color and missing border highlights on all elements", with a red box on a brown wedge in the
 // left bevel of the top right piece and no pale line along it). The drawing's edges lie a few px off the picture's (the seams are regular), so the profiles are compared from the

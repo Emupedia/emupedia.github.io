@@ -531,6 +531,46 @@ const shape = (d, points, margin) => `<path d="${d}" fill="${paint(fitFill(pixel
 // bar of the "e" is a chamfer of 23 px), the stripes of that edge and the two next to it are made thinner (15 percent at a time) until every polygon is a proper one.
 const FOOT = 3; // the width of the ring at the foot of the bevel
 const BODY = 0.8; // the part of the way (0 to 1) that is proportional, before the ring
+// Where two neighbouring stripes meet exactly on a line (the corner line of two edges, or the foot of the stripes, where the face starts), both are anti-aliased there and each lets some
+// of the base through: a hairline of the orange base along every corner of the bevel and round every face (reported, with three red boxes on the notch of the top left piece: "close small
+// gaps and seams"; 4230 pixels inside the pieces were not the colour of a stripe). So a stripe has a few slivers more, parts of the same path (one element is anti-aliased as a whole, the
+// parts add up): one BLEED px wide across its end corner line into the stripe of the next edge, which is drawn after it and covers it again (the first edge reaches back across its start
+// into the last edge, which is drawn last), and, on the last stripe of an edge, one FACE_BLEED px deep under the face, which is drawn after all stripes. The sliver across a corner line is
+// that line moved along the next edge (its polygon of the stripe's own depth), so that it is BLEED px wide, up to 3 px.
+const BLEED = 0.6;
+const FACE_BLEED = 0.8;
+const tangent = (e, atEnd) => { // the unit direction of an edge, travelling from a to b, at its start or at its end
+	if (!e.arc) { return e.d; }
+
+	const [x, y] = atEnd ? e.b : e.a;
+	const angle = Math.atan2(y - e.c[1], x - e.c[0]);
+
+	return [-Math.sin(angle) * Math.sign(e.turn), Math.cos(angle) * Math.sign(e.turn)];
+};
+const across = (corner, line, t) => { // the corner moved along t (the next edge, going away from the corner line) until it lies BLEED px across the line, whose direction is `line`
+	const length = Math.hypot(...line);
+
+	return length < 1e-6 ? corner : add(corner, mul(t, Math.min(BLEED / Math.max(Math.abs(cross(mul(line, 1 / length), t)), 0.2), 3)));
+};
+const turning = (points) => Math.sign(points.reduce((sum, p, i) => sum + cross(p, points[(i + 1) % points.length]), 0));
+// the slivers of the band of edge k between two polygons, as parts of its path: across the end corner line (not on the last edge), across the start corner line (on the first edge) and,
+// when `deeper` (the polygon FACE_BLEED px below the inner one) is given, under the face. Each is turned the way the band turns, so that where they overlap the winding adds up, not cancels.
+const slivers = (outer, inner, k, deeper) => {
+	const n = outer.length;
+	const [before, after] = [(k + n - 1) % n, (k + 1) % n];
+	const [oa, ob, ia, ib] = [outer[k].a, outer[k].b, inner[k].a, inner[k].b];
+	const turn = turning([oa, ob, ib, ia]);
+	const parts = [];
+
+	if (k < n - 1) { parts.push([ob, across(ob, sub(ib, ob), tangent(outer[after], false)), across(ib, sub(ob, ib), tangent(inner[after], false)), ib]); }
+
+	if (k === 0) { parts.push([oa, across(oa, sub(ia, oa), mul(tangent(outer[before], true), -1)), across(ia, sub(oa, ia), mul(tangent(inner[before], true), -1)), ia]); }
+
+	const sliver = parts.map((p) => 'M' + (turning(p) === turn ? p : [...p].reverse()).map(pt).join('L') + 'Z').join('');
+	const [was, is] = deeper ? [sub(inner[k].b, inner[k].a), sub(deeper[k].b, deeper[k].a)] : [null, null];
+
+	return sliver + (deeper && dot(was, is) > 0 && Math.hypot(...is) > 1 ? band(inner, deeper, k) : '');
+};
 const drawBevel = (edges, given) => {
 	let stripes = given;
 	const feet = () => stripes.map((list) => list[list.length - 1].to);
@@ -572,11 +612,21 @@ const drawBevel = (edges, given) => {
 
 	polygons.clear();
 	stripes.forEach((list, k) => {
-		for (let j = list.length - 1; j >= 0; j--) {
-			const [outer, inner] = [polygonAt(j ? fractionOf(Math.max(0, list[j - 1].to - 0.6), depth[k]) : 0), polygonAt(fractionOf(list[j].to, depth[k]))];
-			const fill = list[j].fill;
+		const body = depth[k] - ring(depth[k]); // how deep the proportional part ends and the ring begins: the corner lines bend there
 
-			shapes.push(`<path d="${band(outer, inner, k)}" fill="${paint(typeof fill === 'function' ? fill(outer, inner, k) : fill)}"/>`);
+		for (let j = list.length - 1; j >= 0; j--) {
+			const [from, to] = [j ? list[j - 1].to : 0, list[j].to];
+			const cuts = from < body - 0.5 && to > body + 0.5 ? [[from, body], [body, to]] : [[from, to]]; // a stripe across the end of the body is cut there: on both sides of it the corner lines are straight
+			const fill = list[j].fill;
+			const colour = typeof fill === 'function' ? null : paint(fill);
+
+			for (let c = cuts.length - 1; c >= 0; c--) {
+				const [a, b] = cuts[c];
+				const [outer, inner] = [polygonAt(a > 0 ? fractionOf(Math.max(0, a - 0.6), depth[k]) : 0), polygonAt(fractionOf(b, depth[k]))];
+				const foot = j === list.length - 1 && c === cuts.length - 1;
+
+				shapes.push(`<path d="${band(outer, inner, k)}${slivers(outer, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k])) : null)}" fill="${colour || paint(fill(outer, inner, k))}"/>`);
+			}
 		}
 	});
 
