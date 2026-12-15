@@ -1360,6 +1360,42 @@ test('emupedia-logo.svg lays the stripes of neighbouring edges side by side at t
 	assert.ok(worst.area < 2.5, `two stripes of different edges overlap by ${worst.area.toFixed(1)} px2: ${worst.p} and ${worst.q}`);
 });
 
+// Where the bevel of a piece meets its face, the picture has two thin lines: a dark red one, a pixel, and a bright one beside it that fades into the face. They run round the piece, so at a
+// corner the thin last stripes of two neighbouring edges meet and must look like one line bending, of about the same thickness. The cut into stripes had merged the dark line into the band
+// above it and made the bright line 3 px or more on one edge and 1 px on the next, and the thick one began as a block that stuck out past the thin one (reported, with red squares on the
+// corner of the notch of the bottom left piece and on the foot of the strip along its seam edge: "some more problems in red squares"; the other square was a long thin wedge of the strip's
+// pale lines against the dark band, because the thin lines were moved inward by a fraction of the depth of their own edge, 10 px against 18, and ended on a long skew line: the last
+// 3 px of every edge are now a ring of one width round the piece). The old drawing had pairs of thin last stripes that differed by 2.0 px in thickness.
+test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one line round a corner: neighbouring last stripes are about as thick', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const ridgeIds = new Set(ridgeLinesIn(svg).map((line) => line.points.join('L')));
+	const quads = [...svg.matchAll(/<path d="M([\d.\- L]+)Z" fill="[^"]*"\/>/g)].flatMap(([, d]) => {
+		if (ridgeIds.has(d.split('L').map((p) => p.trim()).join('L'))) { return []; }
+
+		const p = d.split('L').map((q) => q.trim().split(' ').map(Number));
+
+		if (p.length !== 4) { return []; }
+
+		const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+		const area = Math.abs(p.reduce((sum, [x, y], i) => sum + x * p[(i + 1) % 4][1] - p[(i + 1) % 4][0] * y, 0)) / 2;
+
+		return [{ p, thick: area / ((length(p[0], p[1]) + length(p[3], p[2])) / 2 || 1), d }];
+	});
+	const pairs = [];
+
+	for (const a of quads) {
+		for (const b of quads) {
+			// a's inner end (its third corner) is b's inner start (its fourth): the two end at the same corner of the face
+			if (a !== b && Math.hypot(a.p[2][0] - b.p[3][0], a.p[2][1] - b.p[3][1]) < 0.06 && a.thick <= 4.5 && b.thick <= 4.5) { pairs.push({ diff: Math.abs(a.thick - b.thick), a, b }); }
+		}
+	}
+
+	pairs.sort((x, y) => y.diff - x.diff);
+
+	assert.ok(pairs.length >= 30, `${pairs.length} corners where two thin last stripes meet`);
+	assert.ok(pairs[0].diff <= 1.2, `two thin stripes meet at a corner of the face and differ by ${pairs[0].diff.toFixed(1)} px in thickness (${pairs[0].a.thick.toFixed(1)} and ${pairs[0].b.thick.toFixed(1)}): M${pairs[0].a.d} and M${pairs[0].b.d}`);
+});
+
 // The bright ring on the disc of each ball has a dark line against its inner edge, its shadow (reported: "the circle highlight doesn't has a shadow"). Measured on the picture every
 // 15 degrees round the left ball: the ring's brightest line lies at 0.860 of the ball's radius (48.7 of 56.6 px; an earlier drawing had it at 0.812 on all three, which is where
 // the dark line of the top ball is), the dark line at 0.820, 2.3 px inside it, 1 to 1.5 px wide (the top ball, which is bigger in the picture, has them at 0.823 and 0.788); on the lit side it is a shade darker than the disc (255 186 0 against 255 196 0) and on the other side a dark red
