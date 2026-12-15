@@ -457,19 +457,47 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 
 	for (let k = 3; k <= Math.min(6, used.length) && Math.sqrt(fitted.err / used.length / 3) > 5.5; k++) { fitted = stripesOf(used, k); }
 
+	// The foot of the bevel (where it meets the face): the picture has a thin dark red line there, one pixel, and then a bright line that fades into the face. The cut into stripes
+	// merged the dark line into the band above it and made the bright one 3 px or more, so one edge ended its bright line in a block, 3 px thick, against the thin line of the next
+	// (a spike at the corner, reported with a red square). So the dark line gets a stripe of its own, and the last stripe, when it is thicker than 2.5 px, is drawn 1.6 px thick.
+	const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+	let parts = fitted.stripes.map((stripe) => ({ from: stripe.from, to: stripe.to, drawTo: stripe.to }));
+
+	if (!rim) {
+		let dark = -1;
+
+		for (let j = Math.max(3, end - 6); j < end; j++) { if (dark < 0 || lum(all[j]) < lum(all[dark])) { dark = j; } }
+
+		const body = dark > 3 ? (lum(all[dark - 4]) + lum(all[dark - 3]) + lum(all[dark - 2])) / 3 : Infinity;
+		const holder = parts.findIndex((p) => p.from <= dark && dark < p.to);
+
+		if (dark > 3 && lum(all[dark]) <= body - 5 && holder >= 0 && parts[holder].to - parts[holder].from > 1) {
+			const p = parts[holder];
+			const split = [{ from: p.from, to: dark }, { from: dark, to: dark + 1 }, { from: dark + 1, to: p.to }].filter((q) => q.to > q.from).map((q) => ({ ...q, drawTo: q.to }));
+
+			parts = [...parts.slice(0, holder), ...split, ...parts.slice(holder + 1)];
+		}
+
+		for (let i = parts.length - 1; i >= Math.max(2, parts.length - 2); i--) { // the last two stripes: a thick one among them is the bright line (the last may be the face's first pixel)
+			const thick = parts[i].drawTo - parts[i - 1].drawTo;
+
+			if (thick > 2.5 && thick <= 5) { parts[i - 1].drawTo = parts[i].drawTo - 1.6; } // (a stripe that is the whole band, or most of it, is not a line)
+		}
+	}
+
 	const [startMean, endMean] = [mean(rows.filter((r) => r.t < 0.4)) || all, mean(rows.filter((r) => r.t > 0.6)) || all];
 	const [from, to] = [edgeAt(e, 0.26), edgeAt(e, 0.74)];
 
-	return fitted.stripes.map((stripe) => {
+	return parts.map((stripe) => {
 		const range = (m) => [0, 1, 2].map((ch) => m.slice(stripe.from, stripe.to).reduce((s, v) => s + v[ch], 0) / (stripe.to - stripe.from));
 		const [c0, c1] = [range(startMean), range(endMean)];
 		const depth = (stripe.from + stripe.to) / 2;
 
-		if (Math.max(...c0.map((v, ch) => Math.abs(v - c1[ch]))) < 10) { return { to: stripe.to, fill: { flat: hex(range(all)) } }; }
+		if (Math.max(...c0.map((v, ch) => Math.abs(v - c1[ch]))) < 10) { return { to: stripe.drawTo, fill: { flat: hex(range(all)) } }; }
 
 		const [a, b] = [add(from.p, mul(from.n, depth)), add(to.p, mul(to.n, depth))];
 
-		return { to: stripe.to, fill: { x1: a[0], y1: a[1], x2: b[0], y2: b[1], c0: hex(c0), c1: hex(c1) } };
+		return { to: stripe.drawTo, fill: { x1: a[0], y1: a[1], x2: b[0], y2: b[1], c0: hex(c0), c1: hex(c1) } };
 	});
 };
 
@@ -488,22 +516,32 @@ const bases = [], shapes = [], outlines = [];
 const shape = (d, points, margin) => `<path d="${d}" fill="${paint(fitFill(pixelsIn(points, margin)))}"/>`;
 
 // The stripes along the edges of a polygon, [{ to, fill }] for each edge (`fill` is a fill, or a function of the polygon outside the stripe, the polygon inside it and the edge that
-// makes one). The bevel is mitred: edge k has its own depth, the foot of its last stripe, and a stripe of it between the depths a and b is the band between the polygon with every edge
-// moved inward by the same fraction a / foot and b / foot of its own depth, so that the corners of that polygon run in a straight line from the corner of the piece to the corner of
-// its face, and the stripes of two neighbouring edges meet along that line, wherever each of them changes colour. (First the stripes of the edges were lined up by their number, the
-// first of every edge at the first level and the last at the last, and where one edge had a stripe more than the next, its stripe ended against a stripe of another depth: wedges and
-// blobs at the corners, reported with three red boxes: "some things are still not correct".) Each stripe is drawn from a little (0.6 px) before its own start, deepest first, so that
-// the one on top covers the start of the one under it and no seam lets the base colour through between two of them. Returns the polygon inside the last stripes.
+// makes one). The bevel is mitred: edge k has its own depth, the foot of its last stripe, and the corners of the polygons that the stripes lie between run in a straight line from the
+// corner of the piece to the corner of its face, so that the stripes of two neighbouring edges meet along that line, wherever each of them changes colour. (First the stripes of the edges
+// were lined up by their number, the first of every edge at the first level and the last at the last, and where one edge had a stripe more than the next, its stripe ended against a
+// stripe of another depth: wedges and blobs at the corners, reported with three red boxes: "some things are still not correct".)
+// How far along that line a stripe ends is the fraction u of the way from the corner of the piece to the corner of its face. For most of the way it is proportional (edge k is moved
+// inward by u / BODY of its depth less the foot), and the last FOOT px of every edge are one ring of one width round the piece (every edge is moved by the same amount, up to FOOT px,
+// over the rest of the way). The thin lines at the foot of the bevel, where it meets the face, are then of one width round a corner whatever the depths of the two edges are; moved
+// by a fraction of their own depth, the thin line of an edge 10 px deep ended against the next edge, 18 px deep, in a long thin wedge of the wrong colour (reported with two red boxes:
+// "some more problems in red squares").
+// Each stripe is drawn from a little (0.6 px) before its own start, deepest first, so that the one on top covers the start of the one under it and no seam lets the base colour through
+// between two of them. Returns the polygon inside the last stripes.
 // Where a short edge between sharp corners would be moved inward right through itself (the polygon at some depth has that edge turned round or shorter than 1.5 px: the tip of the
 // bar of the "e" is a chamfer of 23 px), the stripes of that edge and the two next to it are made thinner (15 percent at a time) until every polygon is a proper one.
+const FOOT = 3; // the width of the ring at the foot of the bevel
+const BODY = 0.8; // the part of the way (0 to 1) that is proportional, before the ring
 const drawBevel = (edges, given) => {
 	let stripes = given;
 	const feet = () => stripes.map((list) => list[list.length - 1].to);
+	const ring = (d) => Math.min(FOOT, d / 2); // the width of the ring of an edge of depth d
 	const polygons = new Map();
-	const polygonAt = (t) => { // every edge moved inward by t of its own depth
-		const key = Math.round(t * 1e6);
+	const depthAt = (u, foot) => (u <= BODY ? (u / BODY) * (foot - ring(foot)) : foot - ring(foot) + ((u - BODY) / (1 - BODY)) * ring(foot)); // how deep an edge of depth foot is moved at u
+	const fractionOf = (d, foot) => (d <= foot - ring(foot) ? (BODY * d) / (foot - ring(foot)) : BODY + ((1 - BODY) * (d - foot + ring(foot))) / ring(foot)); // and the u at which it is d deep
+	const polygonAt = (u) => {
+		const key = Math.round(u * 1e6);
 
-		if (!polygons.has(key)) { polygons.set(key, t <= 0 ? edges : inset(edges, feet().map((d) => t * d))); }
+		if (!polygons.has(key)) { polygons.set(key, u <= 0 ? edges : inset(edges, feet().map((foot) => depthAt(u, foot)))); }
 
 		return polygons.get(key);
 	};
@@ -512,11 +550,11 @@ const drawBevel = (edges, given) => {
 		polygons.clear();
 
 		const depth = feet();
-		const fractions = [...new Set(stripes.flatMap((list, k) => list.map((s) => s.to / depth[k])))];
+		const fractions = [...new Set([BODY, 1, ...stripes.flatMap((list, k) => list.map((s) => fractionOf(s.to, depth[k])))])];
 		let broken = -1;
 
-		for (const t of fractions) {
-			polygonAt(t).forEach((moved, k) => {
+		for (const u of fractions) {
+			polygonAt(u).forEach((moved, k) => {
 				const [was, is] = [sub(edges[k].b, edges[k].a), sub(moved.b, moved.a)];
 
 				if (broken < 0 && !edges[k].arc && (dot(was, is) <= 0 || Math.hypot(...is) < 1.5)) { broken = k; }
@@ -535,7 +573,7 @@ const drawBevel = (edges, given) => {
 	polygons.clear();
 	stripes.forEach((list, k) => {
 		for (let j = list.length - 1; j >= 0; j--) {
-			const [outer, inner] = [polygonAt(j ? Math.max(0, list[j - 1].to - 0.6) / depth[k] : 0), polygonAt(list[j].to / depth[k])];
+			const [outer, inner] = [polygonAt(j ? fractionOf(Math.max(0, list[j - 1].to - 0.6), depth[k]) : 0), polygonAt(fractionOf(list[j].to, depth[k]))];
 			const fill = list[j].fill;
 
 			shapes.push(`<path d="${band(outer, inner, k)}" fill="${paint(typeof fill === 'function' ? fill(outer, inner, k) : fill)}"/>`);
