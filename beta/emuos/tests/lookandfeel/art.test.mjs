@@ -980,6 +980,67 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 	assert.ok(centres.every((c) => Math.hypot(c[0] - HUB.x, c[1] - HUB.y) < 1), `the five hub arcs share the centre ${HUB.x} ${HUB.y} (to 1 px): ${centres.map((c) => c.map((v) => v.toFixed(1)).join(' ')).join(' | ')}`);
 });
 
+// the ridge lines in the file, in the order they are drawn: each a thin filled quadrilateral (a pentagon for the bright line, which has a point at the junction) in a gradient that
+// fades out (the faces and pieces have no stop-opacity)
+const ridgeLinesIn = (svg) => [...svg.matchAll(/<path d="M([\d.\- L]+)Z" fill="url\(#(\w+)\)"\/>/g)].flatMap(([, d, gradient]) => {
+	const text = (svg.match(new RegExp(`<linearGradient id="${gradient}"[\\s\\S]*?</linearGradient>`)) || [''])[0];
+
+	if (!/stop-opacity/.test(text)) { return []; }
+
+	const points = d.split('L').map((p) => p.trim());
+	const [a, b] = points.slice(-2).map((p) => p.split(' ').map(Number)); // the last two corners are the square end at the corner of the crystal: its length is the width of the line
+	const first = text.match(/stop-color="#([0-9a-f]{6})"/)[1]; // the colour near the junction
+	const [r, g, b2] = [0, 2, 4].map((i) => parseInt(first.slice(i, i + 2), 16));
+
+	return [{ points, xy: points.map((p) => p.split(' ').map(Number)), width: Math.hypot(a[0] - b[0], a[1] - b[1]), gradient: text, colour: { r, g, b: b2 } }];
+});
+
+// Two convex shapes overlap by how far one has to move to clear the other: the smallest overlap of their shadows on the sides of both (negative when they are apart).
+const overlap = (p, q) => {
+	let least = Infinity;
+
+	for (const shape of [p.xy, q.xy]) {
+		for (let i = 0; i < shape.length; i++) {
+			const [x0, y0] = shape[i];
+			const [x1, y1] = shape[(i + 1) % shape.length];
+			const axis = [y0 - y1, x1 - x0];
+			const length = Math.hypot(...axis);
+
+			if (!length) { continue; }
+
+			const span = (s) => { const d = s.xy.map(([x, y]) => (x * axis[0] + y * axis[1]) / length); return [Math.min(...d), Math.max(...d)]; };
+			const [[lo1, hi1], [lo2, hi2]] = [span(p), span(q)];
+
+			least = Math.min(least, Math.min(hi1, hi2) - Math.max(lo1, lo2));
+		}
+	}
+
+	return least;
+};
+
+// The ridges that have no shadow beside them: the bright-line pentagons that no shadow ends along (a shadow ends beside its own ridge, within 3.5 px of its axis).
+const lineTip = (line) => line.xy.slice(-2).reduce((sum, [x, y]) => [sum[0] + x / 2, sum[1] + y / 2], [0, 0]); // the middle of its square end
+const bareRidgesIn = (lines) => {
+	const lights = lines.filter((line) => line.points.length === 5);
+	const owners = new Set(lines.filter((line) => line.points.length === 4).map((shadow) => {
+		const [x, y] = lineTip(shadow);
+		const own = lights.find((light) => {
+			const [jx, jy] = light.xy[1];
+			const [tx, ty] = lineTip(light);
+			const length = Math.hypot(tx - jx, ty - jy);
+			const along = ((x - jx) * (tx - jx) + (y - jy) * (ty - jy)) / length;
+
+			return along > 0 && Math.abs((x - jx) * (ty - jy) - (y - jy) * (tx - jx)) / length < 3.5;
+		});
+
+		assert.ok(own, `the shadow ending at ${x.toFixed(1)} ${y.toFixed(1)} belongs to a ridge`);
+
+		return own;
+	}));
+
+	return lights.filter((light) => !owners.has(light));
+};
+
 // The faces of a crystal meet in ridges, which the picture draws as a pair of thin lines: a bright yellow one on the side that faces the light and, right beside it, a dark red one
 // (its shadow). The faces are filled away from their borders, so without the lines the crystals are flat shapes with hard seams (reported twice: "the ridges have some color which
 // is missing in the SVG", then "those ridges also have some shadows that are missing"). Each ridge is a thin line that runs from the junction of a crystal to one of its
@@ -988,19 +1049,7 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 // quadrilaterals whose starts are mitred where the ridges meet, so that they do not lie over one another (reported: "there is a strange overlap", at a junction).
 test('emupedia-logo.svg draws the ridges of the three crystals as a bright line and a dark shadow beside it, from each junction to each corner, coloured like the picture', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
-	// a ridge line is a thin filled quadrilateral (a pentagon for the bright line, which has a point at the junction) in a gradient that fades out: the faces and pieces have no stop-opacity
-	const lines = [...svg.matchAll(/<path d="M([\d.\- L]+)Z" fill="url\(#(\w+)\)"\/>/g)].flatMap(([, d, gradient]) => {
-		const text = (svg.match(new RegExp(`<linearGradient id="${gradient}"[\\s\\S]*?</linearGradient>`)) || [''])[0];
-
-		if (!/stop-opacity/.test(text)) { return []; }
-
-		const points = d.split('L').map((p) => p.trim());
-		const [a, b] = points.slice(-2).map((p) => p.split(' ').map(Number)); // the last two corners are the square end at the corner of the crystal: its length is the width of the line
-		const first = text.match(/stop-color="#([0-9a-f]{6})"/)[1]; // the colour near the junction
-		const [r, g, b2] = [0, 2, 4].map((i) => parseInt(first.slice(i, i + 2), 16));
-
-		return [{ points, xy: points.map((p) => p.split(' ').map(Number)), width: Math.hypot(a[0] - b[0], a[1] - b[1]), gradient: text, colour: { r, g, b: b2 } }];
-	});
+	const lines = ridgeLinesIn(svg);
 	const ridges = lines.filter((line) => line.points.length === 5); // the bright lines have a point at the junction of their crystal, where they all meet: [start, junction, start, end, end]
 	const shadows = lines.filter((line) => line.points.length === 4); // a shadow starts beside it
 	const meeting = new Map();
@@ -1014,29 +1063,12 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 	// and they only meet there: nothing lies over the next ridge. (First version: stroked lines with square ends; at the junction the corner of one line lay over the next ridge and the
 	// shadow of one stuck out past it, "a strange overlap".) Two convex shapes overlap by how far one has to move to clear the other (the smallest overlap of their shadows on the
 	// sides of both); the bands of one ridge (line and shadow) lie against each other on purpose, those of different ridges may only touch, along the line between them.
-	const overlap = (p, q) => {
-		let least = Infinity;
-
-		for (const shape of [p.xy, q.xy]) {
-			for (let i = 0; i < shape.length; i++) {
-				const [x0, y0] = shape[i];
-				const [x1, y1] = shape[(i + 1) % shape.length];
-				const axis = [y0 - y1, x1 - x0];
-				const length = Math.hypot(...axis);
-
-				if (!length) { continue; }
-
-				const span = (s) => { const d = s.xy.map(([x, y]) => (x * axis[0] + y * axis[1]) / length); return [Math.min(...d), Math.max(...d)]; };
-				const [[lo1, hi1], [lo2, hi2]] = [span(p), span(q)];
-
-				least = Math.min(least, Math.min(hi1, hi2) - Math.max(lo1, lo2));
-			}
-		}
-
-		return least;
-	};
-	const tip = (line) => line.xy.slice(-2).reduce((sum, [x, y]) => [sum[0] + x / 2, sum[1] + y / 2], [0, 0]); // the middle of its square end
-	let worst = 0; // the bright lines of different ridges: they meet in mitres and may only touch
+	const tip = lineTip;
+	const bare = bareRidgesIn(lines); // drawn first, under everything: the bright lines and shadows lie over its start by design
+	const corners = (line) => [line.xy[0], line.xy[2]];
+	const meet = (p, q) => corners(p).some((a) => corners(q).some((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05)); // two bright lines that share a corner are mitred together
+	let worst = 0; // the bright lines of different ridges that are mitred together: they may only touch
+	let worstThird = 0; // and the others: the two lines that bound the lit face own the outside of their bend, so the start of the third ridge lies under its corner by up to half the width of a line
 	let worstShadow = 0; // a dark line against the bright or dark line of another ridge: the shadows of the two ridges that bound the lit face are joined round the junction, and run under the third ridge there
 
 	for (let i = 0; i < lines.length; i++) {
@@ -1045,11 +1077,14 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 
 			if (Math.hypot(t1[0] - t2[0], t1[1] - t2[1]) < 4) { continue; } // the line and the shadow of one ridge end at the same corner
 
-			if (ridges.includes(lines[i]) && ridges.includes(lines[j])) { worst = Math.max(worst, overlap(lines[i], lines[j])); } else { worstShadow = Math.max(worstShadow, overlap(lines[i], lines[j])); }
+			if (ridges.includes(lines[i]) && ridges.includes(lines[j]) && !bare.includes(lines[i]) && !bare.includes(lines[j])) {
+				if (meet(lines[i], lines[j])) { worst = Math.max(worst, overlap(lines[i], lines[j])); } else { worstThird = Math.max(worstThird, overlap(lines[i], lines[j])); }
+			} else { worstShadow = Math.max(worstShadow, overlap(lines[i], lines[j])); }
 		}
 	}
 
 	assert.ok(worst < 0.25, `bright lines of different ridges overlap by up to ${worst.toFixed(2)} px (a pixel is 1; they may touch along the bisector, within the rounding of the coordinates)`);
+	assert.ok(worstThird < 1.05, `a bright line overlaps the third ridge of its junction by up to ${worstThird.toFixed(2)} px (half the width of a line, 1, is what the outer corner of the bend takes)`);
 	assert.ok(worstShadow < 2.5, `a shadow overlaps a line of another ridge by up to ${worstShadow.toFixed(2)} px, a shadow sticking out past the junction (it was 2 px of a tab at a square end)`);
 	// and the dark lines of a junction run on without a break, as in the picture, where the bright line bends round the corner of the lit face and the dark line beside it bends with
 	// it (reported: "that's where the meeting lines don't meet correctly", at the junction of the top crystal: the dark lines of the two ridges that bound the lit face stopped a few px
@@ -1084,6 +1119,102 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 	// and next to them runs the shadow: a dark red line (red high, green low), on most of the ridges
 	assert.ok(shadows.length >= 8, `${shadows.length} shadow lines beside the ridges`);
 	assert.ok(shadows.every(({ colour }) => colour.r > 150 && colour.g < 140), 'a shadow is a dark red or orange line, darker than the faces it lies between');
+});
+
+// The ridge lines stay inside the crystal they are on (reported, with a crop of the top crystal: "some other lines from the curve are going outside the element"). A line is cut off
+// square at the corner it runs to, and where the corner is sharp (the base corners of the crystals are, between a straight edge and the arc round the ball) the corners of the square
+// end stuck out past the edge: grey and brown bits of the shadow lines hung in the air under the left and right base corners of the top crystal.
+test('emupedia-logo.svg keeps every ridge line inside the outline of its crystal', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const balls = [[510, 227.2], [207.3, 767], [812.7, 767]];
+	const polygons = [...svg.matchAll(/<path d="(M[^"]*A69 69 [^"]*)"\/>/g)].map(([, d]) => d.match(/[MLA][^MLAZ]*/g).map((part) => ({ type: part[0], numbers: part.slice(1).trim().split(/[\s,]+/).map(Number) }))).filter((commands) => new Set(commands.map(({ numbers }) => numbers.slice(-2).join(' '))).size === 3).map((commands) => {
+		const points = [];
+		let at = null;
+
+		for (const { type, numbers } of commands) {
+			if (type === 'A') {
+				const to = numbers.slice(-2);
+				const [cx, cy] = balls.find(([x, y]) => [at, to].every((p) => Math.abs(Math.hypot(p[0] - x, p[1] - y) - 69) < 0.5));
+				const [from, upTo] = [Math.atan2(at[1] - cy, at[0] - cx), Math.atan2(to[1] - cy, to[0] - cx)];
+				let turn = upTo - from;
+
+				while (turn > Math.PI) { turn -= 2 * Math.PI; }
+				while (turn < -Math.PI) { turn += 2 * Math.PI; }
+
+				for (let i = 1; i <= 40; i++) { points.push([cx + 69 * Math.cos(from + turn * i / 40), cy + 69 * Math.sin(from + turn * i / 40)]); }
+
+				at = to;
+			} else {
+				at = numbers.slice(-2);
+				points.push(at);
+			}
+		}
+
+		return points;
+	});
+	const lines = ridgeLinesIn(svg);
+	const outside = [];
+	const within = (poly, [x, y]) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) { c = !c; } } return c; };
+
+	assert.equal(polygons.length, 3, 'the outlines of the three crystals');
+	assert.ok(lines.length >= 17, `${lines.length} ridge lines and shadows (nine lines, and a shadow beside most of them)`);
+
+	for (const line of lines) {
+		if (!polygons.some((poly) => line.xy.every((p) => within(poly, p)))) { outside.push(line.points.join(' L ')); }
+	}
+
+	assert.equal(outside.length, 0, `${outside.length} of ${lines.length} ridge lines reach out of their crystal, the first one: ${outside[0]}`);
+});
+
+// At the junction of a crystal the dark lines of the two ridges that bound the lit face bend round its corner, and the bright lines of the picture lie beside them, not over them. The ridge
+// without a shadow (the one that leads away from the lit face) is a line of the colour of the dark face, and it was drawn last: its square start lay over the corner where the dark lines
+// meet, a small orange block in the bend (reported: "the lines for top arrow still don't look good where they meet, it seems a line is overlapping the others"). A ridge line that is drawn
+// after a shadow of another ridge must not lie over it, so the lines without a shadow are drawn first. (The lines that have a shadow of their own may end a shadow of another ridge, as
+// the picture's bright lines do: the orange line beside the vertical ridge of a hook runs into the yellow line of the ridge that leads right.)
+test('emupedia-logo.svg draws no ridge line without a shadow over the shadow of another ridge: where they meet, it lies underneath', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const lines = ridgeLinesIn(svg);
+	const shadows = lines.filter((line) => line.points.length === 4);
+	const bare = bareRidgesIn(lines); // the ridges with no shadow
+	const covered = [];
+
+	assert.ok(bare.length >= 1, 'a ridge without a shadow: the one that leads away from the lit face of the top crystal');
+
+	for (const light of bare) {
+		for (const shadow of shadows) {
+			if (lines.indexOf(light) > lines.indexOf(shadow) && overlap(shadow, light) >= 0.25) { covered.push(`${overlap(shadow, light).toFixed(2)} px at ${light.xy[1].join(' ')}`); }
+		}
+	}
+
+	assert.equal(covered.length, 0, `${covered.length} ridge lines without a shadow are drawn over a shadow of another ridge: ${covered.join(', ')}`);
+});
+
+// The bright lines of the two ridges that bound the lit face of a crystal bend round its corner at the junction, as in the picture. Each of them starts in a point (the junction) between
+// two corners cut on the bisectors with the other ridges; on the outside of the bend the corner of one line was cut on the bisector with the third ridge instead, which left a small
+// wedge beside the junction that neither line covered, and the face (or the third ridge) showed through it: a chip of orange between the yellow and the red line. So the two lines are
+// mitred together on both sides, the inside and the outside of the bend, and share their corners there.
+test('emupedia-logo.svg joins the bright lines that bound the lit face of a crystal in a mitre on both sides of the bend', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const lights = ridgeLinesIn(svg).filter((line) => line.points.length === 5);
+	const junctions = new Map();
+
+	for (const light of lights) { junctions.set(light.points[1], [...(junctions.get(light.points[1]) || []), light]); }
+
+	assert.equal(junctions.size, 3, 'three crystals, three junctions');
+
+	for (const [junction, group] of junctions) {
+		let shared = 0;
+
+		for (let i = 0; i < group.length; i++) {
+			for (let j = i + 1; j < group.length; j++) {
+				for (const a of [group[i].xy[0], group[i].xy[2]]) {
+					for (const b of [group[j].xy[0], group[j].xy[2]]) { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05) { shared++; } }
+				}
+			}
+		}
+
+		assert.equal(shared, 2, `at the junction ${junction} the bright lines share ${shared} start corners: the two that bound the lit face meet in a mitre inside and outside the bend (2), the third ridge is cut on its own`);
+	}
 });
 
 // The three crystals are alike at the bottom: each ends in a concave arc round its ball, 11 px from it, between two sharp corners (reported, with three crops of the crystals: "the top
