@@ -914,11 +914,13 @@ test('emupedia-logo.svg is clean geometry: straight lines, circular arcs and cir
 });
 
 // The logo is symmetric about a vertical line, and so is the drawing: the left half is drawn and the right half is its mirror image, to the corner (scripts/make-emuos-logo-svg.mjs;
-// the picture it was measured on is not symmetric, its halves differ by up to 8 px). The one thing that is not mirrored is the bar of the "e", which is joined to the piece at the
-// side on the right. The thin outline that runs along the outside of every shape has one path or circle for each piece, crystal and ball, so that is where the symmetry is looked
-// for: each of those shapes has a mirror image among the others (or is its own: the top crystal and the top ball are on the line), except the two pieces at the side, the one on
-// the left and the one on the right, which has the bar. The inner arcs of the six gear pieces are arcs of one circle, centred on the line.
-test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come in mirrored pairs, only the bar of the "e" is not mirrored, and the gear has one hub', () => {
+// the picture it was measured on is not symmetric, its halves differ by up to 8 px). What is not mirrored is the "e": its bar, which is joined to the piece at the side on the right,
+// and the cuts that make its mouth (that piece ends in the flat bottom edge of the bar, and the piece at the bottom right has a flat top; on the left the pieces are cut by a slanted
+// seam). Without them the logo would be a gear with a bar, not a spiky letter. The thin outline that runs along the outside of every shape has one path or circle for each piece,
+// crystal and ball, so that is where the symmetry is looked for: each of those shapes has a mirror image among the others (or is its own: the top crystal and the top ball are on the
+// line), except the four pieces the "e" cuts differently: the side and the bottom piece on the left, the one with the bar and the one with the mouth on the right. The inner arcs of
+// the gear (five pieces have one) are arcs of one circle, centred on the line.
+test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come in mirrored pairs, only the four pieces that the "e" cuts differently are not, and the gear has one hub', () => {
 	const AXIS = 510;
 	const HUB = { x: 510, y: 567.5, r: 163.5 };
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
@@ -945,12 +947,13 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 	const lonely = shapes.filter((a) => !shapes.some((b) => mirrorOf(a, b)));
 	const x = (shape) => shape.points.map((p) => p[0]);
 
-	assert.equal(lonely.length, 2, `${lonely.length} shapes have no mirror image, the two pieces at the side (the one with the bar of the "e" and the one it was drawn to mirror) are the only ones that may not`);
-	assert.ok(lonely.some((shape) => Math.max(...x(shape)) < AXIS), 'one of them is the piece at the left side');
-	assert.ok(lonely.some((shape) => Math.min(...x(shape)) < 380 && Math.max(...x(shape)) > 800), 'the other is the piece at the right side with the bar of the "e": it reaches from the right-hand tooth into the hollow of the gear');
+	assert.equal(lonely.length, 4, `${lonely.length} shapes have no mirror image, the four pieces that the "e" cuts differently are the only ones that may not`);
+	assert.equal(lonely.filter((shape) => Math.max(...x(shape)) < AXIS).length, 2, 'two of them are on the left: the piece at the side and the one at the bottom');
+	assert.ok(lonely.some((shape) => Math.min(...x(shape)) < 380 && Math.max(...x(shape)) > 800), 'one is the piece at the right side with the bar of the "e": it reaches from the right-hand tooth into the hollow of the gear');
+	assert.ok(lonely.some((shape) => Math.min(...x(shape)) > AXIS && Math.max(...x(shape)) > 780), 'and one is the piece at the bottom right, with the flat top that makes the mouth of the "e"');
 	assert.ok(shapes.filter((a) => mirrorOf(a, a)).length >= 2, 'the top crystal and the top ball are on the line, each its own mirror image');
 
-	// the hub: the inner arcs (radius 163.5 on the unrounded pieces, the first group of the file) of the six pieces have one centre
+	// the hub: the inner arcs (radius 163.5 on the unrounded pieces, the first group of the file) of the five pieces that have one share a centre
 	const base = svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1];
 	const centres = [];
 
@@ -973,8 +976,44 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 		}
 	}
 
-	assert.equal(centres.length, 6, 'six pieces have an arc on the hub');
-	assert.ok(centres.every((c) => Math.hypot(c[0] - HUB.x, c[1] - HUB.y) < 1), `the six hub arcs share the centre ${HUB.x} ${HUB.y} (to 1 px): ${centres.map((c) => c.map((v) => v.toFixed(1)).join(' ')).join(' | ')}`);
+	assert.equal(centres.length, 5, 'five pieces have an arc on the hub (the top two, the side piece and the bottom two; the piece with the bar has none)');
+	assert.ok(centres.every((c) => Math.hypot(c[0] - HUB.x, c[1] - HUB.y) < 1), `the five hub arcs share the centre ${HUB.x} ${HUB.y} (to 1 px): ${centres.map((c) => c.map((v) => v.toFixed(1)).join(' ')).join(' | ')}`);
+});
+
+// The faces of a crystal meet in ridges, which the picture draws as thin lines (bright yellow where they face the light, darker where they do not). The faces are filled away from
+// their borders, so without the ridge lines the crystals are flat shapes with hard seams (that was reported: "the ridges have some color which is missing in the SVG"). Each ridge is
+// a thin stroked line that runs from the junction of a crystal to one of its corners, in a gradient of two stops that fades out towards the corner: the top crystal has four
+// (the tip and three base corners), each of the two hooks three.
+test('emupedia-logo.svg draws the ridges of the three crystals as thin lines from each junction to each corner, coloured like the picture', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const ridges = [...svg.matchAll(/<path d="M([\d.\- ]+)L([\d.\- ]+)" fill="none" stroke="url\(#(\w+)\)" stroke-width="([\d.]+)"\/>/g)].map(([, from, to, gradient, width]) => ({ from, to, gradient, width: Number(width) }));
+
+	assert.equal(ridges.length, 10, `${ridges.length} ridge lines: 4 on the top crystal and 3 on each hook`);
+	assert.ok(ridges.every((ridge) => ridge.width > 0 && ridge.width <= 3), 'a ridge is a thin line');
+
+	const junctions = new Map();
+
+	for (const ridge of ridges) { junctions.set(ridge.from, (junctions.get(ridge.from) || 0) + 1); }
+
+	assert.deepEqual([...junctions.values()].sort(), [3, 3, 4], 'the ridges of a crystal start at one junction: 4, 3 and 3');
+
+	for (const ridge of ridges) {
+		const gradient = svg.match(new RegExp(`<linearGradient id="${ridge.gradient}"[\\s\\S]*?</linearGradient>`))[0];
+		const colours = [...gradient.matchAll(/stop-color="#([0-9a-f]{6})"/g)].map((match) => match[1]);
+
+		assert.equal(colours.length, 2, 'a ridge is a ramp of two stops');
+		assert.ok(/stop-opacity/.test(gradient), 'a ridge fades out towards its corner');
+	}
+
+	// the ridges that face the light are bright lines: most of them start in a clearly yellow colour (green channel high, blue channel low)
+	const bright = ridges.filter((ridge) => {
+		const [, hex] = svg.match(new RegExp(`<linearGradient id="${ridge.gradient}"[\\s\\S]*?stop-color="#([0-9a-f]{6})"`));
+		const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+		return r > 240 && g > 190 && b < 120;
+	});
+
+	assert.ok(bright.length >= 5, `${bright.length} of the ridges are bright yellow lines`);
 });
 
 test('every favicon, touch icon and share picture that the pages and the manifest name is a file, and a square of the size its name says', () => {
