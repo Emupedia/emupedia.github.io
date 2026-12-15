@@ -1296,6 +1296,70 @@ test('emupedia-logo.svg has no bow-tie stripes: a stripe along an edge never cro
 	assert.equal(bad.length, 0, `${bad.length} stripes cross themselves, the first at ${bad[0] && bad[0].map((p) => p.join(' ')).join(' L ')}`);
 });
 
+// The bevel of a piece is mitred: the stripes of one edge run to the corner line that it shares with the next edge, and the stripes of the next edge start on the other side of it, wherever
+// each of them changes colour. Lined up by their number instead (the first of every edge at the first level, the last at the last), a stripe of one edge ended against a stripe of another
+// depth on the next edge, and the two lay over one another in wedges and blobs at the corners (reported, with red boxes on the notch of the top left piece, on the strip along its seam
+// edge and on the lower left corner of the top right piece: "some things are still not correct"). Stripes of different edges (told apart by the direction of their long sides) may only
+// touch: the old drawing had 63 pairs overlapping by more than 0.3 px2, 123 px2 in all, up to 9 px2 in one.
+test('emupedia-logo.svg lays the stripes of neighbouring edges side by side at the corners of a piece, not over one another', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const quads = [...svg.matchAll(/<path d="(M[\d.\- L]+Z)" fill="([^"]*)"\/>/g)].flatMap(([, d, fill]) => {
+		if (fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0])) { return []; } // a ridge line
+
+		const xy = d.slice(1, -1).split('L').map((p) => p.trim().split(' ').map(Number));
+
+		return xy.length === 4 ? [{ xy, d }] : [];
+	});
+	const area = (poly) => Math.abs(poly.reduce((sum, [x, y], i) => sum + x * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * y, 0)) / 2;
+	const clip = (subject, clipper) => { // Sutherland-Hodgman, with a convex clipper
+		const orient = clipper.reduce((sum, [x, y], i) => sum + x * clipper[(i + 1) % clipper.length][1] - clipper[(i + 1) % clipper.length][0] * y, 0) > 0 ? 1 : -1;
+		let out = subject;
+
+		for (let i = 0; i < clipper.length && out.length; i++) {
+			const [a, b] = [clipper[i], clipper[(i + 1) % clipper.length]];
+			const side = (p) => orient * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
+			const input = out;
+
+			out = [];
+
+			for (let j = 0; j < input.length; j++) {
+				const [p, q] = [input[j], input[(j + 1) % input.length]];
+				const [sp, sq] = [side(p), side(q)];
+
+				if (sp >= 0) { out.push(p); }
+
+				if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); }
+			}
+		}
+
+		return out;
+	};
+	const direction = (q) => Math.atan2(q.xy[0][1] - q.xy[1][1], q.xy[0][0] - q.xy[1][0]); // the side from the second corner back to the first runs along the edge
+	const sameEdge = (p, q) => { const d = Math.abs(direction(p) - direction(q)) % Math.PI; return Math.min(d, Math.PI - d) < 0.01; };
+	let total = 0;
+	let worst = { area: 0, p: '', q: '' };
+
+	assert.ok(quads.length >= 150, `${quads.length} stripes`);
+
+	for (let i = 0; i < quads.length; i++) {
+		for (let j = i + 1; j < quads.length; j++) {
+			if (sameEdge(quads[i], quads[j])) { continue; }
+
+			const common = clip(quads[i].xy, quads[j].xy);
+			const a = common.length > 2 ? area(common) : 0;
+
+			if (a > 0.3) {
+				total += a;
+
+				if (a > worst.area) { worst = { area: a, p: quads[i].d, q: quads[j].d }; }
+			}
+		}
+	}
+
+	assert.ok(total < 10, `stripes of different edges lie over one another by ${total.toFixed(1)} px2 in all`);
+	assert.ok(worst.area < 2.5, `two stripes of different edges overlap by ${worst.area.toFixed(1)} px2: ${worst.p} and ${worst.q}`);
+});
+
 // The bright ring on the disc of each ball has a dark line against its inner edge, its shadow (reported: "the circle highlight doesn't has a shadow"). Measured on the picture every
 // 15 degrees round the left ball: the ring's brightest line lies at 0.860 of the ball's radius (48.7 of 56.6 px; an earlier drawing had it at 0.812 on all three, which is where
 // the dark line of the top ball is), the dark line at 0.820, 2.3 px inside it, 1 to 1.5 px wide (the top ball, which is bigger in the picture, has them at 0.823 and 0.788); on the lit side it is a shade darker than the disc (255 186 0 against 255 196 0) and on the other side a dark red
