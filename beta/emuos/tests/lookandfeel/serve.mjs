@@ -6,7 +6,7 @@
 //   start: folders that are listed in the Start menu, for the Start menu tests
 //   big: one folder with 24 programs in the Start menu, for the tests of menus that must fit the screen
 //   real: serves the repository with the real catalog
-// Then open http://127.0.0.1:<port>/beta/emuos/index.html (or /beta/emuos/, and /beta/emuos is sent there)
+// Then open http://127.0.0.1:<port>/beta/emuos/index.html (or /beta/emuos/, and /beta/emuos and the bare address / are sent there)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,6 +21,14 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 http.createServer((req, res) => {
 	const url = new URL(req.url, 'http://x');
+
+	// the repository's own root page is the Jekyll posts template, not EmuOS; the browser pane opens a server at its bare address, so that goes to EmuOS
+	if (url.pathname === '/' || url.pathname === '/index.html') {
+		res.writeHead(301, { Location: '/beta/emuos/' + url.search });
+		res.end();
+		return;
+	}
+
 	let file = path.join(root, decodeURIComponent(url.pathname));
 
 	if (url.pathname === '/beta/emuos/assets/data/desktop.json' && catalogs[mode]) {
