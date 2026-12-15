@@ -739,7 +739,7 @@ const SHADOW = 1.6; // and of the dark line beside it, which lies against it (th
 // farther in, under the bright line, which is drawn over it.
 const SEAM = 0.5;
 const UNDER = 0.6;
-const WEDGE = 3.4; // half the width that a ridge line and its shadow need inside the tip of a crystal: 1 + 1.6 and 0.8 to spare
+const ROOM = 0.9; // how far inside the outline of a crystal the sides of a ridge line stay until it narrows into the tip
 const seamed = (lo, hi, side) => [lo + SEAM / 2 - (side > 0 ? UNDER : 0), hi - SEAM / 2 + (side < 0 ? UNDER : 0)]; // the polygon's side edges of a line seen from lo to hi, a shadow (side not 0) reaching under the bright line on its inner side
 // a crystal: its faces, each filled from the picture, and its ridges
 for (const crystal of CRYSTALS) {
@@ -749,52 +749,80 @@ for (const crystal of CRYSTALS) {
 	const J = crystal.junction;
 
 	// The corners of a crystal are sharp, and the ridge that leads to one of them runs at a few degrees to the edge there (to the arc round the ball, 2 degrees at the base corners of the top
-	// crystal), so the lines of the ridge ran along the outline for tens of px and touched it ("lines should be in the middle of the tips, now it touches"). So each ridge bends in front of
-	// its corner: it runs from the junction to a point on the bisector of the tip, `depth` from it, where the wedge is wide enough for the line and its shadow with room to spare (WEDGE is
-	// half the width they need), and from there along the bisector to the tip. The edge between the two faces beside it bends with it. The tip is the corner of the hull, the outline 0.4 px in.
+	// crystal), so a straight line ran along the outline for tens of px and touched it ("lines should be in the middle of the tips, now it touches"). A line that bends in a corner halfway
+	// ("instead of the extreme bend, make the lines a curve that goes to the middle of the tip") was not the answer either: each ridge is an arc of a circle from the junction to its corner,
+	// the one that arrives along the bisector of the tip, in the middle of it. The edge between the two faces beside it is that arc, and so are the sides of the lines on it. The tip of a
+	// line is the corner of the hull, the outline 0.4 px in. (A ridge that already runs along its bisector, the one to the point of the top crystal, stays straight.)
 	const hullEdges = inset(edges, edges.map(() => 0.4));
 	const tips = hullEdges.map((e) => e.b);
-	const hullPoints = outlinePoints(hullEdges);
-	const clearance = (p) => Math.min(...hullPoints.map((a, i) => { // how far p is from the outline
-		const [b, ab] = [hullPoints[(i + 1) % hullPoints.length], sub(hullPoints[(i + 1) % hullPoints.length], a)];
-		const s = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1)));
-
-		return Math.hypot(...sub(p, add(a, mul(ab, s))));
-	}));
-	const via = crystal.corners.map((c, k) => {
+	const ridges = crystal.corners.map((c, k) => {
 		const [back, forward] = [mul(tangent(hullEdges[k], true), -1), tangent(hullEdges[(k + 1) % edges.length], false)]; // away from the tip along the edge before it and along the edge after it
 		const bisector = unit(add(back, forward));
-		const reach = Math.hypot(...sub(tips[k], J));
-		let depth = WEDGE / Math.sin(Math.acos(Math.min(1, dot(bisector, forward)))); // the smallest depth at which the wedge is wide enough, and the first at which the whole line from the junction keeps WEDGE from the outline
-		const clear = (d) => { const to = add(tips[k], mul(bisector, d)); for (let t = 0; t <= 1; t += 0.02) { if (clearance(add(J, mul(sub(to, J), t))) < WEDGE) { return false; } } return true; };
+		const normal = [-bisector[1], bisector[0]];
+		const chord = sub(J, c);
+		const side = dot(normal, chord);
 
-		while (depth < 0.7 * reach && !clear(depth)) { depth += 0.5; }
+		if (Math.abs(side) < 0.05) { return { c, straight: true }; }
 
-		return add(tips[k], mul(bisector, Math.min(depth, 0.7 * reach)));
+		const s = dot(chord, chord) / (2 * side); // the centre lies on the normal to the bisector at the corner, as far from it as from the junction
+		const O = add(c, mul(normal, s));
+		let turn = Math.atan2(c[1] - O[1], c[0] - O[0]) - Math.atan2(J[1] - O[1], J[0] - O[0]);
+
+		while (turn > Math.PI) { turn -= 2 * Math.PI; }
+		while (turn < -Math.PI) { turn += 2 * Math.PI; }
+
+		return { c, straight: false, O, R: Math.abs(s), phi: Math.atan2(J[1] - O[1], J[0] - O[0]), turn, sweep: turn > 0 ? 1 : 0 };
 	});
-	const through = (face) => face.flatMap((item, i) => { // the points of a face, with the bend of the ridge after the junction and after the corner that it leads to
-		const next = face[(i + 1) % face.length];
+	// the point of a ridge t of the way from the junction to its corner, w to the n side of it (n is the normal of its direction there: to the left of the direction of travel)
+	const pointOn = (q, t, w) => {
+		if (q.straight) { const d = unit(sub(q.c, J)); return add(add(J, mul(sub(q.c, J), t)), mul([-d[1], d[0]], w)); }
 
-		if ((item === 'J' && typeof next === 'number') || (typeof item === 'number' && next === 'J')) { return [corner(item), via[item === 'J' ? next : item]]; }
+		const angle = q.phi + q.turn * t;
+		const u = [Math.cos(angle), Math.sin(angle)];
+		const travel = q.sweep ? [-u[1], u[0]] : [u[1], -u[0]];
 
-		return [corner(item)];
-	});
+		return add(add(q.O, mul(u, q.R)), mul([-travel[1], travel[0]], w));
+	};
+	const travelAt = (q, t) => { // the direction of a ridge t of the way from the junction to its corner
+		if (q.straight) { return unit(sub(q.c, J)); }
+
+		const angle = q.phi + q.turn * t;
+		const u = [Math.cos(angle), Math.sin(angle)];
+
+		return q.sweep ? [-u[1], u[0]] : [u[1], -u[0]];
+	};
+	const heading = (q) => travelAt(q, 0); // the direction of a ridge at the junction
+	const radiusAt = (q, w) => Math.max(1, q.R + (q.sweep ? -w : w)); // the radius of the arc that lies w to the n side of the ridge
+	const arcTowards = (q, w, to, flag) => (q.straight ? 'L' + pt(to) : 'A' + num(radiusAt(q, w)) + ' ' + num(radiusAt(q, w)) + ' 0 0 ' + flag + ' ' + pt(to));
+	const ridgeAlong = (k, forward) => { // from the junction to corner k and back: the path, and the points on it for the colours of the faces
+		const q = ridges[k];
+		const samples = q.straight ? [] : [0.2, 0.4, 0.6, 0.8].map((t) => pointOn(q, t, 0));
+
+		return forward ? { d: arcTowards(q, 0, q.c, q.sweep), points: [...samples, q.c] } : { d: arcTowards(q, 0, J, 1 - q.sweep), points: [...samples.reverse(), J] };
+	};
 
 	bases.push(`<path d="${closed(edges)}"/>`);
 
 	for (const face of crystal.faces) {
-		if (face.includes('arc')) { // J, the bend of the ridge, the corner where the arc starts, the arc, the corner where it ends, the bend of the ridge, back to J
-			const [, from, , to] = face;
-			const e = arcEdge;
-			const start = corner(from) === e.a ? e.a : e.b;
-			const points = [J, via[from], corner(from), ...(start === e.a ? along(e, 16).slice(1) : along({ ...e, a: e.b, b: e.a, turn: -e.turn }, 16).slice(1)), corner(to), via[to]];
+		const items = face.filter((item) => item !== 'arc');
+		const parts = ['M' + pt(corner(items[0]))];
+		const points = [corner(items[0])];
 
-			shapes.push(shape('M' + pt(J) + 'L' + pt(via[from]) + 'L' + pt(corner(from)) + arcTo(e, start) + pt(corner(to)) + 'L' + pt(via[to]) + 'Z', points, 1.2));
-		} else {
-			const points = through(face);
+		items.forEach((item, i) => {
+			const next = items[(i + 1) % items.length];
 
-			shapes.push(shape('M' + points.map(pt).join('L') + 'Z', points, 1.2));
-		}
+			if (item === 'J' && next !== 'J') { const got = ridgeAlong(next, true); parts.push(got.d); points.push(...got.points); } // along the ridge to the corner
+			else if (next === 'J') { const got = ridgeAlong(item, false); parts.push(got.d); points.push(...got.points); } // and back along one
+			else if (face.includes('arc') && face[face.indexOf(item) + 1] === 'arc') { // the arc round the ball, from the corner where it starts to the one where it ends
+				const e = arcEdge;
+				const start = corner(item) === e.a ? e.a : e.b;
+
+				parts.push(arcTo(e, start) + pt(corner(next)));
+				points.push(...(start === e.a ? along(e, 16).slice(1) : along({ ...e, a: e.b, b: e.a, turn: -e.turn }, 16).slice(1)), corner(next));
+			} else { parts.push('L' + pt(corner(next))); points.push(corner(next)); }
+		});
+
+		shapes.push(shape(parts.join('') + 'Z', points, 1.2));
 	}
 
 	// the rim along every edge of the crystal, 3 px measured on the picture (a thin line of its own colour, bright gold where the edge faces the light, dark orange where it does not)
@@ -803,15 +831,15 @@ for (const crystal of CRYSTALS) {
 	// the ridges, the lines where two faces meet: from the junction to every corner, a little short of it (the outline closes the tip). Each is a thin quadrilateral, not a stroked line: at
 	// the junction the ridges meet, and strokes with square ends would stick out over one another (a corner of one line over the next ridge, the shadow of one past the junction); here
 	// the start of each band lies on the bisector between its ridge and the next one on that side, so the bands meet in mitres, as the lines of the picture do.
-	const rays = via.map((c) => unit(sub(c, J)));
-	const hull = outlinePoints(hullEdges); // the outline of the crystal 0.4 px in: the ridge lines end inside it, on the rim
+	const rays = ridges.map(heading);
+	const room = outlinePoints(inset(edges, edges.map(() => ROOM))); // the outline of the crystal ROOM px in: a line keeps its full width as far as its sides stay inside it
 	const info = crystal.corners.map((to, i) => {
 		const d = rays[i];
 		const turns = rays.map((r, j) => ({ j, a: Math.atan2(d[0] * r[1] - d[1] * r[0], d[0] * r[0] + d[1] * r[1]) })).filter(({ j }) => j !== i); // the angles to the other ridges: positive on the side of n
 		const ridge = ridgeLines(J, to, crystal.trace && crystal.trace[i]); // (the colours are read along the ridge of the picture, to the corner)
 
 		return {
-			to: via[i], tip: tips[i], d, n: [-d[1], d[0]], ridge,
+			curve: ridges[i], tip: tips[i], d, n: [-d[1], d[0]], ridge,
 			plus: turns.filter(({ a }) => a > 0).sort((p, q) => p.a - q.a)[0], // the next ridge on the n side
 			minus: turns.filter(({ a }) => a < 0).sort((p, q) => q.a - p.a)[0], // and on the other side
 			side: ridge.shadow ? Math.sign(ridge.shadow.offset) : 0
@@ -828,15 +856,17 @@ for (const crystal of CRYSTALS) {
 		const other = (r.side > 0 ? r.minus : r.plus).j;
 		const o = info[other];
 
-		if (o.side === (o.plus.j === i ? -1 : 1)) { r.wrap = other; }
+		if (o.side === (o.plus.j === i ? -1 : 1)) { r.bend = other; } // the lit face's two lines, bending round its corner
+
+		if (r.bend !== undefined && !info.some((s, k) => k !== i && k !== other && s.ridge.shadow)) { r.wrap = other; } // their shadows wrap round the outside of the bend only where no third line, with a shadow of its own, runs out of it there
 	});
 
 	// In the picture the two bright lines of such a boundary are one line bending round the corner of the face. Measured on the two ridges separately their colours near the junction
 	// differ a little (#fff024 and #ffe510 on the hooks), and that step shows across the mitre once the hairline there is closed. So the two start in the mean of their colours.
 	info.forEach((r, i) => {
-		if (r.wrap === undefined || r.wrap < i) { return; }
+		if (r.bend === undefined || r.bend < i) { return; }
 
-		const [a, b] = [r.ridge.light, info[r.wrap].ridge.light];
+		const [a, b] = [r.ridge.light, info[r.bend].ridge.light];
 
 		a.c0 = b.c0 = hex([1, 3, 5].map((p) => (parseInt(a.c0.slice(p, p + 2), 16) + parseInt(b.c0.slice(p, p + 2), 16)) / 2));
 	});
@@ -854,18 +884,32 @@ for (const crystal of CRYSTALS) {
 		// left a wedge beside the junction that neither line covered. (The bright line has a shadow only on the outside, so w on that side is the outside; both edges of a shadow are.)
 		if (outer && Math.abs(dot(outer, r.n)) > 0.05) { start = (w) => (Math.sign(w) === r.side ? add(add(J, mul(r.d, w * dot(outer, r.d) / dot(outer, r.n))), mul(r.n, w)) : mitre(w)); }
 
-		const endAt = (w, t) => add(add(J, mul(sub(r.to, J), t)), mul(r.n, w));
+		const endAt = (w, t) => pointOn(r.curve, t, w);
 		const tip = r.tip;
 		let stop = 1; // where the full width ends
 
-		while (stop > 0.3 && ![lo, hi].every((w) => inside(hull, ...endAt(w, stop)))) { stop -= 0.002; }
+		while (stop > 0.3 && ![lo, hi].every((w) => inside(room, ...endAt(w, stop)))) { stop -= 0.002; }
 
 		const end = (w) => endAt(w, stop);
-		const points = lo < 0 && hi > 0 ? [start(lo), J, start(hi), end(hi), tip, end(lo)] : [start(lo), start(hi), end(hi), tip, end(lo)];
-
+		const sweep = r.curve.straight ? 0 : r.curve.sweep;
 		const colour = paint(fill);
+		const tau = travelAt(r.curve, stop);
+		// from each shoulder to the tip the line narrows along an arc that leaves the shoulder in the direction of the side (a bend there, 8 to 17 degrees, was the "extreme bend"); the other
+		// side is the same arc the other way
+		const narrowing = (shoulder, backwards) => {
+			const chord = sub(tip, shoulder);
+			const across = dot([-tau[1], tau[0]], chord);
 
-		return `<path d="M${points.map(pt).join('L')}Z" fill="${colour}" stroke="${colour}" stroke-width="${SEAM}" stroke-linejoin="round"/>`;
+			if (Math.hypot(...chord) < 0.5 || Math.abs(across) < 0.02) { return 'L' + pt(backwards ? shoulder : tip); }
+
+			const rho = dot(chord, chord) / (2 * across); // the centre lies on the normal of the side at the shoulder, as far from it as from the tip
+			const flag = (rho > 0 ? 1 : 0) ^ (backwards ? 1 : 0);
+
+			return 'A' + num(Math.abs(rho)) + ' ' + num(Math.abs(rho)) + ' 0 0 ' + flag + ' ' + pt(backwards ? shoulder : tip);
+		};
+		const d = 'M' + pt(start(lo)) + (lo < 0 && hi > 0 ? 'L' + pt(J) : '') + 'L' + pt(start(hi)) + arcTowards(r.curve, hi, end(hi), sweep) + narrowing(end(hi), false) + narrowing(end(lo), true) + arcTowards(r.curve, lo, start(lo), 1 - sweep) + 'Z';
+
+		return `<path d="${d}" fill="${colour}" stroke="${colour}" stroke-width="${SEAM}" stroke-linejoin="round"/>`;
 	};
 
 	// The ridge that has no shadow (the one that leads away from the lit face) is drawn first, under everything: its start lies at the junction, where the dark lines bend round the corner

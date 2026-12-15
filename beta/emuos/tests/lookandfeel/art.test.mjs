@@ -981,18 +981,25 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 });
 
 // the ridge lines in the file, in the order they are drawn: each a thin filled pentagon (a hexagon for the bright line, which has a point at the junction), full width up to two
-// shoulders and narrowing from there to a tip in the corner of the crystal, in a gradient that fades out (the faces and pieces have no stop-opacity)
-const ridgeLinesIn = (svg) => [...svg.matchAll(/<path d="M([\d.\- L]+)Z" fill="url\(#(\w+)\)"(?: stroke="([^"]*)" stroke-width="([\d.]+)" stroke-linejoin="round")?\/>/g)].flatMap(([, d, gradient, stroke, strokeWidth]) => {
+// shoulders and narrowing from there to a tip in the corner of the crystal, in a gradient that fades out (the faces and pieces have no stop-opacity). The ridge is an arc of a circle
+// (the two long sides of a line are arcs of circles round the same centre, or straight lines where the ridge is straight): `points` and `xy` are the corners of the pentagon or hexagon,
+// `parts` the commands that lead to them.
+const ridgeLinesIn = (svg) => [...svg.matchAll(/<path d="(M[^"]*Z)" fill="url\(#(\w+)\)"(?: stroke="([^"]*)" stroke-width="([\d.]+)" stroke-linejoin="round")?\/>/g)].flatMap(([, d, gradient, stroke, strokeWidth]) => {
 	const text = (svg.match(new RegExp(`<linearGradient id="${gradient}"[\\s\\S]*?</linearGradient>`)) || [''])[0];
 
 	if (!/stop-opacity/.test(text)) { return []; }
 
-	const points = d.split('L').map((p) => p.trim());
-	const [a, b] = [points[points.length - 3], points[points.length - 1]].map((p) => p.split(' ').map(Number)); // the two shoulders, where the line stops being full width and narrows to its tip: their distance is the width of the line
+	const parts = d.slice(0, -1).match(/[MLA][^MLAZ]*/g).map((part) => ({ type: part[0], numbers: part.slice(1).trim().split(/[\s,]+/).map(Number) }));
+	const xy = parts.map(({ numbers }) => numbers.slice(-2));
+
+	if (Math.hypot(xy[0][0] - xy[xy.length - 1][0], xy[0][1] - xy[xy.length - 1][1]) < 0.01) { xy.pop(); } // the last side, an arc, ends where the path began
+
+	const points = xy.map((p) => p.join(' '));
+	const [a, b] = [xy[xy.length - 3], xy[xy.length - 1]]; // the two shoulders, where the line stops being full width and narrows to its tip: their distance is the width of the line
 	const first = text.match(/stop-color="#([0-9a-f]{6})"/)[1]; // the colour near the junction
 	const [r, g, b2] = [0, 2, 4].map((i) => parseInt(first.slice(i, i + 2), 16));
 
-	return [{ points, xy: points.map((p) => p.split(' ').map(Number)), width: Math.hypot(a[0] - b[0], a[1] - b[1]), gradient: text, colour: { r, g, b: b2 }, fill: `url(#${gradient})`, stroke, strokeWidth: Number(strokeWidth) }];
+	return [{ points, xy, parts, width: Math.hypot(a[0] - b[0], a[1] - b[1]), gradient: text, colour: { r, g, b: b2 }, fill: `url(#${gradient})`, stroke, strokeWidth: Number(strokeWidth) }];
 });
 
 // Two convex shapes overlap by how far one has to move to clear the other: the smallest overlap of their shadows on the sides of both (negative when they are apart).
@@ -1101,11 +1108,24 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 	for (const junctionPoint of meeting.keys()) {
 		const [jx, jy] = junctionPoint.split(' ').map(Number);
 		const near = shadows.filter((s) => s.xy.some(([x, y]) => Math.hypot(x - jx, y - jy) < 6));
-		const chain = new Set([near[0]]);
+		let pieces = 0;
+		const seen = new Set();
 
-		for (let again = 0; again < near.length; again++) { for (const s of near) { if (!chain.has(s) && [...chain].some((c) => gap(s, c) < 0.3)) { chain.add(s); } } }
+		for (const first of near) {
+			if (seen.has(first)) { continue; }
 
-		assert.equal(chain.size, near.length, `at the junction ${junctionPoint} the ${near.length} shadows near it form ${near.length - chain.size + 1} separate pieces: the dark lines do not meet`);
+			pieces++;
+			seen.add(first);
+
+			for (let again = 0; again < near.length; again++) { for (const s of near) { if (!seen.has(s) && [...seen].some((c) => gap(s, c) < 0.3)) { seen.add(s); } } }
+		}
+
+		// where the third ridge is a faint line with no shadow of its own (the top crystal), the shadows of the two ridges that bound the lit face run on round the junction, one chain.
+		// Where it has one (the hooks), that line runs out between them on the outside: the shadow of the vertical ridge ends against it, and the shadows of the other two, which lie
+		// in the wedge below it, meet in a mitre and run on as one bent line (as the picture has them): two pieces.
+		const faint = bare.filter((light) => light.xy[1].join(' ') === junctionPoint).length;
+
+		assert.equal(pieces, faint ? 1 : 2, `at the junction ${junctionPoint} the ${near.length} shadows near it form ${pieces} separate pieces, not ${faint ? 1 : 2}: the dark lines do not meet where they should`);
 	}
 
 	assert.ok(lines.every((line) => line.width > 0 && line.width <= 3), 'a ridge and its shadow are thin lines');
@@ -1192,6 +1212,27 @@ test('emupedia-logo.svg runs every ridge line into the corner of its crystal tha
 	assert.equal(short.length, 0, `${short.length} of ${lines.length} ridge lines end more than 3 px short of their corner, the worst ${Math.max(0, ...short.map(({ gap }) => gap)).toFixed(1)} px, the first at ${short[0] && short[0].line.points[short[0].line.points.length - 2]}`);
 });
 
+// The point s (0 to 1) of the way along a side of a ridge line from one corner to the next: a straight line, or the arc (A radius radius 0 0 sweep x y) that leads to the second.
+const pointOnSide = (from, to, part, s) => {
+	if (part.type !== 'A') { return [from[0] + (to[0] - from[0]) * s, from[1] + (to[1] - from[1]) * s]; }
+
+	const [r, , , , sweep] = part.numbers;
+	const chord = [to[0] - from[0], to[1] - from[1]];
+	const half = Math.hypot(...chord) / 2;
+	const height = Math.sqrt(Math.max(0, r * r - half * half));
+	const normal = [-chord[1] / (2 * half), chord[0] / (2 * half)];
+	const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+	const centre = [1, -1].map((k) => [middle[0] + normal[0] * height * k, middle[1] + normal[1] * height * k]).find((c) => ((chord[0] * (c[1] - from[1]) - chord[1] * (c[0] - from[0])) > 0) === (sweep === 1));
+	let turn = Math.atan2(to[1] - centre[1], to[0] - centre[0]) - Math.atan2(from[1] - centre[1], from[0] - centre[0]);
+
+	while (turn > Math.PI) { turn -= 2 * Math.PI; }
+	while (turn < -Math.PI) { turn += 2 * Math.PI; }
+
+	const angle = Math.atan2(from[1] - centre[1], from[0] - centre[0]) + turn * s;
+
+	return [centre[0] + r * Math.cos(angle), centre[1] + r * Math.sin(angle)];
+};
+
 // The lines end in the middle of the tips, not along the outline. At the base corners of the top crystal the ridge from the junction meets the arc round the ball at 2 degrees, so a
 // straight line to the corner ran along the arc for tens of px, touching it, with its shadow over the edge (reported with three crops of the tips: "lines should be in the middle of the
 // tips, now it touches"). Now each ridge bends in front of its tip, on to the bisector of the wedge, and keeps its distance from the outline until it narrows into the tip.
@@ -1216,13 +1257,13 @@ test('emupedia-logo.svg keeps the ridge lines off the outline of their crystal u
 		const n = line.xy.length;
 		const tip = lineTip(line);
 		const poly = outlines.find((o) => line.xy.every((p) => within(o, p)));
-		const sides = [[line.xy[n - 3], line.xy[n - 4]], [line.xy[n - 1], line.xy[0]]]; // from each shoulder back to the start corner on its side: the long sides of the line
+		const sides = [[line.xy[n - 4], line.xy[n - 3], line.parts[n - 3]], [line.xy[n - 1], line.xy[0], line.parts[n]]]; // the long sides of the line: from the start corner to the shoulder on one side, from the shoulder to the start corner on the other
 
-		for (const [from, to] of sides) {
+		for (const [from, to, part] of sides) {
 			const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
 
-			for (let s = 0; s <= length; s += 0.5) {
-				const p = [from[0] + (to[0] - from[0]) * s / length, from[1] + (to[1] - from[1]) * s / length];
+			for (let s = 0; s <= 1; s += 0.5 / length) {
+				const p = pointOnSide(from, to, part, s);
 
 				if (Math.hypot(p[0] - tip[0], p[1] - tip[1]) < 6) { continue; } // the last stretch narrows into the tip
 
@@ -1234,6 +1275,52 @@ test('emupedia-logo.svg keeps the ridge lines off the outline of their crystal u
 	}
 
 	assert.ok(least.gap >= 0.6, `a ridge line comes within ${least.gap.toFixed(2)} px of the outline of its crystal, at ${least.at}, before it narrows into the tip`);
+});
+
+// A ridge reaches its tip in a curve, not a bend (reported, with a crop of the left hook: "instead of the extreme bend, make the lines a curve that goes to the middle of the tip").
+// The ridge is an arc of a circle that arrives along the bisector of the tip, the sides of a line on it are arcs round the same centre, and from the shoulders, where a line stops being
+// full width, each side narrows to the tip along an arc that leaves the shoulder in the direction the side came in: the outline of a line has no corner but its tip and its start. The
+// line that bent in a corner halfway turned by 8 to 17 degrees there. (A ridge that already runs along its bisector, the one to the point of the top crystal, is straight.)
+test('emupedia-logo.svg lets every ridge line curve into the tip of its crystal: its outline has no kink where it starts to narrow, within 3 degrees', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const lines = ridgeLinesIn(svg);
+	const angleBetween = (p, q) => Math.acos(Math.max(-1, Math.min(1, (p[0] * q[0] + p[1] * q[1]) / (Math.hypot(...p) * Math.hypot(...q))))) * 180 / Math.PI;
+	// the direction of travel along a side (from one corner to the next) at its start or at its end
+	const heading = (from, to, part, atEnd) => {
+		if (part.type !== 'A') { return [to[0] - from[0], to[1] - from[1]]; }
+
+		const [r, , , , sweep] = part.numbers;
+		const chord = [to[0] - from[0], to[1] - from[1]];
+		const half = Math.hypot(...chord) / 2;
+		const height = Math.sqrt(Math.max(0, r * r - half * half));
+		const normal = [-chord[1] / (2 * half), chord[0] / (2 * half)];
+		const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+		const centre = [1, -1].map((k) => [middle[0] + normal[0] * height * k, middle[1] + normal[1] * height * k]).find((c) => ((chord[0] * (c[1] - from[1]) - chord[1] * (c[0] - from[0])) > 0) === (sweep === 1));
+		const radial = atEnd ? [to[0] - centre[0], to[1] - centre[1]] : [from[0] - centre[0], from[1] - centre[1]];
+
+		return sweep === 1 ? [-radial[1], radial[0]] : [radial[1], -radial[0]];
+	};
+	let worst = { turn: 0, at: '' };
+	let curved = 0;
+
+	assert.ok(lines.length >= 17, `${lines.length} ridge lines and shadows`);
+
+	for (const line of lines) {
+		const n = line.xy.length;
+		const [tip, shoulderHi, shoulderLo] = [line.xy[n - 2], line.xy[n - 3], line.xy[n - 1]];
+		const [side, taperHi, taperLo, sideLo] = [line.parts[n - 3], line.parts[n - 2], line.parts[n - 1], line.parts[n]]; // the path: ... side to the hi shoulder, taper to the tip, taper to the lo shoulder, side to the start
+		const kinks = [
+			angleBetween(heading(line.xy[n - 4], shoulderHi, side, true), heading(shoulderHi, tip, taperHi, false)), // at the hi shoulder: the side arrives, the taper leaves
+			angleBetween(heading(tip, shoulderLo, taperLo, true), heading(shoulderLo, line.xy[0], sideLo, false)) // at the lo shoulder
+		];
+
+		if (side.type === 'A') { curved++; }
+
+		for (const turn of kinks) { if (turn > worst.turn) { worst = { turn, at: tip.join(' ') }; } }
+	}
+
+	assert.ok(curved >= 8, `${curved} of the lines run on an arc (the ones to the base corners and the far tips, not the straight one to the point of the top crystal)`);
+	assert.ok(worst.turn <= 3, `the outline of a ridge line turns by ${worst.turn.toFixed(1)} degrees where it starts to narrow into the tip at ${worst.at}`);
 });
 
 // Lines that meet on an edge they share (two bright lines in a mitre at a junction, two dark lines round it, a bright line and the shadow beside it) are anti-aliased on that edge, each
@@ -1311,7 +1398,11 @@ test('emupedia-logo.svg joins the bright lines that bound the lit face of a crys
 			}
 		}
 
-		assert.equal(shared, 2, `at the junction ${junction} the bright lines share ${shared} start corners: the two that bound the lit face meet in a mitre inside and outside the bend (2), the third ridge is cut on its own`);
+		// With a faint third ridge (no shadow, the top crystal) the two lines that bound the lit face meet in a mitre inside and outside the bend and it is cut on its own: 2 corners shared.
+		// With a third line of its own (the hooks) all three meet in mitres, each with the next: the inside of the bend and the two sides where the third line leaves it: 3.
+		const faint = bareRidgesIn(ridgeLinesIn(svg)).some((light) => light.points[1] === junction);
+
+		assert.equal(shared, faint ? 2 : 3, `at the junction ${junction} the bright lines share ${shared} start corners, not ${faint ? 2 : 3}`);
 	}
 });
 
