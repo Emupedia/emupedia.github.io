@@ -193,7 +193,8 @@ const horizontal = (y) => line([0, y], [1, 0]);
 const shifted = (l, k, n) => line(add(l.p, mul(n, k)), l.d); // the line moved by k along the unit normal n
 const at = (l, x) => add(l.p, mul(l.d, (x - l.p[0]) / l.d[0])); // the point of a (not vertical) line that has this x
 const snap = (p, c, r) => add(c, mul(unit(sub(p, c)), r)); // the point of the circle round c, of radius r, that lies in the direction of p
-const ballLeft = { cx: 207.3, cy: 767, r: BALL_R, pic: { cx: 205.4, cy: 766.8, r: 56.6 } }; // pic: where the picture has the ball, for its colours
+// pic: where the picture has the ball, for its colours; ring and shadow: where the bright ring and the dark line inside it lie, as fractions of the ball's radius (measured on the picture)
+const ballLeft = { cx: 207.3, cy: 767, r: BALL_R, pic: { cx: 205.4, cy: 766.8, r: 56.6 }, ring: 0.86, shadow: 0.82 };
 const ballRight = { ...ballLeft, cx: mirror([ballLeft.cx, 0])[0], pic: { cx: 810.9, cy: 767.1, r: 56.5 } };
 
 // the two slanted seams on the left: between the top piece and the one at the side, and between that one and the bottom piece (the first is mirrored to the right). A seam is a centre line; the edge of each of
@@ -260,7 +261,7 @@ const CRYSTALS = [
 	HOOK,
 	mirrored(HOOK)
 ];
-const BALLS = [{ cx: AXIS, cy: 227.2, r: BALL_R, pic: { cx: 511.2, cy: 227.2, r: 63.9 } }, ballLeft, ballRight];
+const BALLS = [{ cx: AXIS, cy: 227.2, r: BALL_R, pic: { cx: 511.2, cy: 227.2, r: 63.9 }, ring: 0.823, shadow: 0.788 }, ballLeft, ballRight]; // the top ball is bigger in the picture (63.9 px against 56.6) and its ring lies further out in the ball's radius
 
 
 // ---- colour: what the picture has under a shape ---------------------------------------------------------------------------------------------------------------------------
@@ -503,9 +504,13 @@ for (const crystal of CRYSTALS) {
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
 }
 
-// a ball: a rim, a disc shaded like a sphere (a radial gradient round the highlight, three stops fitted to the picture), a bright ring and the soft highlight at the upper left
+// a ball: a rim, a disc shaded like a sphere (a radial gradient round the highlight, three stops fitted to the picture), a bright ring with a dark one against its inner edge (the
+// ring's shadow) and the soft highlight at the upper left. Measured on the picture every 15 degrees, on the two lower balls the ring's brightest line lies at 0.860 of the ball's
+// radius (48.7 of 56.6 px) and the dark line at 0.820 (46.4 px), 2.3 px inside it; on the top ball, which is bigger, at 0.823 and 0.788 (52.6 and 50.3 of 63.9 px). The dark line is a shade
+// darker than the disc on the lit side and much darker (a red orange) on the other. (The drawing had the ring at 0.812 on all three before: where the top ball's dark line is.)
+const RING_SHADOW = 1.4; // the width of the ring's shadow; the ring itself is 2 wide
 for (const ball of BALLS) {
-	const ring = ball.r * 0.812;
+	const ring = ball.r * ball.ring;
 	const around = (from, to) => { const points = []; for (let y = Math.floor(ball.cy - ball.r); y <= Math.ceil(ball.cy + ball.r); y++) { for (let x = Math.floor(ball.cx - ball.r); x <= Math.ceil(ball.cx + ball.r); x++) { const d = Math.hypot(x + 0.5 - ball.cx, y + 0.5 - ball.cy); if (d >= from && d <= to) { points.push({ x: x + 0.5, y: y + 0.5, c: pixel(ball.pic.cx + (x + 0.5 - ball.cx) * ball.pic.r / ball.r - 0.5, ball.pic.cy + (y + 0.5 - ball.cy) * ball.pic.r / ball.r - 0.5) }); } } } return points; };
 	const [cx, cy] = [num(ball.cx), num(ball.cy)];
 	const lit = [ball.cx - 0.28 * ball.r, ball.cy - 0.41 * ball.r];
@@ -522,7 +527,8 @@ for (const ball of BALLS) {
 	defs.push(`<radialGradient id="${sphere}" gradientUnits="userSpaceOnUse" cx="${num(lit[0])}" cy="${num(lit[1])}" r="${num(reach)}"><stop offset="0" stop-color="${stops[0]}"/><stop offset=".5" stop-color="${stops[1]}"/><stop offset="1" stop-color="${stops[2]}"/></radialGradient>`);
 	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ball.r)}" fill="${paint(fitFill(around(ring + 2.5, ball.r - 2)))}"/>`);
 	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ring - 0.8)}" fill="url(#${sphere})"/>`);
-	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ring)}" fill="none" stroke="#ffe83a" stroke-width="2"/>`);
+	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ball.r * ball.shadow)}" fill="none" stroke="${paint(fitFill(around(ball.r * ball.shadow - 0.5, ball.r * ball.shadow + 0.5)))}" stroke-width="${RING_SHADOW}"/>`); // the colour of the dark line in the picture, a ramp from the lit side to the other
+	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ring)}" fill="none" stroke="${paint(fitFill(around(ring - 0.7, ring + 0.7)))}" stroke-width="2"/>`); // pale yellow on the lit side, orange on the other, as in the picture
 	shapes.push(`<circle cx="${num(lit[0])}" cy="${num(lit[1])}" r="${num(0.27 * ball.r)}" fill="url(#${glow})"/>`);
 	outlines.push(`<circle cx="${cx}" cy="${cy}" r="${num(ball.r - 0.5)}"/>`);
 }
