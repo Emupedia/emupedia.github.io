@@ -841,14 +841,76 @@ test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<s
 	assert.ok(fs.readFileSync(path.join(site, 'apple-touch-icon.png')).equals(fs.readFileSync(logoFile(256))), 'apple-touch-icon.png of the site is emupedia-logo-256.png');
 
 	// The 2025 logo only exists as a picture. An SVG file that wraps a PNG (that was made once, and taken out again) is not a vector drawing, so emupedia-logo.svg must not be
-	// one: it is VectorCraft's trace of the picture (scripts/make-emuos-logo-svg.mjs), a few hundred shapes with gradients, 110 KB (art.ui.test.mjs has Chrome draw it next
-	// to the picture).
+	// one: it is drawn with shapes and gradients (scripts/make-emuos-logo-svg.mjs; art.ui.test.mjs has Chrome draw it next to the picture, and the next test looks at how it is drawn).
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 
 	assert.ok(!/<image\b|data:image\//.test(svg), 'emupedia-logo.svg does not wrap a picture');
-	assert.ok((svg.match(/<path\b/g) || []).length >= 100, 'emupedia-logo.svg is drawn with shapes');
-	assert.ok(/<linearGradient\b/.test(svg), 'emupedia-logo.svg shades its shapes with gradients');
-	assert.ok(svg.length < 250 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`);
+	assert.ok(/<path\b/.test(svg) && /<linearGradient\b/.test(svg), 'emupedia-logo.svg is drawn with shapes that are shaded with gradients');
+	assert.ok(svg.length < 100 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`);
+});
+
+// The first vector logo was VectorCraft's trace of the picture: 344 shapes and 24 colours, edges that wobble, corners rounded off, and tone steps where the trace stacked flat
+// colours. The logo is a few straight-edged crystals, a gear cut into pieces by circular arcs and three balls, so that is how the file is drawn now: a path is only lines
+// (M, L, Z) and circular arcs (A with the same radius both ways), a gradient has two stops (a smooth ramp, no steps), the balls are circles, an edge that is within 3 degrees of
+// vertical or horizontal is exactly vertical or horizontal, and every number has one decimal at most.
+test('emupedia-logo.svg is clean geometry: straight lines, circular arcs and circles, smooth gradients, no tone steps', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const paths = [...svg.matchAll(/<path\b[^>]*?\bd="([^"]*)"/g)].map((match) => match[1]);
+
+	assert.ok(paths.length >= 20, `${paths.length} paths: the pieces, their bevel facets and faces`);
+
+	const letters = new Set(paths.flatMap((d) => d.match(/[A-Za-z]/g)));
+
+	assert.deepEqual([...letters].sort(), ['A', 'L', 'M', 'Z'], 'paths use lines and arcs only, no Bezier curves');
+	assert.ok(!paths.some((d) => /\d\.\d\d/.test(d)), 'every coordinate has one decimal at most');
+
+	let straight = 0;
+	let tilted = 0;
+
+	for (const d of paths) {
+		let at = null;
+
+		for (const part of d.match(/[MLA][^MLAZ]*/g)) {
+			const numbers = part.slice(1).trim().split(/[\s,]+/).map(Number);
+
+			if (part[0] === 'A') {
+				assert.equal(numbers[0], numbers[1], `arc ${part}: a circle has one radius`);
+				assert.equal(numbers[2], 0, `arc ${part}: not rotated`);
+				assert.equal(numbers[3], 0, `arc ${part}: a small arc`);
+				at = [numbers[5], numbers[6]];
+
+				continue;
+			}
+
+			const to = [numbers[0], numbers[1]];
+
+			if (part[0] === 'L' && at) {
+				const dx = Math.abs(to[0] - at[0]);
+				const dy = Math.abs(to[1] - at[1]);
+				const length = Math.hypot(dx, dy);
+
+				if (length > 30) {
+					const off = Math.min(dx, dy) / length; // sine of the angle to the nearest axis
+
+					if (off < Math.sin(3 * Math.PI / 180)) {
+						if (Math.min(dx, dy) <= 0.15) { straight++; } else { tilted++; }
+					}
+				}
+			}
+
+			at = to;
+		}
+	}
+
+	assert.ok(straight >= 20, `${straight} long edges are exactly vertical or horizontal`);
+	assert.equal(tilted, 0, `${tilted} long edges are within 3 degrees of vertical or horizontal but not exactly: a line that wobbles`);
+
+	const gradients = [...svg.matchAll(/<linearGradient\b[\s\S]*?<\/linearGradient>/g)].map((match) => match[0]);
+
+	assert.ok(gradients.length >= 10, 'the pieces are shaded with gradients');
+	assert.ok(gradients.every((gradient) => (gradient.match(/<stop\b/g) || []).length === 2), 'every linear gradient is one smooth ramp of two stops');
+	assert.ok((svg.match(/<circle\b/g) || []).length >= 3, 'the three balls are circles');
+	assert.ok(!/<filter\b|<mask\b|<clipPath\b/.test(svg), 'no filters, masks or clips: only shapes');
 });
 
 test('every favicon, touch icon and share picture that the pages and the manifest name is a file, and a square of the size its name says', () => {
