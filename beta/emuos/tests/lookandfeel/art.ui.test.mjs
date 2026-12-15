@@ -151,7 +151,7 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 
 // emupedia-logo.svg is the page's icon (index.html names it as the image/svg+xml icon, which browsers prefer to the .png and .ico ones) and the logo of the README. It has to
 // be a real vector drawing of the 2025 logo, made by scripts/make-emuos-logo-svg.mjs (straight edges, circular arcs and gradients, with the colours of the picture; art.test.mjs
-// looks at how it is drawn). Chrome draws it next to the picture it was drawn from, over white at 256 px: measured, it differs from it by 3.1 of 255 on average (the soft shadow
+// looks at how it is drawn). Chrome draws it next to the picture it was drawn from, over white at 256 px: measured, it differs from it by 3.3 of 255 on average (the soft shadow
 // and the blur of the picture are not in the drawing, and the drawing is symmetric where the picture is off by a few px: moved seams and corners, balls of one size, one hub circle;
 // before that it was 2.3), the old vector logo (a sun with a thick black outline) by much more and with a hundred dark pixels or more.
 test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the picture it was drawn from', async (t) => {
@@ -201,4 +201,103 @@ test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the pi
 
 	assert.ok(result.difference < 4.5,`Chrome draws emupedia-logo.svg ${result.difference.toFixed(1)} of 255 away from the 2025 logo on average, it is another picture`);
 	assert.ok(result.dark < 20, `${result.dark} dark pixels in emupedia-logo.svg, the outline of the old logo`);
+});
+
+// The bevel of the gear pieces has a profile across each edge in the picture (a thin dark rim, a band, a thin pale or bright line where the bevel meets the face, the face) and
+// that is what the drawing has to show along its edges (reported: "there is a wrong color and missing border highlights on all elements", with a red box on a brown wedge in the
+// left bevel of the top right piece and no pale line along it). The drawing's edges lie a few px off the picture's (the seams are regular), so the profiles are compared from the
+// first opaque pixel of each, edge by edge, over 60 or so rows: the mean difference of the colours at depths 1 to 17 px, and for the edge that faces the light the pale line (blue
+// channel high, 6 to 14 px in; the face and the band have none).
+test('emupedia-logo.svg has the bevel profile of the picture across the edges of the gear pieces: its colours, and the pale line along the lit edge', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var raster = async function (src) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1024;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(await load(src), 0, 0, 1024, 1024);
+
+			return context.getImageData(0, 0, 1024, 1024).data;
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var png = await raster(folder + 'emupeda-2025-logo-v2.png');
+		var svg = await raster(folder + 'emupedia-logo.svg');
+		// name, scan along x or y, direction, first and last row, where to start scanning
+		var probes = [['top right piece, left edge (lit)', 'x', 1, 322, 380, 500], ['top left piece, right edge (away from the light)', 'x', -1, 322, 380, 530], ['bottom right piece, top edge', 'y', 1, 690, 760, 604], ['bottom piece, right edge (away from the light)', 'x', -1, 760, 790, 560]];
+		var alpha = function (data, x, y) { return data[(y * 1024 + x) * 4 + 3]; };
+		var profiles = function (data, probe) {
+			var rows = {};
+
+			for (var v = probe[3]; v <= probe[4]; v += 2) {
+				for (var pos = probe[5], step = 0; step < 60; pos += probe[2], step++) {
+					var x = probe[1] === 'x' ? pos : v;
+					var y = probe[1] === 'x' ? v : pos;
+					var before = probe[1] === 'x' ? alpha(data, pos - probe[2], v) : alpha(data, v, pos - probe[2]);
+
+					if (alpha(data, x, y) >= 200 && before < 120) {
+						rows[v] = [];
+
+						for (var j = 0; j < 18; j++) {
+							var px = probe[1] === 'x' ? pos + probe[2] * j : v;
+							var py = probe[1] === 'x' ? v : pos + probe[2] * j;
+							var i = (py * 1024 + px) * 4;
+
+							rows[v].push([data[i], data[i + 1], data[i + 2]]);
+						}
+
+						break;
+					}
+				}
+			}
+
+			return rows;
+		};
+		var out = [];
+
+		probes.forEach(function (probe) {
+			var a = profiles(png, probe);
+			var b = profiles(svg, probe);
+			var sum = 0;
+			var count = 0;
+			var blue = [[], []];
+
+			Object.keys(a).forEach(function (v) {
+				if (!b[v]) { return; }
+
+				for (var j = 1; j < 18; j++) {
+					for (var c = 0; c < 3; c++) { sum += Math.abs(a[v][j][c] - b[v][j][c]); count++; }
+				}
+
+				for (var k = 0; k < 18; k++) { blue[0][k] = (blue[0][k] || 0) + a[v][k][2]; blue[1][k] = (blue[1][k] || 0) + b[v][k][2]; }
+			});
+
+			out.push({ name: probe[0], rows: count / 51, difference: sum / count, blue: [0, 1].map(function (w) { return Math.max.apply(null, blue[w].slice(6, 15).map(function (s) { return s * 3 / count * 17; })); }) });
+		});
+
+		return out;
+	}())`);
+
+	for (const probe of result) {
+		assert.ok(probe.rows >= 12, `${probe.name}: ${probe.rows} rows in both the picture and the drawing`);
+		assert.ok(probe.difference < 8, `${probe.name}: the bevel of the drawing is ${probe.difference.toFixed(1)} of 255 away from the picture's on average (the colours across the edge), over ${probe.rows} rows`);
+	}
+
+	const [lit] = result; // the pale line of the lit edge: the picture's blue channel peaks at 150, a band without the line stays under 20
+
+	assert.ok(lit.blue[0] > 100 && lit.blue[1] > 80, `${lit.name}: the pale line along the bevel (blue ${lit.blue[0].toFixed(0)} in the picture, ${lit.blue[1].toFixed(0)} in the drawing)`);
 });
