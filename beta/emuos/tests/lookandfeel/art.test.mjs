@@ -980,40 +980,86 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 	assert.ok(centres.every((c) => Math.hypot(c[0] - HUB.x, c[1] - HUB.y) < 1), `the five hub arcs share the centre ${HUB.x} ${HUB.y} (to 1 px): ${centres.map((c) => c.map((v) => v.toFixed(1)).join(' ')).join(' | ')}`);
 });
 
-// The faces of a crystal meet in ridges, which the picture draws as thin lines (bright yellow where they face the light, darker where they do not). The faces are filled away from
-// their borders, so without the ridge lines the crystals are flat shapes with hard seams (that was reported: "the ridges have some color which is missing in the SVG"). Each ridge is
-// a thin stroked line that runs from the junction of a crystal to one of its corners, in a gradient of two stops that fades out towards the corner: the top crystal has four
-// (the tip and three base corners), each of the two hooks three.
-test('emupedia-logo.svg draws the ridges of the three crystals as thin lines from each junction to each corner, coloured like the picture', () => {
+// The faces of a crystal meet in ridges, which the picture draws as a pair of thin lines: a bright yellow one on the side that faces the light and, right beside it, a dark red one
+// (its shadow). The faces are filled away from their borders, so without the lines the crystals are flat shapes with hard seams (reported twice: "the ridges have some color which
+// is missing in the SVG", then "those ridges also have some shadows that are missing"). Each ridge is a thin line that runs from the junction of a crystal to one of its
+// corners, in a gradient of two stops that fades out towards the corner: the top crystal has four (the tip and three base corners), each of the two hooks three. The shadow is
+// a second, thinner line along the first, shifted to the side the picture has it on (the short ridge on the top crystal, to the notch, has none). The lines are drawn as thin
+// quadrilaterals whose starts are mitred where the ridges meet, so that they do not lie over one another (reported: "there is a strange overlap", at a junction).
+test('emupedia-logo.svg draws the ridges of the three crystals as a bright line and a dark shadow beside it, from each junction to each corner, coloured like the picture', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
-	const ridges = [...svg.matchAll(/<path d="M([\d.\- ]+)L([\d.\- ]+)" fill="none" stroke="url\(#(\w+)\)" stroke-width="([\d.]+)"\/>/g)].map(([, from, to, gradient, width]) => ({ from, to, gradient, width: Number(width) }));
+	// a ridge line is a thin filled quadrilateral (a pentagon for the bright line, which has a point at the junction) in a gradient that fades out: the faces and pieces have no stop-opacity
+	const lines = [...svg.matchAll(/<path d="M([\d.\- L]+)Z" fill="url\(#(\w+)\)"\/>/g)].flatMap(([, d, gradient]) => {
+		const text = (svg.match(new RegExp(`<linearGradient id="${gradient}"[\\s\\S]*?</linearGradient>`)) || [''])[0];
+
+		if (!/stop-opacity/.test(text)) { return []; }
+
+		const points = d.split('L').map((p) => p.trim());
+		const [a, b] = points.slice(-2).map((p) => p.split(' ').map(Number)); // the last two corners are the square end at the corner of the crystal: its length is the width of the line
+		const first = text.match(/stop-color="#([0-9a-f]{6})"/)[1]; // the colour near the junction
+		const [r, g, b2] = [0, 2, 4].map((i) => parseInt(first.slice(i, i + 2), 16));
+
+		return [{ points, xy: points.map((p) => p.split(' ').map(Number)), width: Math.hypot(a[0] - b[0], a[1] - b[1]), gradient: text, colour: { r, g, b: b2 } }];
+	});
+	const ridges = lines.filter((line) => line.points.length === 5); // the bright lines have a point at the junction of their crystal, where they all meet: [start, junction, start, end, end]
+	const shadows = lines.filter((line) => line.points.length === 4); // a shadow starts beside it
+	const meeting = new Map();
+
+	for (const ridge of ridges) { meeting.set(ridge.points[1], (meeting.get(ridge.points[1]) || 0) + 1); }
 
 	assert.equal(ridges.length, 10, `${ridges.length} ridge lines: 4 on the top crystal and 3 on each hook`);
-	assert.ok(ridges.every((ridge) => ridge.width > 0 && ridge.width <= 3), 'a ridge is a thin line');
+	assert.equal(ridges.length + shadows.length, lines.length, 'a line is a pentagon (bright) or a quadrilateral (shadow)');
+	assert.deepEqual([...meeting.values()].sort(), [3, 3, 4], 'the ridges of a crystal meet at one junction: 4, 3 and 3');
 
-	const junctions = new Map();
+	// and they only meet there: nothing lies over the next ridge. (First version: stroked lines with square ends; at the junction the corner of one line lay over the next ridge and the
+	// shadow of one stuck out past it, "a strange overlap".) Two convex shapes overlap by how far one has to move to clear the other (the smallest overlap of their shadows on the
+	// sides of both); the bands of one ridge (line and shadow) lie against each other on purpose, those of different ridges may only touch, along the line between them.
+	const overlap = (p, q) => {
+		let least = Infinity;
 
-	for (const ridge of ridges) { junctions.set(ridge.from, (junctions.get(ridge.from) || 0) + 1); }
+		for (const shape of [p.xy, q.xy]) {
+			for (let i = 0; i < shape.length; i++) {
+				const [x0, y0] = shape[i];
+				const [x1, y1] = shape[(i + 1) % shape.length];
+				const axis = [y0 - y1, x1 - x0];
+				const length = Math.hypot(...axis);
 
-	assert.deepEqual([...junctions.values()].sort(), [3, 3, 4], 'the ridges of a crystal start at one junction: 4, 3 and 3');
+				if (!length) { continue; }
 
-	for (const ridge of ridges) {
-		const gradient = svg.match(new RegExp(`<linearGradient id="${ridge.gradient}"[\\s\\S]*?</linearGradient>`))[0];
-		const colours = [...gradient.matchAll(/stop-color="#([0-9a-f]{6})"/g)].map((match) => match[1]);
+				const span = (s) => { const d = s.xy.map(([x, y]) => (x * axis[0] + y * axis[1]) / length); return [Math.min(...d), Math.max(...d)]; };
+				const [[lo1, hi1], [lo2, hi2]] = [span(p), span(q)];
 
-		assert.equal(colours.length, 2, 'a ridge is a ramp of two stops');
-		assert.ok(/stop-opacity/.test(gradient), 'a ridge fades out towards its corner');
+				least = Math.min(least, Math.min(hi1, hi2) - Math.max(lo1, lo2));
+			}
+		}
+
+		return least;
+	};
+	const tip = (line) => line.xy.slice(-2).reduce((sum, [x, y]) => [sum[0] + x / 2, sum[1] + y / 2], [0, 0]); // the middle of its square end
+	let worst = 0;
+
+	for (let i = 0; i < lines.length; i++) {
+		for (let j = i + 1; j < lines.length; j++) {
+			const [t1, t2] = [tip(lines[i]), tip(lines[j])];
+
+			if (Math.hypot(t1[0] - t2[0], t1[1] - t2[1]) < 4) { continue; } // the line and the shadow of one ridge end at the same corner
+
+			worst = Math.max(worst, overlap(lines[i], lines[j]));
+		}
 	}
 
-	// the ridges that face the light are bright lines: most of them start in a clearly yellow colour (green channel high, blue channel low)
-	const bright = ridges.filter((ridge) => {
-		const [, hex] = svg.match(new RegExp(`<linearGradient id="${ridge.gradient}"[\\s\\S]*?stop-color="#([0-9a-f]{6})"`));
-		const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+	assert.ok(worst < 0.25, `ridge lines of different ridges overlap by up to ${worst.toFixed(2)} px (a pixel is 1; they may touch along the bisector, within the rounding of the coordinates)`);
+	assert.ok(lines.every((line) => line.width > 0 && line.width <= 3), 'a ridge and its shadow are thin lines');
+	assert.ok(lines.every((line) => (line.gradient.match(/<stop\b/g) || []).length === 2 && /stop-opacity/.test(line.gradient)), 'every line is a ramp of two stops that fades out towards its corner');
 
-		return r > 240 && g > 190 && b < 120;
-	});
+	// the ridges that face the light are bright lines: most of them start in a clearly yellow colour (green channel high, blue channel low)
+	const bright = ridges.filter(({ colour }) => colour.r > 240 && colour.g > 190 && colour.b < 120);
 
 	assert.ok(bright.length >= 5, `${bright.length} of the ridges are bright yellow lines`);
+
+	// and next to them runs the shadow: a dark red line (red high, green low), on most of the ridges
+	assert.ok(shadows.length >= 8, `${shadows.length} shadow lines beside the ridges`);
+	assert.ok(shadows.every(({ colour }) => colour.r > 150 && colour.g < 140), 'a shadow is a dark red or orange line, darker than the faces it lies between');
 });
 
 test('every favicon, touch icon and share picture that the pages and the manifest name is a file, and a square of the size its name says', () => {
