@@ -101,6 +101,44 @@ test('the Start menu lists the catalog folders that ask for it, with their progr
 		assert.deepEqual(appLabels(list, 'Beta Folder'), ['BetaOne', 'BetaThree', 'BetaTwo']);
 	});
 
+	await t.test('the first item is Windows Update with Look and feel mode on and EmuOS Update without it, the U of Update underlined, and it follows the mode', async () => {
+		const first = () => page.eval(`(function () {
+			var $label = $('ul[data-menu-type=start]').first().children('li[data-start-icon=update]').find('.emuos-start-menu-item-text').first();
+
+			return { text: $label.text(), html: $label.html() };
+		}())`);
+		const underlined = '<span class="emuos-start-menu-mnemonic">U</span>pdate';
+
+		await page.reload(on95);
+
+		let item = await first();
+
+		assert.equal(item.text, 'Windows Update', 'on at start');
+		assert.ok(item.html.includes(underlined), item.html);
+
+		await page.reload(off95);
+		item = await first();
+		assert.equal(item.text, 'EmuOS Update', 'off at start');
+		assert.ok(item.html.includes(underlined), 'the U of Update, not the u of EmuOS: ' + item.html);
+
+		// the Start menu has been opened once, which rebuilds the labels of its items; the name must still follow the mode
+		await page.run("$('.emuos-taskbar-start-button').first().trigger('click')");
+		await page.waitFor("$('ul[data-menu-type=start]').first().is(':visible')");
+		item = await first();
+		assert.equal(item.text, 'EmuOS Update', 'off, the menu open');
+		await page.openDesktopMenu();
+		await page.chooseMenu('Themes', 'Look and feel mode');
+		item = await first();
+		assert.equal(item.text, 'Windows Update', 'switched on while the page is open');
+		assert.ok(item.html.includes(underlined), item.html);
+
+		await page.openDesktopMenu();
+		await page.chooseMenu('Themes', 'Look and feel mode');
+		item = await first();
+		assert.equal(item.text, 'EmuOS Update', 'switched off again');
+		assert.ok(item.html.includes(underlined), item.html);
+	});
+
 	await t.test('a program starts when it is chosen, by Enter or by a click, and the menu closes', async () => {
 		for (const how of ['enter', 'click']) {
 			await page.reload(on95);

@@ -62,7 +62,7 @@
 	width: 21px;
 	background-color: var(--start-menu-sidebar);
 	background-image:
-		url(../../../../images/themes/windows-98/win98start.png),
+		var(--start-menu-banner),
 		linear-gradient(
 			to bottom,
 			var(--start-menu-sidebar) 0%,
@@ -74,6 +74,31 @@
 	background-position: bottom left, center;
 	background-size: 21px auto, 100% 100%;
 	pointer-events: none;
+}
+
+/* The banner at the bottom of the sidebar: EmuOS and the number of the theme; with Look and feel mode on (class lookandfeel-on on the html element) the banner of that Windows */
+.theme-windows-95 [data-menu-type=start].emuos-start-menu {
+	--start-menu-banner: url(../../../../images/themes/emuos/start-95.png);
+}
+
+.theme-windows-98 [data-menu-type=start].emuos-start-menu {
+	--start-menu-banner: url(../../../../images/themes/emuos/start-98.png);
+}
+
+.theme-windows-me [data-menu-type=start].emuos-start-menu {
+	--start-menu-banner: url(../../../../images/themes/emuos/start-me.png);
+}
+
+.theme-windows-95.lookandfeel-on [data-menu-type=start].emuos-start-menu {
+	--start-menu-banner: url(../../../../images/themes/windows-95/win95start.png);
+}
+
+.theme-windows-98.lookandfeel-on [data-menu-type=start].emuos-start-menu {
+	--start-menu-banner: url(../../../../images/themes/windows-98/win98start.png);
+}
+
+.theme-windows-me.lookandfeel-on [data-menu-type=start].emuos-start-menu {
+	--start-menu-banner: url(../../../../images/themes/windows-me/winmestart.png);
 }
 
 .theme-windows-95 [data-menu-type=start].emuos-start-menu > .ui-menu-item,

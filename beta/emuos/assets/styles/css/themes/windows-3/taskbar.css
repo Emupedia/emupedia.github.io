@@ -68,11 +68,16 @@
 	line-height: 18px;
 }
 
+/* Look and feel mode off: the EmuOS logo; with the mode on (class lookandfeel-on on the html element) the Windows flag */
 .theme-windows-3 .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon {
-	background-image: url(../../../../images/themes/icons/windows-9x/start.png);
+	background-image: url(../../../../images/themes/icons/emuos/start.png);
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: 16px 16px;
+}
+
+.theme-windows-3.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon {
+	background-image: url(../../../../images/themes/icons/windows-9x/start.png);
 }
 
 /*.theme-windows-3 .emuos-taskbar .ui-button.ui-state-active .ui-button-text::before {

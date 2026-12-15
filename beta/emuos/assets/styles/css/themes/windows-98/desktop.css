@@ -1,9 +1,15 @@
 .theme-windows-98 .emuos-desktop {
-	background-color: #76abd5;
-	background-image: url(../../../../images/themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png);
+	background-color: #000;
+	background-image: url(../../../../images/themes/wallpapers/windows-98/emuos-98-remastered-1920x1080.png);
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: cover;
+}
+
+/* Look and feel mode on: the Windows 98 logo on the wallpaper (the html element has the class lookandfeel-on); without it the wallpaper has the logo of EmuOS */
+.theme-windows-98.lookandfeel-on .emuos-desktop {
+	background-color: #76abd5;
+	background-image: url(../../../../images/themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png);
 }
 
 .theme-windows-98 .emuos-desktop-icon {

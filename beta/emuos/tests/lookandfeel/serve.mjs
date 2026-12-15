@@ -6,7 +6,7 @@
 //   start: folders that are listed in the Start menu, for the Start menu tests
 //   big: one folder with 24 programs in the Start menu, for the tests of menus that must fit the screen
 //   real: serves the repository with the real catalog
-// Then open http://127.0.0.1:<port>/beta/emuos/index.html
+// Then open http://127.0.0.1:<port>/beta/emuos/index.html (or /beta/emuos/, and /beta/emuos is sent there)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,6 +34,13 @@ http.createServer((req, res) => {
 	}
 
 	if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+		// a folder without the slash goes to the folder with it, as the real site does: the page's relative paths (assets/...) need the slash to resolve inside the folder
+		if (!url.pathname.endsWith('/')) {
+			res.writeHead(301, { Location: url.pathname + '/' + url.search });
+			res.end();
+			return;
+		}
+
 		file = path.join(file, 'index.html');
 	}
 

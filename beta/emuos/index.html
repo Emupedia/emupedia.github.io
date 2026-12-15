@@ -209,10 +209,6 @@
 				right: 20px;
 			}
 
-			.emuos.startup body::after {
-				display: none;
-			}
-
 			.emuos.post body::after {
 				display: none;
 			}
@@ -220,66 +216,6 @@
 			.emuos.boot body::after {
 				display: none;
 			}
-
-			/* region Startup */
-
-			.emuos .emuos-startup {
-				display: none;
-			}
-
-			.emuos.startup .emuos-startup {
-				position: fixed;
-				left: 0;
-				top: 0;
-				bottom: 0;
-				right: 0;
-
-				display: block;
-				width: 100%;
-				height: 100%;
-
-				background-color: #333;
-				color: #fff;
-			}
-
-			/*noinspection CssUnusedSymbol*/
-			.emuos.startup .emuos-startup .emuos-startup-container {
-				width: 100%;
-				height: 100%;
-
-				border: none;
-				border-collapse: collapse;
-				border-spacing: 0;
-			}
-
-			/*noinspection CssUnusedSymbol*/
-			.emuos.startup .emuos-startup .emuos-startup-screen {
-				text-align: center;
-				color: #fff;
-			}
-
-			.emuos.startup .emuos-startup .emuos-startup-screen table {
-				border: 1px solid #fff;
-				margin: auto;
-			}
-
-			.emuos.startup .emuos-startup .emuos-startup-screen td {
-				text-align: left;
-				width: 320px;
-				height: 200px;
-			}
-
-			.emuos.startup .emuos-startup .emuos-startup-screen td a {
-				display: block;
-			}
-
-			.emuos.startup .emuos-startup .emuos-startup-screen img {
-				display: block;
-				width: 100%;
-				height: 100%;
-			}
-
-			/* endregion */
 
 			/* region Boot */
 
@@ -468,10 +404,15 @@
 
 			.emuos.boot.theme-windows-3 .emuos-boot {
 				background-color: #000;
-				background-image: url(assets/images/themes/boot/windows-3/win31.png);
+				background-image: url(assets/images/themes/boot/emuos-3/emuos-31.png);
 				background-repeat: no-repeat;
 				background-position: center;
 				background-size: auto 90%;
+			}
+
+			/* Look and feel mode on (class lookandfeel-on on the html element): the Microsoft Windows card; without it the card of EmuOS */
+			.emuos.boot.theme-windows-3.lookandfeel-on .emuos-boot {
+				background-image: url(assets/images/themes/boot/windows-3/win31.png);
 			}
 
 			/*noinspection CssUnusedSymbol*/
@@ -500,10 +441,15 @@
 				width: 100%;
 				height: 100%;
 
-				background-image: url(assets/images/themes/boot/windows-95/windows-95-transparent.png);
+				background-image: url(assets/images/themes/boot/emuos-95/emuos-95-transparent.png);
 				background-repeat: no-repeat;
 				background-position: center;
 				background-size: contain;
+			}
+
+			/* Look and feel mode off: EmuOS's own art. Mode on: the Windows logo (the html element has the class lookandfeel-on, which the script at the end of the page sets) */
+			.emuos.boot.theme-windows-95.lookandfeel-on .emuos-boot .emuos-boot-container {
+				background-image: url(assets/images/themes/boot/windows-95/windows-95-transparent.png);
 			}
 
 			.emuos.boot.theme-windows-95 .emuos-boot .emuos-boot-container::after {
@@ -545,7 +491,7 @@
 
 			.emuos.boot.theme-windows-98 .emuos-boot {
 				background-color: #76abd5;
-				background-image: url(assets/images/themes/boot/windows-98/background.png);
+				background-image: url(assets/images/themes/boot/emuos-98/background.png);
 				background-repeat: no-repeat;
 				background-position: center;
 				background-size: cover;
@@ -555,10 +501,19 @@
 				width: 100%;
 				height: 100%;
 
-				background-image: url(assets/images/themes/boot/windows-98/windows-98-transparent.png);
+				background-image: url(assets/images/themes/boot/emuos-98/emuos-98-transparent.png);
 				background-repeat: no-repeat;
 				background-position: center;
 				background-size: contain;
+			}
+
+			/* Look and feel mode off: EmuOS's own art. Mode on: the Windows logo (the html element has the class lookandfeel-on, which the script at the end of the page sets) */
+			.emuos.boot.theme-windows-98.lookandfeel-on .emuos-boot {
+				background-image: url(assets/images/themes/boot/windows-98/background.png);
+			}
+
+			.emuos.boot.theme-windows-98.lookandfeel-on .emuos-boot .emuos-boot-container {
+				background-image: url(assets/images/themes/boot/windows-98/windows-98-transparent.png);
 			}
 
 			.emuos.boot.theme-windows-98 .emuos-boot .emuos-boot-container::after {
@@ -600,10 +555,15 @@
 
 			.emuos.boot.theme-windows-me .emuos-boot {
 				background-color: #fff;
-				background-image: url(assets/images/themes/boot/windows-me/windows-me-transparent.png);
+				background-image: url(assets/images/themes/boot/emuos-me/emuos-me-transparent.png);
 				background-repeat: no-repeat, no-repeat;
 				background-position: center, center;
 				background-size: contain, cover;
+			}
+
+			/* Look and feel mode off: EmuOS's own art. Mode on: the Windows logo (the html element has the class lookandfeel-on, which the script at the end of the page sets) */
+			.emuos.boot.theme-windows-me.lookandfeel-on .emuos-boot {
+				background-image: url(assets/images/themes/boot/windows-me/windows-me-transparent.png);
 			}
 
 			.emuos.boot.theme-windows-me .emuos-boot .emuos-boot-container::after {
@@ -1256,25 +1216,6 @@
 		<!-- endregion -->
 	</head>
 	<body>
-		<div class="emuos-startup">
-			<table class="emuos-startup-container">
-				<tr>
-					<td>
-						<div class="emuos-startup-screen">
-							<h1>Choose theme:</h1>
-							<table>
-								<tr>
-									<td><a class="emuos-theme" href="javascript:" onclick="$sys.setTheme('windows-95')"><img src="assets/images/themes/boot/windows-95/windows-95-remastered.png" alt="" /></a></td>
-									<td><a class="emuos-theme" href="javascript:" onclick="$sys.setTheme('windows-98')"><img src="assets/images/themes/boot/windows-98/windows-98-remastered.png" alt="" /></a></td>
-									<td><a class="emuos-theme" href="javascript:" onclick="$sys.setTheme('windows-me')"><img src="assets/images/themes/boot/windows-me/windows-me-remastered.png" alt="" /></a></td>
-								</tr>
-							</table>
-						</div>
-					</td>
-				</tr>
-			</table>
-		</div>
-
 		<div class="emuos-boot">
 			<table class="emuos-boot-container">
 				<tr>
@@ -1318,28 +1259,54 @@
 
 			// noinspection ThisExpressionReferencesGlobalObjectJS
 			(function(global) {
+				// A visitor who has no saved theme gets this one: the first start of Windows Me (the POST screen, then the desktop). setTheme saves it as if it had been chosen.
+				var defaultTheme = 'windows-me';
+
 				global.$sys.setTheme = function(theme) {
 					var simpleStorage = null;
 
-					if (typeof global.localStorage.getItem === 'function') {
-						try {
-							simpleStorage = global.JSON.parse(global.localStorage.getItem('simpleStorage'));
-							simpleStorage.theme = theme;
-						} catch (e) {
-							simpleStorage = {};
-							simpleStorage.theme = theme;
-						}
+					try {
+						simpleStorage = global.JSON.parse(global.localStorage.getItem('simpleStorage'));
+					} catch (e) {}
 
-						var htmlElement = global.document.getElementsByTagName('html')[0];
-						htmlElement.className = 'emuos post';
+					if (simpleStorage === null || typeof simpleStorage !== 'object') {
+						simpleStorage = {};
+					}
 
-						if (typeof global.localStorage.setItem === 'function') {
-							try {
-								global.localStorage.setItem('simpleStorage', global.JSON.stringify(simpleStorage));
-							} catch (e) {}
-						}
+					simpleStorage.theme = theme;
+					global.document.getElementsByTagName('html')[0].className = 'emuos post';
 
-						boot(theme, true);
+					try {
+						global.localStorage.setItem('simpleStorage', global.JSON.stringify(simpleStorage));
+					} catch (e) {}
+
+					boot(theme, true);
+				}
+
+				// Look and feel mode, as the browser keeps it: only a stored true turns it on (EmuOS._getLookAndFeelSettings reads it the same way). It decides which art
+				// the boot screens draw, so it is read before any other script has run; the class lookandfeel-on tells the style sheets.
+				function lookAndFeelOn() {
+					try {
+						var stored = global.JSON.parse(global.localStorage.getItem('simpleStorage'));
+
+						return stored !== null && typeof stored === 'object' && stored.lookandfeel === true;
+					} catch (e) {
+						return false;
+					}
+				}
+
+				function bootClass(theme) {
+					return 'emuos boot theme-' + theme + (lookAndFeelOn() ? ' lookandfeel-on' : '');
+				}
+
+				// The theme the browser has saved, or null when it has none (no storage, unreadable state, no theme, an empty or odd one).
+				function savedTheme() {
+					try {
+						var stored = global.JSON.parse(global.localStorage.getItem('simpleStorage'));
+
+						return stored !== null && typeof stored === 'object' && typeof stored.theme === 'string' && stored.theme !== '' ? stored.theme : null;
+					} catch (e) {
+						return null;
 					}
 				}
 
@@ -1347,11 +1314,17 @@
 					var htmlElement = global.document.getElementsByTagName('html')[0];
 
 					if (first) {
-						global.document.getElementsByTagName('audio')[0].play();
+						try {
+							var played = global.document.getElementsByTagName('audio')[0].play();
+
+							if (played && typeof played.catch === 'function') {
+								played.catch(function() {});
+							}
+						} catch (e) {}
 
 						setTimeout(function() {
 							bootProgress(function() {
-								htmlElement.className = 'emuos boot theme-' + theme;
+								htmlElement.className = bootClass(theme);
 
 								var el = global.document.createElement('script');
 								el.type = 'text/javascript';
@@ -1361,7 +1334,7 @@
 							});
 						}, 1000);
 					} else {
-						htmlElement.className = 'emuos boot theme-' + theme;
+						htmlElement.className = bootClass(theme);
 
 						var el = global.document.createElement('script');
 						el.type = 'text/javascript';
@@ -1470,7 +1443,7 @@
 						'Verifying DMI Pool Data ............<br />',
 						'Boot from CD :<br />',
 						// 'DISK BOOT FAILURE, INSERT SYSTEM DISK AND PRESS ENTER<span class="cursor">&nbsp;</span><br />',
-						'Starting Windows...<span class="cursor">&nbsp;</span><br />',
+						'Starting ' + (lookAndFeelOn() ? 'Windows' : 'EmuOS') + '...<span class="cursor">&nbsp;</span><br />',
 						'<br />',
 						'<br />',
 						'<br />',
@@ -1509,41 +1482,13 @@
 				(function start() {
 					document.body.setAttribute('build', 'EmuOS v1.0 Beta\u000D\u000ABuild ' + $sys.api.get_version() + '\u000D\u000ADate ' + $sys.api.get_date());
 
-					var htmlElement = global.document.getElementsByTagName('html')[0];
+					var theme = savedTheme();
 
-					if (typeof global.localStorage !== 'undefined') {
-						var simpleStorage = null;
-
-						if (typeof global.localStorage.getItem === 'function') {
-							try {
-								simpleStorage = global.JSON.parse(global.localStorage.getItem('simpleStorage'));
-
-								if (simpleStorage !== null) {
-									if (typeof simpleStorage === 'object') {
-										if (typeof simpleStorage.theme !== 'undefined') {
-											if (simpleStorage.theme !== '') {
-												htmlElement.className = 'emuos post';
-												boot(simpleStorage.theme, false);
-											} else {
-												htmlElement.className = 'emuos startup';
-											}
-										} else {
-											htmlElement.className = 'emuos startup';
-										}
-									} else {
-										htmlElement.className = 'emuos startup';
-									}
-								} else {
-									htmlElement.className = 'emuos startup';
-								}
-							} catch (e) {
-								htmlElement.className = 'emuos startup';
-							}
-						} else {
-							htmlElement.className = 'emuos startup';
-						}
+					if (theme !== null) {
+						global.document.getElementsByTagName('html')[0].className = 'emuos post';
+						boot(theme, false);
 					} else {
-						htmlElement.className = 'emuos startup';
+						global.$sys.setTheme(defaultTheme);
 					}
 				})();
 			})(this);

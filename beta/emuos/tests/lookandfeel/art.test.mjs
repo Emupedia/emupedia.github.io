@@ -1,0 +1,892 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+// The page script of index.html starts the page: it picks the theme to boot (the saved one, else Windows Me) and puts the class lookandfeel-on on the html element
+// when Look and feel mode is on, so that the boot screens draw the Windows logo with the mode on and EmuOS's own art without it. It runs before any other script,
+// so it is run here against a stand-in for the browser, with the saved state a visitor could have. What the style sheets draw for each class is checked in
+// art.ui.test.mjs.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const emuos = path.resolve(here, '../..');
+const html = fs.readFileSync(path.join(emuos, 'index.html'), 'utf8');
+const script = html.split('<script').map((part) => part.slice(part.indexOf('>') + 1).split('</script>')[0]).find((part) => part.includes('global.$sys.setTheme'));
+
+// Runs the page script the way a page start does. stored: what localStorage holds under "simpleStorage" (an object, a raw string or undefined); pick: a theme
+// $sys.setTheme is called with afterwards; options.storage: false for a browser with no localStorage, 'throws' for one that refuses access to it; options.sound: what
+// the audio element's play() returns. Returns every class the html element had (the last first), what was written to the storage, and how many scripts were added.
+const run = (stored, pick, options = {}) => {
+	const classes = [];
+	const written = [];
+	let scripts = 0;
+	const root = { set className(value) { classes.unshift(value); }, get className() { return classes[0] || ''; } };
+	// the text of the POST screen: what the page writes into the element of the screen, the last screen last
+	const screen = { innerHTML: '', style: {} };
+	const raw = typeof stored === 'string' ? stored : (typeof stored === 'undefined' ? null : JSON.stringify(stored));
+	const context = {
+		document: {
+			body: { setAttribute() {}, appendChild() { scripts++; } },
+			getElementsByTagName: (name) => (name === 'html' ? [root] : name === 'audio' ? [{ play: () => (options.sound ? options.sound() : undefined) }] : []),
+			getElementById: () => screen,
+			getElementsByClassName: () => [{ className: '' }],
+			createElement: () => ({ setAttribute() {} })
+		},
+		setTimeout: (fn) => fn()
+	};
+
+	if (options.storage === 'throws') {
+		Object.defineProperty(context, 'localStorage', { get() { throw new Error('SecurityError'); } });
+	} else if (options.storage !== false) {
+		context.localStorage = { getItem: () => raw, setItem: (key, value) => written.push(JSON.parse(value)) };
+	}
+
+	vm.runInNewContext(script, context);
+
+	if (pick) {
+		context.$sys.setTheme(pick);
+	}
+
+	return { className: root.className, classes, written, scripts, screen: screen.innerHTML };
+};
+const start = (...args) => run(...args).className;
+
+test('the page script of index.html was found', () => {
+	assert.ok(script, 'the script of index.html that starts the page');
+});
+
+test('boot class: with Look and feel mode on the boot screen gets lookandfeel-on, without it the class is not there', () => {
+	assert.equal(start({ theme: 'windows-95', lookandfeel: true }), 'emuos boot theme-windows-95 lookandfeel-on');
+	assert.equal(start({ theme: 'windows-98', lookandfeel: true }), 'emuos boot theme-windows-98 lookandfeel-on');
+	assert.equal(start({ theme: 'windows-me', lookandfeel: true }), 'emuos boot theme-windows-me lookandfeel-on');
+	assert.equal(start({ theme: 'windows-95', lookandfeel: false }), 'emuos boot theme-windows-95');
+	assert.equal(start({ theme: 'windows-98' }), 'emuos boot theme-windows-98');
+});
+
+test('boot class: only a stored true turns the mode on, as in the page', () => {
+	for (const value of ['true', 1, 'yes', null, [], {}]) {
+		assert.equal(start({ theme: 'windows-95', lookandfeel: value }), 'emuos boot theme-windows-95', JSON.stringify(value));
+	}
+
+	for (const raw of ['', 'not json', 'null', '[]', '"lookandfeel"', '42']) {
+		assert.doesNotMatch(start(raw), /lookandfeel-on/, JSON.stringify(raw));
+	}
+});
+
+test('saved theme: a visitor with a theme boots it, at once, and nothing is written', () => {
+	for (const theme of ['windows-95', 'windows-98', 'windows-me', 'windows-3', 'basic']) {
+		const result = run({ theme });
+
+		assert.deepEqual(result.classes, ['emuos boot theme-' + theme, 'emuos post'], theme + ': the POST class, then the boot class, without the POST screens');
+		assert.equal(result.scripts, 1, theme + ': the system is loaded');
+		assert.deepEqual(result.written, [], theme + ': the saved state is left alone');
+	}
+});
+
+test('default theme: a visitor with no saved theme gets Windows Me, with no chooser in between', () => {
+	for (const stored of [undefined, {}, { theme: '' }, { theme: null }, { theme: 5 }, { lookandfeel: false }, 'not json', 'null', '[]', '42']) {
+		const result = run(stored);
+
+		assert.equal(result.className, 'emuos boot theme-windows-me', JSON.stringify(stored));
+		assert.ok(result.classes.every((value) => !/startup/.test(value)), JSON.stringify(stored) + ': no chooser: ' + result.classes.join(' | '));
+		assert.equal(result.scripts, 1, JSON.stringify(stored) + ': the system is loaded');
+	}
+});
+
+test('default theme: it is saved like a choice, next to what the browser keeps already', () => {
+	assert.deepEqual(run(undefined).written, [{ theme: 'windows-me' }]);
+	assert.deepEqual(run({ lookandfeel: true, lookandfeelYear: 1998 }).written, [{ lookandfeel: true, lookandfeelYear: 1998, theme: 'windows-me' }]);
+	assert.deepEqual(run({ theme: '', uid: 'x' }).written, [{ theme: 'windows-me', uid: 'x' }]);
+	assert.equal(start({ lookandfeel: true }), 'emuos boot theme-windows-me lookandfeel-on', 'a visitor with the mode on and no theme boots Windows Me with the Windows logo');
+	assert.deepEqual(run('not json').written, [{ theme: 'windows-me' }], 'unreadable saved state is replaced');
+});
+
+test('default theme: it is the first start, with the POST screen, and a sound the browser may refuse does not stop it', async () => {
+	const result = run(undefined);
+
+	assert.equal(result.classes.at(-1), 'emuos post', 'the POST screen first');
+	assert.equal(result.classes[0], 'emuos boot theme-windows-me', 'then the boot of the theme');
+
+	let unhandled = null;
+	const note = (reason) => { unhandled = reason; };
+
+	process.once('unhandledRejection', note);
+
+	const refused = run(undefined, undefined, { sound: () => Promise.reject(new Error('NotAllowedError')) });
+
+	await new Promise((resolve) => setImmediate(resolve));
+	process.off('unhandledRejection', note);
+	assert.equal(refused.className, 'emuos boot theme-windows-me', 'it boots without the sound');
+	assert.equal(unhandled, null, 'the refusal is handled');
+	assert.equal(run(undefined, undefined, { sound: () => { throw new Error('no audio'); } }).className, 'emuos boot theme-windows-me', 'also when play() throws');
+});
+
+test('default theme: a browser that keeps nothing still boots Windows Me', () => {
+	for (const storage of [false, 'throws']) {
+		const result = run(undefined, undefined, { storage });
+
+		assert.equal(result.className, 'emuos boot theme-windows-me', String(storage));
+		assert.equal(result.scripts, 1, String(storage));
+		assert.deepEqual(result.written, [], String(storage));
+	}
+});
+
+test('boot class: $sys.setTheme boots the theme it is given with the mode the browser keeps, and saves it', () => {
+	assert.equal(start({ lookandfeel: true }, 'windows-98'), 'emuos boot theme-windows-98 lookandfeel-on');
+	assert.equal(start({ lookandfeel: false }, 'windows-98'), 'emuos boot theme-windows-98');
+	assert.deepEqual(run({ theme: 'windows-me' }, 'windows-98').written, [{ theme: 'windows-98' }]);
+});
+
+test('POST screen: the last line says which system starts, Windows with Look and feel mode on and EmuOS without it', () => {
+	// a first start: no saved theme, so the screens run; the mode is read from what the browser keeps
+	for (const stored of [undefined, {}, { lookandfeel: false }, { lookandfeel: 'true' }, { lookandfeel: 1 }, 'not json']) {
+		const screen = run(stored).screen;
+
+		assert.match(screen, /Starting EmuOS\.\.\./, JSON.stringify(stored) + ': EmuOS starts');
+		assert.doesNotMatch(screen, /Windows/, JSON.stringify(stored) + ': no Windows on the screen');
+	}
+
+	const on = run({ lookandfeel: true }).screen;
+
+	assert.match(on, /Starting Windows\.\.\./, 'the mode on: Windows starts');
+	assert.doesNotMatch(on, /EmuOS/, 'the mode on: no EmuOS on the screen');
+});
+
+test('the page has no theme chooser any more', () => {
+	assert.doesNotMatch(html, /Choose theme|emuos-startup|emuos-theme|class="emuos startup|showChooser/);
+	assert.ok(!/<img\b(?![^>]*\bsrc="[^"]+")/.test(html), 'every <img> has a src');
+});
+
+test('every picture the boot screens, the wallpapers, the Start button and the Start menu name is a file', () => {
+	const files = [];
+	const addCss = (text, base) => { for (const match of text.matchAll(/url\(\s*['"]?([^'")]+?)['"]?\s*\)/g)) { if (/images\/themes\//.test(match[1])) { files.push([path.resolve(base, match[1]), match[1]]); } } };
+
+	addCss(html, emuos);
+
+	for (const theme of ['windows-3', 'windows-95', 'windows-98', 'windows-me']) {
+		for (const name of ['desktop.css', 'taskbar.css']) {
+			const css = path.join(emuos, 'assets/styles/css/themes', theme, name);
+
+			addCss(fs.readFileSync(css, 'utf8'), path.dirname(css));
+		}
+	}
+
+	const startMenu = path.join(emuos, 'assets/styles/css/themes/basic/start-menu.css');
+
+	addCss(fs.readFileSync(startMenu, 'utf8'), path.dirname(startMenu));
+
+	assert.ok(files.length > 25, 'found ' + files.length + ' pictures');
+
+	const missing = files.filter(([file]) => !fs.existsSync(file)).map(([, name]) => name);
+
+	assert.deepEqual(missing, []);
+});
+
+// The EmuOS Windows 3.1 boot card stands in for an 8-colour picture of 1992: pixelated, a few colours, edges that are there or not (no anti-aliasing, no soft
+// shadows, no half-transparent pixels). Only that card is pixelated: the other EmuOS pictures (Start button, Start menu banners, wallpaper logo) are smooth. The
+// card is read here and its colours are counted.
+const readPng = (file) => {
+	const buffer = fs.readFileSync(file);
+	const chunks = {};
+	let width = 0;
+	let height = 0;
+	let depth = 0;
+	let type = 0;
+	const data = [];
+
+	for (let at = 8; at < buffer.length;) {
+		const length = buffer.readUInt32BE(at);
+		const name = buffer.toString('latin1', at + 4, at + 8);
+		const body = buffer.subarray(at + 8, at + 8 + length);
+
+		if (name === 'IHDR') {
+			width = body.readUInt32BE(0);
+			height = body.readUInt32BE(4);
+			depth = body[8];
+			type = body[9];
+		} else if (name === 'IDAT') {
+			data.push(body);
+		} else {
+			chunks[name] = body;
+		}
+
+		at += 12 + length;
+	}
+
+	const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
+	const bits = channels * depth;
+	const stride = Math.ceil(width * bits / 8);
+	const bpp = Math.max(1, bits / 8);
+	const raw = zlib.inflateSync(Buffer.concat(data));
+	const rows = [];
+	let previous = Buffer.alloc(stride);
+
+	for (let y = 0; y < height; y++) {
+		const filter = raw[y * (stride + 1)];
+		const row = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+
+		for (let i = 0; i < stride; i++) {
+			const a = i >= bpp ? row[i - bpp] : 0;
+			const b = previous[i];
+			const c = i >= bpp ? previous[i - bpp] : 0;
+			const paeth = () => { const pa = Math.abs(b - c); const pb = Math.abs(a - c); const pc = Math.abs(a + b - 2 * c); return pa <= pb && pa <= pc ? a : pb <= pc ? b : c; };
+
+			row[i] = (row[i] + [0, a, b, (a + b) >> 1, paeth()][filter]) & 255;
+		}
+
+		rows.push(row);
+		previous = row;
+	}
+
+	const pixel = (x, y) => {
+		const row = rows[y];
+
+		if (type === 3) {
+			const index = depth === 8 ? row[x] : (row[Math.floor(x * depth / 8)] >> (8 - depth - (x * depth) % 8)) & ((1 << depth) - 1);
+			const alpha = chunks.tRNS && index < chunks.tRNS.length ? chunks.tRNS[index] : 255;
+
+			return [chunks.PLTE[index * 3], chunks.PLTE[index * 3 + 1], chunks.PLTE[index * 3 + 2], alpha];
+		}
+
+		return type === 6 ? [row[x * 4], row[x * 4 + 1], row[x * 4 + 2], row[x * 4 + 3]] : [row[x * 3], row[x * 3 + 1], row[x * 3 + 2], 255];
+	};
+	const colors = new Set();
+	const partial = [];
+
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			const [r, g, b, a] = pixel(x, y);
+
+			if (a === 0) {
+				continue;
+			}
+
+			colors.add((r << 16 | g << 8 | b).toString(16).padStart(6, '0'));
+
+			if (a < 255 && partial.length < 3) {
+				partial.push([x, y, a]);
+			}
+		}
+	}
+
+	return { width, height, pixel, colors: [...colors], partial };
+};
+
+test('the EmuOS Windows 3.1 card keeps the pixelated look of the original: few colours, no half-transparent pixels', () => {
+	const themes = path.join(emuos, 'assets/images/themes');
+	const file = 'boot/emuos-3/emuos-31.png';
+	const png = readPng(path.join(themes, file));
+
+	assert.ok(png.colors.length <= 16, file + ' has ' + png.colors.length + ' colours, at most 16: ' + png.colors.join(' '));
+	assert.deepEqual(png.partial, [], file + ' has half-transparent pixels (anti-aliasing)');
+
+	// the original card is the model: 8 colours, and the EmuOS one is within a few of that
+	assert.equal(readPng(path.join(themes, 'boot/windows-3/win31.png')).colors.length, 8, 'win31.png: the model');
+});
+
+test('the EmuOS Windows 3.1 card has the size of the original and four cut corners, as the original is a little rounded', () => {
+	const card = readPng(path.join(emuos, 'assets/images/themes/boot/emuos-3/emuos-31.png'));
+	const original = readPng(path.join(emuos, 'assets/images/themes/boot/windows-3/win31.png'));
+
+	assert.deepEqual([card.width, card.height], [original.width, original.height]);
+
+	for (const [x, y] of [[0, 0], [card.width - 1, 0], [0, card.height - 1], [card.width - 1, card.height - 1]]) {
+		assert.equal(card.pixel(x, y)[3], 0, `the corner ${x},${y} is cut`);
+	}
+
+	for (const [x, y] of [[3, 0], [0, 3], [card.width - 4, 0], [card.width - 1, 3], [3, card.height - 1], [0, card.height - 4], [card.width - 4, card.height - 1], [card.width - 1, card.height - 4], [177, 200]]) {
+		assert.equal(card.pixel(x, y)[3], 255, `the pixel ${x},${y} is there`);
+	}
+});
+
+test('the logo and the texts of the EmuOS Windows 3.1 card are centred on the card, the way a person sees them', () => {
+	const card = readPng(path.join(emuos, 'assets/images/themes/boot/emuos-3/emuos-31.png'));
+	const centre = (card.width - 1) / 2;
+	// the ink of a thing is the pixels of its colour inside the groove of the frame (x 14..340), between two rows; the shadows are another colour and are left out
+	const ink = (match, y0, y1) => {
+		let left = Infinity;
+		let right = -Infinity;
+
+		for (let y = y0; y < y1; y++) {
+			for (let x = 14; x < 341; x++) {
+				const [r, g, b, a] = card.pixel(x, y);
+
+				if (a && match(r, g, b)) {
+					left = Math.min(left, x);
+					right = Math.max(right, x);
+				}
+			}
+		}
+
+		return { left, right, middle: (left + right) / 2 };
+	};
+	const orange = (r, g, b) => r > 200 && b < 140;
+	const black = (r, g, b) => r === 0 && g === 0 && b === 0;
+	const things = { logo: ink(orange, 14, 230), 'EMUPEDIA': ink(black, 215, 256), 'EMUOS': ink(black, 262, 330), 'Version 3.1': ink(black, 335, 400) };
+
+	for (const [name, box] of Object.entries(things)) {
+		assert.ok(Number.isFinite(box.middle), name + ' was found');
+		assert.ok(Math.abs(box.middle - centre) <= 1.5, `${name} is centred on x = ${centre}, its ink is ${box.left}..${box.right}`);
+	}
+
+	assert.ok(Math.abs(things.EMUPEDIA.right - things.EMUPEDIA.left - (things.EMUOS.right - things.EMUOS.left)) <= 3, 'both words have the same width');
+	assert.ok(things.logo.left > 40 && things.logo.right < card.width - 40, 'the logo keeps away from the sides');
+});
+
+// The Start menu banners: 21x105, white text from the bottom up, rows 0 to 99, like the banner of Windows 98 that the project had. The three EmuOS ones and the three
+// Windows ones are the same size and fill the same rows, so that the menu looks the same with the mode on and off.
+test('the six Start menu banners are 21x105 pictures of white text that fills the rows of the Windows 98 banner', () => {
+	const themes = path.join(emuos, 'assets/images/themes');
+	const rows = (png, white) => {
+		let first = Infinity;
+		let last = -Infinity;
+
+		for (let y = 0; y < png.height; y++) {
+			for (let x = 0; x < png.width; x++) {
+				const [r, g, b, a] = png.pixel(x, y);
+
+				if (a > 64) {
+					if (white) {
+						assert.ok(r > 200 && g > 200 && b > 200, `white ink, found ${r},${g},${b} at ${x},${y}`);
+					}
+
+					first = Math.min(first, y);
+					last = Math.max(last, y);
+				}
+			}
+		}
+
+		return [first, last];
+	};
+	const model = rows(readPng(path.join(themes, 'windows-98/win98start.png')));
+
+	for (const file of ['windows-95/win95start.png', 'windows-98/win98start.png', 'windows-me/winmestart.png', 'emuos/start-95.png', 'emuos/start-98.png', 'emuos/start-me.png']) {
+		const png = readPng(path.join(themes, file));
+		const [first, last] = rows(png, file !== 'windows-98/win98start.png');
+
+		assert.deepEqual([png.width, png.height], [21, 105], file + ': size');
+
+		if (file.startsWith('windows-')) {
+			assert.ok(Math.abs(first - model[0]) <= 4 && Math.abs(last - model[1]) <= 3, `${file}: the ink fills rows ${first}..${last}, the model ${model.join('..')}`);
+		} else {
+			assert.ok(first >= model[0] && last <= model[1], `${file}: the ink fills rows ${first}..${last}, inside ${model.join('..')}`);
+		}
+	}
+});
+
+// The EmuOS Windows 98 wallpaper is the size of the Windows one, and its logotype (black, in the lower right, like the Windows 98 logotype) lies on a bright ground, or it
+// could not be read.
+test('the EmuOS Windows 98 wallpaper has the size of the original and a bright ground under its black logotype', () => {
+	const folder = path.join(emuos, 'assets/images/themes/wallpapers/windows-98');
+	const wall = readPng(path.join(folder, 'emuos-98-remastered-1920x1080.png'));
+	const original = readPng(path.join(folder, 'windows-98-remastered-1920x1080.png'));
+	const luminance = (x, y) => { const [r, g, b] = wall.pixel(x, y); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+
+	assert.deepEqual([wall.width, wall.height], [original.width, original.height]);
+
+	// samples of the box of the logotype: the black letters, and the ground between and around them (edges of letters are in between)
+	let dark = 0;
+	let ground = 0;
+	let sum = 0;
+	let low = 0;
+
+	for (let y = 810; y <= 990; y += 6) {
+		for (let x = 1100; x <= 1820; x += 6) {
+			const light = luminance(x, y);
+
+			if (light < 40) {
+				dark++;
+			} else {
+				ground++;
+				sum += light;
+
+				if (light < 90) {
+					low++;
+				}
+			}
+		}
+	}
+
+	assert.ok(dark > 300, 'the logotype is there: ' + dark + ' black samples');
+	assert.ok(sum / ground >= 120, 'the ground of the logotype is bright, its mean is ' + Math.round(sum / ground));
+	assert.ok(low / ground <= 0.12, 'little of the ground is dark: ' + Math.round(100 * low / ground) + '%');
+});
+
+// The pictures that show the Emupedia logo use the one of 2025 (flat bevelled gears in orange and yellow, no outline), not the old one (a sun with a thick black outline
+// and an upside-down e). The old logo is told by its black outline: in the place of the logo of each picture there is no dark pixel, and there is a lot of orange and
+// yellow. The boxes are where the old logo was and the new one is (the words of the pictures lie outside them).
+const logoIn = (file, box) => {
+	const png = readPng(path.join(emuos, 'assets/images', file));
+	let dark = 0;
+	let warm = 0;
+
+	for (let y = box[1]; y <= box[3]; y++) {
+		for (let x = box[0]; x <= box[2]; x++) {
+			const [r, g, b, a] = png.pixel(x, y);
+
+			if (a > 200 && r < 90 && g < 90 && b < 90) {
+				dark++;
+			}
+
+			// orange and yellow: red high, green in the middle, no blue
+			if (a > 200 && r > 230 && g > 120 && g < 235 && b < 90) {
+				warm++;
+			}
+		}
+	}
+
+	return { png, dark, warm };
+};
+
+test('the boot screens, the Windows Me wallpaper and the Emupedia icons show the 2025 logo, not the old one', () => {
+	const pictures = [
+		// the boot overlays: the logo lies over the clouds, above the words
+		['themes/boot/emuos-95/emuos-95-transparent.png', [600, 230, 1080, 670], 20000],
+		['themes/boot/emuos-98/emuos-98-transparent.png', [600, 230, 1080, 670], 20000],
+		// inside the white of the frame
+		['themes/boot/emuos-me/emuos-me-transparent.png', [780, 180, 1090, 500], 12000],
+		// inside the white of the green frame in the lower right corner
+		['themes/wallpapers/windows-me/emuos-me-remastered-1920x1080.png', [1415, 770, 1570, 925], 4000],
+		// the icon of the About dialog, and the TV: the logo on its screen (the black and the dark blue edges of the screen lie outside the box)
+		['icons/desktop/emupedia.png', [0, 0, 255, 255], 8000],
+		['icons/desktop/emupedia-tv.png', [70, 82, 113, 119], 300]
+	];
+
+	for (const [file, box, warmMin] of pictures) {
+		const { dark, warm } = logoIn(file, box);
+
+		assert.equal(dark, 0, `${file}: ${dark} dark pixels in ${box.join(',')}, the outline of the old logo`);
+		assert.ok(warm >= warmMin, `${file}: only ${warm} orange and yellow pixels in ${box.join(',')}, at least ${warmMin} are the new logo`);
+	}
+});
+
+// The new logo sits where the old one sat. The old logo was tilted, so its middle of the box is not the middle of its gear; the place of a logo is told by the centre of
+// mass of its orange and yellow pixels (all three spikes are alike, so it is the middle of the gear). The old centres were measured on the pictures before they were
+// replaced: 95 and 98 boot overlays (889, 489), Windows Me boot overlay (963, 347), the frame of the Windows Me wallpaper (1502, 857). The new logo is turned like the old
+// one (the next test), which is what lets it fit the small frames of the Me pictures (upright it had to be smaller there, or a few pixels off).
+const warmCentre = (file, box) => {
+	const png = readPng(path.join(emuos, 'assets/images', file));
+	let count = 0;
+	let sx = 0;
+	let sy = 0;
+
+	for (let y = box[1]; y <= box[3]; y++) {
+		for (let x = box[0]; x <= box[2]; x++) {
+			const [r, g, b, a] = png.pixel(x, y);
+
+			if (a > 200 && r > 200 && g > 80 && b < 110 && r - b > 120) {
+				count++;
+				sx += x;
+				sy += y;
+			}
+		}
+	}
+
+	return [sx / count, sy / count];
+};
+
+test('the 2025 logo sits where the old one sat on the boot screens and the Windows Me wallpaper', () => {
+	const pictures = [
+		['themes/boot/emuos-95/emuos-95-transparent.png', [400, 100, 1300, 800], [889, 489], 3],
+		['themes/boot/emuos-98/emuos-98-transparent.png', [400, 100, 1300, 800], [889, 489], 3],
+		// the inside of the frame
+		['themes/boot/emuos-me/emuos-me-transparent.png', [756, 166, 1099, 555], [963, 347], 3],
+		['themes/wallpapers/windows-me/emuos-me-remastered-1920x1080.png', [1408, 768, 1567, 950], [1502, 857], 3]
+	];
+
+	for (const [file, box, old, within] of pictures) {
+		const [x, y] = warmCentre(file, box);
+		const off = Math.hypot(x - old[0], y - old[1]);
+
+		assert.ok(off <= within, `${file}: the logo's centre is (${x.toFixed(0)}, ${y.toFixed(0)}), ${off.toFixed(0)} px from (${old.join(', ')}) where the old logo's was, at most ${within}`);
+	}
+});
+
+// The new logo is tilted like the old one. The old logo was turned clockwise on the boot screens (95, 98, Me: 23 degrees) and on the wallpaper (15 degrees); the new
+// logo is made upright, with a spike up and two down. The turn of a logo is told by the three spikes: the farthest orange or yellow pixel from the centre of mass, in each
+// of three windows of 80 degrees around up, lower left and lower right, gives how far the logo is turned from upright (the tips of the upright new logo are 0, +4 and
+// -6 degrees off, 0 on average; the old logos were measured on the pictures before they were replaced).
+const tiltOf = (file, box) => {
+	const png = readPng(path.join(emuos, 'assets/images', file));
+	const points = [];
+	let sx = 0;
+	let sy = 0;
+
+	for (let y = box[1]; y <= box[3]; y++) {
+		for (let x = box[0]; x <= box[2]; x++) {
+			const [r, g, b, a] = png.pixel(x, y);
+
+			if (a > 200 && r > 200 && g > 80 && b < 110 && r - b > 120) {
+				points.push([x, y]);
+				sx += x;
+				sy += y;
+			}
+		}
+	}
+
+	const reach = new Float64Array(360);
+
+	for (const [x, y] of points) {
+		const dx = x - sx / points.length;
+		const dy = sy / points.length - y;
+		const bin = Math.floor((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360);
+
+		reach[bin] = Math.max(reach[bin], Math.hypot(dx, dy));
+	}
+
+	// degrees counter-clockwise from the right, y up: the spikes of an upright logo point to 90, 210 and 330
+	const offsets = [90, 210, 330].map((ideal) => {
+		let best = -40;
+
+		for (let d = -40; d <= 40; d++) {
+			if (reach[(ideal + d + 360) % 360] > reach[(ideal + best + 360) % 360]) {
+				best = d;
+			}
+		}
+
+		return best;
+	});
+
+	return offsets.reduce((sum, d) => sum + d, 0) / 3;
+};
+
+test('the 2025 logo is turned like the old one on the boot screens and the Windows Me wallpaper', () => {
+	const pictures = [
+		['themes/boot/emuos-95/emuos-95-transparent.png', [400, 100, 1300, 800], -23.3],
+		['themes/boot/emuos-98/emuos-98-transparent.png', [400, 100, 1300, 800], -23.3],
+		['themes/boot/emuos-me/emuos-me-transparent.png', [756, 166, 1099, 555], -23.3],
+		['themes/wallpapers/windows-me/emuos-me-remastered-1920x1080.png', [1408, 768, 1567, 950], -15.3]
+	];
+
+	for (const [file, box, old] of pictures) {
+		const tilt = tiltOf(file, box);
+
+		// negative is clockwise
+		assert.ok(Math.abs(tilt - old) <= 3, `${file}: the logo is turned ${(-tilt).toFixed(1)} degrees clockwise, the old logo was turned ${-old}`);
+	}
+});
+
+// The frame and the panes of the Windows Me overlay were cut out of white: a line of near-white pixels, one pixel wide and opaque (232, 243, 230), was left along their edges,
+// next to the clear area, and on a dark background it shows as a thin white outline (1007 of them). The overlay is softened (soften() in png-tools.mjs, called by
+// make-emuos-boot-art.mjs), so no near-white pixel may touch a clear one. Only the Me overlay is looked at: the lettering of the 95 screen and the glow of the 98 screen are
+// white on purpose.
+test('the Windows Me boot overlay has no white fringe along the edges of the frame and the panes', () => {
+	const png = readPng(path.join(emuos, 'assets/images/themes/boot/emuos-me/emuos-me-transparent.png'));
+	const fringe = [];
+
+	for (let y = 1; y < png.height - 1; y++) {
+		for (let x = 1; x < png.width - 1; x++) {
+			const [r, g, b, a] = png.pixel(x, y);
+
+			if (a > 0 && r > 225 && g > 225 && b > 225 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => png.pixel(x + dx, y + dy)[3] < 128)) {
+				fringe.push(x + ',' + y);
+			}
+		}
+	}
+
+	assert.equal(fringe.length, 0, `${fringe.length} near-white pixels touch the clear area of emuos-me-transparent.png, the first at ${fringe.slice(0, 3).join(' ')}`);
+});
+
+// Those edge pixels were not just contamination, they were the anti-aliasing: the frame was drawn smooth against white, then cut out, so its edge is a band of pixels that are
+// a mix of the frame colour and white, all of them opaque. Defringing that to the colour next to it (layer.matting.defringe, tried first) leaves a hard stair-stepped edge. What
+// the overlay needs is the coverage of each of those pixels as alpha, with the pure frame colour (soften() in png-tools.mjs), so the edge is smooth on any background.
+// Measured along the top, left and right edges of the frame (away from the logo): with the white band 0, 0 and 8 percent of the pixels that touch the clear area are partly
+// transparent, hard-cut 0, 0 and 8, softened 100, 96 and 100.
+test('the Windows Me boot overlay has soft edges: the frame is anti-aliased against the clear area, not cut hard', () => {
+	const png = readPng(path.join(emuos, 'assets/images/themes/boot/emuos-me/emuos-me-transparent.png'));
+	const edges = [['top', [690, 100, 1150, 140]], ['left', [690, 120, 780, 640]], ['right', [1060, 120, 1150, 460]]];
+
+	for (const [name, [x0, y0, x1, y1]] of edges) {
+		let edge = 0;
+		let soft = 0;
+
+		for (let y = y0; y <= y1; y++) {
+			for (let x = x0; x <= x1; x++) {
+				const a = png.pixel(x, y)[3];
+
+				if (a > 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => png.pixel(x + dx, y + dy)[3] === 0)) {
+					edge++;
+
+					if (a < 250) {
+						soft++;
+					}
+				}
+			}
+		}
+
+		assert.ok(edge > 300, `the ${name} edge of the frame: only ${edge} pixels touch the clear area, the box is wrong`);
+		assert.ok(soft >= 0.85 * edge, `the ${name} edge of the frame is cut hard: only ${soft} of ${edge} pixels at the clear area are partly transparent`);
+	}
+});
+
+// The band is two pixels deep (a turned picture is smeared over two pixels): the second pixel of it is lighter than the colour inside too, and when only the first one is
+// put right a pale line is left that shows on a dark background as a halo. Over black, no pixel within two pixels of the clear area may be brighter than the brightest of the
+// colours just inside (the pixels with no clear pixel within two); measured: the white-matted overlay is up to 166 brighter at the edge (hundreds of pixels in every box
+// below), the first softening up to 67 (still hundreds), the second at most 3 (the bevel inside the frame has two pixels 17 brighter, the one box that is left out).
+test('the Windows Me boot overlay has no halo along the edges of the frame and the panes', () => {
+	const png = readPng(path.join(emuos, 'assets/images/themes/boot/emuos-me/emuos-me-transparent.png'));
+	const boxes = { 'top left of the frame': [690, 100, 830, 300], 'right of the frame': [1060, 100, 1160, 470], 'orange pane': [548, 263, 692, 469], 'blue pane bottom': [603, 600, 925, 680] };
+	const luminance = (p) => 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2];
+	const clearWithin = (x, y, reach) => {
+		for (let dy = -reach; dy <= reach; dy++) {
+			for (let dx = -reach; dx <= reach; dx++) {
+				if (png.pixel(x + dx, y + dy)[3] === 0) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	};
+
+	for (const [name, [x0, y0, x1, y1]] of Object.entries(boxes)) {
+		let worst = 0;
+
+		for (let y = y0; y <= y1; y++) {
+			for (let x = x0; x <= x1; x++) {
+				const p = png.pixel(x, y);
+
+				if (p[3] === 0 || !clearWithin(x, y, 2)) {
+					continue;
+				}
+
+				let inside = 0;
+
+				for (let dy = -4; dy <= 4; dy++) {
+					for (let dx = -4; dx <= 4; dx++) {
+						const q = png.pixel(x + dx, y + dy);
+
+						if (q[3] === 255 && !clearWithin(x + dx, y + dy, 2)) {
+							inside = Math.max(inside, luminance(q));
+						}
+					}
+				}
+
+				worst = Math.max(worst, luminance(p) * p[3] / 255 - inside);
+			}
+		}
+
+		assert.ok(worst <= 25, `${name}: over black, a pixel at the edge is ${worst.toFixed(0)} brighter than the colours just inside, a halo`);
+	}
+});
+
+// The two panes are straight and axis-aligned, so their edges are exact pixel lines: partial transparency there only makes them dim, and a corner pixel at half transparency
+// looks shaved. The soft first version had the left edge of the orange pane on two columns (550 above row 455, 551 below), the corners at 63 percent, and every edge pixel
+// partly transparent.
+test('the panes of the Windows Me boot overlay have crisp straight edges and whole corners', () => {
+	const png = readPng(path.join(emuos, 'assets/images/themes/boot/emuos-me/emuos-me-transparent.png'));
+	const edges = [[548, 263, 692, 469], [603, 468, 609, 679], [603, 672, 923, 679], [917, 600, 923, 679]];
+	let partly = 0;
+
+	for (const [x0, y0, x1, y1] of edges) {
+		for (let y = y0; y <= y1; y++) {
+			for (let x = x0; x <= x1; x++) {
+				const a = png.pixel(x, y)[3];
+
+				if (a > 0 && a < 255 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => png.pixel(x + dx, y + dy)[3] === 0)) {
+					partly++;
+				}
+			}
+		}
+	}
+
+	assert.equal(partly, 0, `${partly} pixels on the edges of the panes are partly transparent`);
+
+	const first = (cells) => { const found = new Set(); for (const [from, to, at] of cells) { for (let i = from; i !== to; i += Math.sign(to - from)) { if (png.pixel(...at(i))[3] > 0) { found.add(i); break; } } } return [...found]; };
+	const rows = []; for (let y = 268; y <= 466; y++) { rows.push([540, 561, (x) => [x, y]]); }
+	const columns = []; for (let x = 560; x <= 690; x++) { columns.push([255, 276, (y) => [x, y]]); }
+
+	assert.deepEqual(first(rows), [551], 'the left edge of the orange pane is one straight column');
+	assert.deepEqual(first(columns), [266], 'the top edge of the orange pane is one straight row');
+
+	for (const [x, y] of [[551, 266], [551, 467]]) {
+		assert.equal(png.pixel(x, y)[3], 255, `the corner of the orange pane at (${x}, ${y}) is opaque`);
+	}
+});
+
+test('the Emupedia icons (.ico) hold pictures of every size and the biggest is the .png of the same name', () => {
+	const folder = path.join(emuos, 'assets/images/icons/desktop');
+	const expected = { emupedia: [256, 128, 64, 48, 32, 24, 16], 'emupedia-tv': [192, 96, 48, 32, 16] };
+
+	for (const [name, sizes] of Object.entries(expected)) {
+		const ico = fs.readFileSync(path.join(folder, name + '.ico'));
+		const count = ico.readUInt16LE(4);
+		const found = [];
+		let first = null;
+
+		assert.equal(ico.readUInt16LE(2), 1, name + ': an icon file');
+
+		for (let index = 0; index < count; index++) {
+			const at = 6 + index * 16;
+			const size = ico[at] || 256;
+			const data = ico.subarray(ico.readUInt32LE(at + 12), ico.readUInt32LE(at + 12) + ico.readUInt32LE(at + 8));
+
+			assert.equal(ico[at + 1] || 256, size, `${name}: ${size} px is square`);
+			assert.equal(data.subarray(1, 4).toString('latin1'), 'PNG', `${name}: the ${size} px picture is a PNG`);
+			assert.equal(data.readUInt32BE(16), size, `${name}: the ${size} px entry has a picture of ${size} px`);
+			found.push(size);
+			first = first || data;
+		}
+
+		assert.deepEqual(found, sizes, name + ': sizes');
+		assert.ok(first.equals(fs.readFileSync(path.join(folder, name + '.png'))), name + ': the biggest picture is the .png');
+	}
+});
+
+// The pictures of the web page head and the site show the 2025 logo too: the touch icons, the share pictures (og:image and twitter:image), the icons of the manifest
+// (assets/images/logos/emupedia/emupedia-logo-<size>.png), the favicon, the touch icon and the SVG logo. Every size is checked for the logo itself, as above, and for
+// being the 1024 picture made small: a size that was left behind with the old logo among the new ones differs from it (measured: the new sizes differ from the 1024
+// picture made small by 0.5 to 3 of 255 on average, the old ones by 35 to 40).
+const site = path.resolve(emuos, '../..');
+const logoFolder = path.join(emuos, 'assets/images/logos/emupedia');
+const LOGO_SIZES = [16, 24, 32, 48, 58, 64, 72, 96, 114, 128, 144, 152, 168, 180, 192, 256, 512, 1024];
+const logoFile = (size) => path.join(logoFolder, `emupedia-logo-${size}.png`);
+
+// a picture as a list of red, green, blue (each times its alpha) and alpha per pixel, so that the average of pixels is what a smaller picture shows
+const flatten = (png) => {
+	const data = new Float32Array(png.width * png.height * 4);
+
+	for (let y = 0; y < png.height; y++) {
+		for (let x = 0; x < png.width; x++) {
+			const [r, g, b, a] = png.pixel(x, y);
+			const at = (y * png.width + x) * 4;
+
+			data[at] = r * a / 255;
+			data[at + 1] = g * a / 255;
+			data[at + 2] = b * a / 255;
+			data[at + 3] = a;
+		}
+	}
+
+	return { width: png.width, data };
+};
+
+// the picture made smaller (a square), every new pixel the average of the pixels it covers
+const shrink = (source, size) => {
+	const n = source.width;
+	const factor = n / size;
+	const spans = Array.from({ length: size }, (_, o) => {
+		const list = [];
+
+		for (let i = Math.floor(o * factor); i < Math.ceil((o + 1) * factor); i++) {
+			list.push([i, Math.min((o + 1) * factor, i + 1) - Math.max(o * factor, i)]);
+		}
+
+		return list;
+	});
+	const across = new Float32Array(n * size * 4);
+	const out = new Float32Array(size * size * 4);
+
+	for (let y = 0; y < n; y++) {
+		for (let x = 0; x < size; x++) {
+			for (const [i, weight] of spans[x]) {
+				for (let c = 0; c < 4; c++) {
+					across[(y * size + x) * 4 + c] += source.data[(y * n + i) * 4 + c] * weight;
+				}
+			}
+		}
+	}
+
+	for (let y = 0; y < size; y++) {
+		for (let x = 0; x < size; x++) {
+			for (const [j, weight] of spans[y]) {
+				for (let c = 0; c < 4; c++) {
+					out[(y * size + x) * 4 + c] += across[(j * size + x) * 4 + c] * weight / (factor * factor);
+				}
+			}
+		}
+	}
+
+	return { width: size, data: out };
+};
+
+const distance = (a, b) => a.data.reduce((sum, value, index) => sum + Math.abs(value - b.data[index]), 0) / a.data.length;
+
+test('emupedia-logo-<size>.png: all 18 sizes show the 2025 logo, each one the 1024 picture made small', () => {
+	const big = flatten(readPng(logoFile(1024)));
+
+	for (const size of LOGO_SIZES) {
+		const { png, dark, warm } = logoIn(`logos/emupedia/emupedia-logo-${size}.png`, [0, 0, size - 1, size - 1]);
+
+		assert.deepEqual([png.width, png.height], [size, size], `${size}: a square of ${size} px`);
+		assert.equal(dark, 0, `${size}: ${dark} dark pixels, the outline of the old logo`);
+		assert.ok(warm >= 0.15 * size * size, `${size}: only ${warm} of ${size * size} pixels are orange or yellow, the new logo has 20 percent`);
+
+		if (size < 1024) {
+			const far = distance(flatten(png), shrink(big, size));
+
+			assert.ok(far < 8, `${size}: differs from the 1024 picture made small by ${far.toFixed(1)} of 255, a picture of another logo`);
+		}
+	}
+});
+
+test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<size>.png, in the page folder and in the site above it; emupedia-logo.svg stays a vector file', () => {
+	const favicon = fs.readFileSync(path.join(emuos, 'favicon.ico'));
+	const sizes = [256, 128, 64, 48, 32, 24, 16];
+
+	assert.ok(fs.readFileSync(path.join(site, 'favicon.ico')).equals(favicon), 'the favicon of the site above is the favicon of EmuOS');
+	assert.equal(favicon.readUInt16LE(2), 1, 'an icon file');
+	assert.equal(favicon.readUInt16LE(4), sizes.length, 'the pictures of the favicon');
+
+	sizes.forEach((size, index) => {
+		const at = 6 + index * 16;
+		const data = favicon.subarray(favicon.readUInt32LE(at + 12), favicon.readUInt32LE(at + 12) + favicon.readUInt32LE(at + 8));
+
+		assert.equal(favicon[at] || 256, size, `favicon.ico, entry ${index}: ${size} px`);
+		assert.ok(data.equals(fs.readFileSync(logoFile(size))), `favicon.ico: the ${size} px picture is emupedia-logo-${size}.png`);
+	});
+
+	assert.ok(fs.readFileSync(path.join(site, 'apple-touch-icon.png')).equals(fs.readFileSync(logoFile(256))), 'apple-touch-icon.png of the site is emupedia-logo-256.png');
+
+	// The 2025 logo only exists as a picture. An SVG file that wraps a PNG (that was made once, and taken out again) is not a vector drawing, so emupedia-logo.svg must not
+	// be one: it is the vector file the project had.
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+
+	assert.ok(!/<image[^>]*data:image\/(png|jpeg)/.test(svg), 'emupedia-logo.svg does not wrap a picture');
+	assert.ok(/<(path|polygon|circle|ellipse|rect|g)\b/.test(svg), 'emupedia-logo.svg is drawn with shapes');
+});
+
+test('every favicon, touch icon and share picture that the pages and the manifest name is a file, and a square of the size its name says', () => {
+	const sizeOf = (file) => { const head = fs.readFileSync(file); return [head.readUInt32BE(16), head.readUInt32BE(20)]; };
+	// the pages, their folders, and how many pictures they name (so that a page that loses its icons is noticed)
+	const pages = [['index.html', emuos, 14], ['indexv2.html', emuos, 2], ['404.html', site, 12]];
+
+	for (const [name, folder, least] of pages) {
+		const text = fs.readFileSync(path.join(folder, name), 'utf8');
+		const found = [...text.matchAll(/(?:href|content)="([^"]*(?:favicon|emupedia-logo|apple-touch-icon)[^"]*)"/g)].map((match) => match[1]);
+
+		assert.ok(found.length >= least, `${name}: the icons the page names, found ${found.length}, at least ${least}`);
+
+		for (const url of found) {
+			const file = url.startsWith('https://emupedia.net/') ? path.join(site, url.slice('https://emupedia.net/'.length)) : url.startsWith('/') ? path.join(site, url) : path.join(folder, url);
+
+			assert.ok(fs.existsSync(file), `${name}: ${url} is not a file`);
+
+			const size = /-(\d+)\.png$/.exec(url);
+
+			if (size) {
+				assert.deepEqual(sizeOf(file), [Number(size[1]), Number(size[1])], `${name}: ${url} is a square of ${size[1]} px`);
+			}
+		}
+
+		// the size the page says the share picture has
+		const share = /property="og:image:width" content="(\d+)"/.exec(text);
+
+		if (share) {
+			assert.deepEqual(sizeOf(logoFile(256)), [Number(share[1]), Number(share[1])], `${name}: og:image:width is the width of the share picture`);
+		}
+	}
+
+	const manifest = JSON.parse(fs.readFileSync(path.join(emuos, 'manifest.webmanifest'), 'utf8'));
+
+	assert.ok(manifest.icons.length >= 17, 'the icons of the manifest');
+
+	for (const icon of manifest.icons) {
+		const file = path.join(emuos, icon.src);
+
+		assert.ok(fs.existsSync(file), `manifest: ${icon.src} is not a file`);
+		assert.equal(sizeOf(file).join('x'), icon.sizes, `manifest: ${icon.src} has the size ${icon.sizes}`);
+	}
+});
