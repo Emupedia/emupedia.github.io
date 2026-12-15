@@ -1,8 +1,8 @@
 // Draws the vector version of the 2025 Emupedia logo, the file that the page names as its image/svg+xml icon and that the README shows:
 //   assets/images/logos/emupedia/emupedia-logo.svg
 // The logo is a few crystals with straight edges, a gear cut into six pieces by circular arcs, and three balls, so the file is drawn like that and not traced: every piece is a list
-// of corners (a line from one corner to the next, or a circular arc where the piece has a radius), the bevel of a piece is its outline moved inward edge by edge (a lit band
-// along the edges that face the light, a darker one along the others), and the faces and bevels are filled with flat colours or with ramps of two stops, fitted to the colours
+// of corners (a line from one corner to the next, or a circular arc where the piece has a radius), the bevel of a piece is its outline moved inward edge by edge (the stripes of
+// each edge measured across it in the picture: see bevelStripes), and the faces and bevels are filled with flat colours or with ramps of two stops, fitted to the colours
 // of the picture (assets/images/logos/emupedia/emupeda-2025-logo-v2.png, 1024 px) under each shape. No Bezier curve, no stacked tones, no filter. (The first vector logo was
 // VectorCraft's trace of the picture: 344 shapes, wobbling edges, rounded corners and steps in the shading.)
 // The logo is symmetric about a vertical line, and the drawing is too: the left half is drawn below and the right half is its mirror image, to the corner. What is not
@@ -15,7 +15,7 @@
 //   - every inner arc of the gear lies on one circle (the hub, fitted to the ten ends of the five arcs the picture has: 3.6 px off on average);
 //   - every seam is GAP wide, and the slanted ones lie at the same angle (the picture has 32.6 and 34 degrees);
 //   - the three balls have one radius (the picture has 63.9 for the top one and 56.5 for the other two), and the crystals' arcs and the notch of the piece at the bottom right run
-//     round their balls at one distance;
+//     round their balls at one distance; the top crystal ends in an arc like the two hooks (the picture has a notch of two straight edges there);
 //   - an edge within 3 degrees of vertical or horizontal is exactly vertical or horizontal.
 // The colours still come from the picture: each shape takes the colours that the picture has under it, and the ridges between the faces of a crystal (thin bright or dark lines in
 // the picture, a bright one with a dark one beside it) are thin bands drawn along the ridges, coloured from the picture's own lines; where the ridges meet, the bands are mitred (cut along the
@@ -196,6 +196,9 @@ const snap = (p, c, r) => add(c, mul(unit(sub(p, c)), r)); // the point of the c
 // pic: where the picture has the ball, for its colours; ring and shadow: where the bright ring and the dark line inside it lie, as fractions of the ball's radius (measured on the picture)
 const ballLeft = { cx: 207.3, cy: 767, r: BALL_R, pic: { cx: 205.4, cy: 766.8, r: 56.6 }, ring: 0.86, shadow: 0.82 };
 const ballRight = { ...ballLeft, cx: mirror([ballLeft.cx, 0])[0], pic: { cx: 810.9, cy: 767.1, r: 56.5 } };
+const ballTop = { cx: AXIS, cy: 227.2, r: BALL_R, pic: { cx: 511.2, cy: 227.2, r: 63.9 }, ring: 0.823, shadow: 0.788 }; // the top ball is bigger in the picture (63.9 px against 56.6) and its ring lies further out in the ball's radius
+// the circle round a ball that the pieces and crystals next to it follow, ROUND from its edge: every ball sits in a round hollow
+const hollow = (ball) => ({ arc: true, c: [ball.cx, ball.cy], r: ball.r + ROUND });
 
 // the two slanted seams on the left: between the top piece and the one at the side, and between that one and the bottom piece (the first is mirrored to the right). A seam is a centre line; the edge of each of
 // its two pieces lies GAP / 2 to either side
@@ -210,21 +213,21 @@ const bottomEdge = shifted(seamLower, GAP / 2, toBottom);
 const seamX = AXIS - GAP / 2; // the vertical seams between the pieces on either side of the axis (top and bottom) have their left edge here
 
 const TOP = {
-	corners: [at(topEdge, 270), meet(topEdge, hub, [369, 485]), meet(vertical(seamX), hub, [seamX, 404]), [seamX, 304.8], [447.6, 279.8], [424.3, 314.4], [369.8, 333.5], [270, 305]],
-	arcs: { 2: HUB.r }
+	corners: [at(topEdge, 270), meet(topEdge, hub, [369, 485]), meet(vertical(seamX), hub, [seamX, 404]), meet(vertical(seamX), hollow(ballTop), [seamX, 300]), snap([447.6, 279.8], [ballTop.cx, ballTop.cy], hollow(ballTop).r), [424.3, 314.4], [369.8, 333.5], [270, 305]],
+	arcs: { 2: HUB.r, 4: hollow(ballTop).r }
 };
 const side = (() => {
 	const tip = [158.1, 526.1];
-	const tooth = [212.8, 698.9];
+	const tooth = snap([212.8, 698.9], [ballLeft.cx, ballLeft.cy], hollow(ballLeft).r);
 
 	return {
-		corners: [tip, [230.2, 604.5], [241.5, 647.6], tooth, meet(line(tooth, [35.8, 14.3]), sideBottom, [246, 711]), meet(sideBottom, hub, [360, 633]), meet(sideTop, hub, [364, 493]), meet(sideTop, line(tip, [113.9, -91.7]), [272, 434])],
-		arcs: { 6: HUB.r }
+		corners: [tip, [230.2, 604.5], [241.5, 647.6], tooth, meet(sideBottom, hollow(ballLeft), [246, 711]), meet(sideBottom, hub, [360, 633]), meet(sideTop, hub, [364, 493]), meet(sideTop, line(tip, [113.9, -91.7]), [272, 434])],
+		arcs: { 4: hollow(ballLeft).r, 6: HUB.r }
 	};
 })();
 const BOTTOM = {
-	corners: [at(bottomEdge, 256.6), [275.4, 788.2], [334, 773.4], [374.8, 805.5], [411.1, 908], [seamX, 831.6], meet(vertical(seamX), hub, [seamX, 731]), meet(bottomEdge, hub, [364, 642])],
-	arcs: { 1: 185, 7: HUB.r }
+	corners: [meet(bottomEdge, hollow(ballLeft), [256.6, 713.8]), snap([275.4, 788.2], [ballLeft.cx, ballLeft.cy], hollow(ballLeft).r), [334, 773.4], [374.8, 805.5], [411.1, 908], [seamX, 831.6], meet(vertical(seamX), hub, [seamX, 731]), meet(bottomEdge, hub, [364, 642])],
+	arcs: { 1: hollow(ballLeft).r, 7: HUB.r }
 };
 // The "e". Its bar is the one thing that is not mirrored, and the cuts on the right are the picture's, not the slanted seam of the left (without them the logo is a gear with a bar,
 // no longer a spiky letter): the piece at the right side has the outline of the mirror image of the one on the left but ends in the bar, whose flat bottom edge runs on across the
@@ -253,15 +256,16 @@ const bottomRight = (() => {
 const PIECES = [TOP, mirrored(TOP), side, sideRight, BOTTOM, bottomRight];
 
 // a crystal is a polygon cut into faces that meet at one corner (the junction); the face list names corners by index, 'arc' is the face that has the arc of the outline
-const FACES = { spike: [[0, 1, 'J'], [0, 'J', 3], ['J', 1, 2], ['J', 2, 3]], hook: [[2, 0, 'J'], [2, 'J', 1], ['J', 1, 'arc', 0]] };
+const FACES = { spike: [[0, 1, 'J'], [0, 'J', 2], ['J', 1, 'arc', 2]], hook: [[2, 0, 'J'], [2, 'J', 1], ['J', 1, 'arc', 0]] };
 const hookCorner = (p) => snap(p, [ballLeft.cx, ballLeft.cy], ballLeft.r + ROUND); // on the circle round the ball
 const HOOK = { corners: [hookCorner([140.3, 763.8]), hookCorner([197.6, 835]), [44, 892.8]], arcs: { 1: -(ballLeft.r + ROUND) }, junction: [130.8, 826.9], faces: FACES.hook };
-const CRYSTALS = [
-	{ corners: [[AXIS, 13.4], [AXIS - 54.3, 171.5], [AXIS, 146.6], [AXIS + 54.3, 171.5]], arcs: {}, junction: [AXIS, 129.5], faces: FACES.spike },
-	HOOK,
-	mirrored(HOOK)
-];
-const BALLS = [{ cx: AXIS, cy: 227.2, r: BALL_R, pic: { cx: 511.2, cy: 227.2, r: 63.9 }, ring: 0.823, shadow: 0.788 }, ballLeft, ballRight]; // the top ball is bigger in the picture (63.9 px against 56.6) and its ring lies further out in the ball's radius
+const topCorner = (p) => snap(p, [ballTop.cx, ballTop.cy], ballTop.r + ROUND);
+// The top crystal ends in an arc round its ball like the two hooks. (The picture has a notch there, two straight edges that meet in a point above the ball; the drawing was made like that
+// first, and "the top arrow is inconsistent with the others that have a bottom curve" was the answer.) The ridges are followed in the picture where it has them (`trace`: the corners
+// it has), and drawn to the corners of the drawing, which lie on the circle round the ball.
+const SPIKE = { corners: [[AXIS, 13.4], topCorner([AXIS - 54.3, 171.5]), topCorner([AXIS + 54.3, 171.5])], arcs: { 2: ballTop.r + ROUND }, junction: [AXIS, 129.5], faces: FACES.spike, trace: [[AXIS, 13.4], [AXIS - 54.3, 171.5], [AXIS + 54.3, 171.5]] };
+const CRYSTALS = [SPIKE, HOOK, mirrored(HOOK)];
+const BALLS = [ballTop, ballLeft, ballRight];
 
 
 // ---- colour: what the picture has under a shape ---------------------------------------------------------------------------------------------------------------------------
@@ -350,6 +354,125 @@ const fitFill = (points) => {
 	return { x1: fit.mx + dir[0] * t0, y1: fit.my + dir[1] * t0, x2: fit.mx + dir[0] * t1, y2: fit.my + dir[1] * t1, c0: hex(c0), c1: hex(c1) };
 };
 
+// ---- the bevel of a gear piece, measured on the picture -----------------------------------------------------------------------------------------------------------------------
+// Every edge of a piece has a profile across it in the picture: a thin dark rim, then (on the edges that face the light) a thin bright line, a band, a paler band or a pale line,
+// and at the bottom of the bevel a thin dark line and a thin bright one before the face begins. The width of the bevel differs from edge to edge (5 to 20 px), and so do the
+// colours; fixed widths and colours fitted over a band that is not as wide as that mixed the band with the face and with the clear seam (a brown wedge on the left edge of the top
+// right piece). So each edge is measured: along its middle, at every pixel, the picture is read across the edge from where the piece starts in the picture (the drawing's edge may
+// lie a few px off the picture's), the mean profile is cut into a few stripes of one colour each (the best cut, by dynamic programming), and each stripe is drawn as a band
+// along the edge, with the colour it has near the start of the edge and near the end (a ramp along the edge).
+const BEVEL_DEPTH = 26;
+const alphaAt = (p) => picture.pixels[(Math.min(picture.height - 1, Math.max(0, Math.round(p[1] - 0.5))) * picture.width + Math.min(picture.width - 1, Math.max(0, Math.round(p[0] - 0.5)))) * 4 + 3];
+const colourAt = (p) => pixel(p[0] - 0.5, p[1] - 0.5);
+const edgeLength = (e) => (e.arc ? e.r * Math.abs(e.turn) : Math.hypot(...sub(e.b, e.a)));
+const edgeAt = (e, t) => { // the point at the fraction t of the edge, and the unit normal that points into the piece
+	if (e.arc) {
+		const angle = Math.atan2(e.a[1] - e.c[1], e.a[0] - e.c[0]) + e.turn * t;
+		const out = [Math.cos(angle), Math.sin(angle)];
+
+		return { p: add(e.c, mul(out, e.r)), n: mul(out, e.away) };
+	}
+
+	return { p: add(e.a, mul(sub(e.b, e.a), t)), n: e.nIn };
+};
+// the best cut of a list of colours into k stripes of one colour each: [{ from, to }] and the squared error
+const stripesOf = (colours, k) => {
+	const n = colours.length;
+	const cost = Array.from({ length: n + 1 }, (_, a) => Array.from({ length: n + 1 }, (_, b) => {
+		if (b <= a) { return 0; }
+
+		const c = [0, 1, 2].map((ch) => colours.slice(a, b).reduce((s, v) => s + v[ch], 0) / (b - a));
+
+		return colours.slice(a, b).reduce((s, v) => s + [0, 1, 2].reduce((t, ch) => t + (v[ch] - c[ch]) ** 2, 0), 0);
+	}));
+	const best = Array.from({ length: k + 1 }, () => Array(n + 1).fill(null));
+
+	best[0][0] = { err: 0, starts: [] };
+
+	for (let j = 1; j <= k; j++) {
+		for (let i = j; i <= n; i++) {
+			for (let a = j - 1; a < i; a++) {
+				if (best[j - 1][a]) {
+					const err = best[j - 1][a].err + cost[a][i];
+
+					if (!best[j][i] || err < best[j][i].err) { best[j][i] = { err, starts: [...best[j - 1][a].starts, a] }; }
+				}
+			}
+		}
+	}
+
+	const { err, starts } = best[k][n];
+
+	return { err, stripes: starts.map((from, i) => ({ from, to: i + 1 < starts.length ? starts[i + 1] : n })) };
+};
+// the stripes of the bevel along one edge, [{ to, fill }] with `to` the depth where a stripe ends (the first starts at 0), or null where the edge is too short or not found
+const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for an edge that has only a rim (0: find where the bevel ends)
+	const length = edgeLength(e);
+
+	if (length < 22) { return null; }
+
+	let rows = [];
+
+	for (let t = 0.12; t <= 0.88; t += 1 / length) {
+		const { p, n } = edgeAt(e, t);
+		let start = null;
+
+		for (let off = -5; off <= 14 && start === null; off += 0.5) { // where the picture's piece begins along the normal: opaque pixels, after clear ones
+			const q = add(p, mul(n, off));
+
+			if ([0, 1, 2, 3].every((j) => alphaAt(add(q, mul(n, j))) >= 200) && alphaAt(sub(q, mul(n, 1.5))) < 120) { start = off; }
+		}
+
+		if (start !== null) { rows.push({ t, p, n, start }); }
+	}
+
+	if (rows.length < 12) { return null; }
+
+	const middle = rows.map((r) => r.start).sort((a, b) => a - b)[Math.floor(rows.length / 2)];
+
+	rows = rows.filter((r) => Math.abs(r.start - middle) <= 2.5);
+
+	if (rows.length < 12) { return null; }
+
+	for (const r of rows) { r.colours = [...Array(BEVEL_DEPTH).keys()].map((j) => colourAt(add(r.p, mul(r.n, r.start + j)))); }
+
+	const mean = (set) => (set.length ? set[0].colours.map((_, j) => [0, 1, 2].map((ch) => set.reduce((s, r) => s + r.colours[j][ch], 0) / set.length)) : null);
+	const all = mean(rows);
+	let end = 0;
+
+	for (let j = 0; j < BEVEL_DEPTH - 6; j++) { // the bevel ends where the colour stops changing: the last depth that differs from the mean of the four after it by more than 14
+		const next = [0, 1, 2].map((ch) => (all[j + 2][ch] + all[j + 3][ch] + all[j + 4][ch] + all[j + 5][ch]) / 4);
+
+		if (Math.max(...[0, 1, 2].map((ch) => Math.abs(all[j][ch] - next[ch]))) > 14) { end = j + 1; }
+	}
+
+	if (rim) { end = rim - 1; } // the edge of a crystal has no bevel, only a rim of a pixel or two, and its face is shaded: take that many rows and no more
+
+	end = Math.min(end, 19);
+
+	if (end < (rim ? 1 : 3)) { return null; }
+
+	const used = all.slice(0, end + 1);
+	let fitted = stripesOf(used, Math.min(2, used.length));
+
+	for (let k = 3; k <= Math.min(6, used.length) && Math.sqrt(fitted.err / used.length / 3) > 5.5; k++) { fitted = stripesOf(used, k); }
+
+	const [startMean, endMean] = [mean(rows.filter((r) => r.t < 0.4)) || all, mean(rows.filter((r) => r.t > 0.6)) || all];
+	const [from, to] = [edgeAt(e, 0.26), edgeAt(e, 0.74)];
+
+	return fitted.stripes.map((stripe) => {
+		const range = (m) => [0, 1, 2].map((ch) => m.slice(stripe.from, stripe.to).reduce((s, v) => s + v[ch], 0) / (stripe.to - stripe.from));
+		const [c0, c1] = [range(startMean), range(endMean)];
+		const depth = (stripe.from + stripe.to) / 2;
+
+		if (Math.max(...c0.map((v, ch) => Math.abs(v - c1[ch]))) < 10) { return { to: stripe.to, fill: { flat: hex(range(all)) } }; }
+
+		const [a, b] = [add(from.p, mul(from.n, depth)), add(to.p, mul(to.n, depth))];
+
+		return { to: stripe.to, fill: { x1: a[0], y1: a[1], x2: b[0], y2: b[1], c0: hex(c0), c1: hex(c1) } };
+	});
+};
+
 // ---- the file -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const defs = [];
 const paint = (fill) => {
@@ -364,20 +487,88 @@ const paint = (fill) => {
 const bases = [], shapes = [], outlines = [];
 const shape = (d, points, margin) => `<path d="${d}" fill="${paint(fitFill(pixelsIn(points, margin)))}"/>`;
 
-// a gear piece: the bevel is a lit band of two tones (6 px, then 10 more) on the edges that face the light, one band (13 px) on those that face away, a narrow one (8 px) between
-for (const piece of PIECES) {
-	const edges = edgesOf(piece.corners, piece.arcs);
-	const widths = edges.map((e) => { const lit = dot(mul(e.nIn, -1), unit(LIGHT)); return lit > 0.35 ? [6, 16] : lit < -0.35 ? [13] : [8]; });
-	const levels = [edges];
+// The stripes along the edges of a polygon, [{ to, fill }] for each edge (`fill` is a fill, or a function of the levels, the level and the edge that makes one): drawn from the
+// deepest to the first, each from a little (0.6 px) before its own start, so that the one on top covers the start of the one under it and no seam lets the base colour through
+// between two of them. Returns the polygon inside the last stripes.
+// The stripes of the edges are lined up at the foot of the bevel, not at the edge: the last stripe of every edge ends at the last level, the one before it at the level before, and
+// an edge with fewer stripes than the others has nothing at the middle levels (the rim, the first stripe of an edge that has several, is at the first level on every edge). The thin lines where the bevel meets the face are then the same ring round the piece, and meet at the
+// corners; counted from the outside, a stripe of one edge ran against a stripe of the next that has nothing to do with it, and where the depths differ much (16 px against 20 px at
+// one level) the line of one edge ended in a long thin needle across the next ("where the lines overlap in the middle they overlap strangely").
+// Where a short edge between sharp corners would be moved inward right through itself (the polygon at some level has that edge turned round or shorter than 1.5 px: the tip of the
+// bar of the "e" is a chamfer of 23 px), the stripes of that edge and the two next to it are made thinner (15 percent at a time) until every level is a proper polygon.
+const drawBevel = (edges, given) => {
+	let stripes = given;
+	let levels;
+	let behind;
+	let J;
+	const at = (k, j) => (j === 1 && stripes[k].length > 1 ? 1 : J - stripes[k].length + j); // the level that the j-th stripe (1-based) of edge k ends at: the rim, which every edge has, at the first
 
-	for (let j = 0; j < Math.max(...widths.map((w) => w.length)); j++) {
-		levels.push(inset(edges, widths.map((w) => w[Math.min(j, w.length - 1)])));
+	for (let attempt = 0; attempt < 40; attempt++) {
+		J = Math.max(...stripes.map((list) => list.length));
+
+		const depthAt = (level) => stripes.map((list, k) => list.reduce((d, s, i) => (at(k, i + 1) <= level ? s.to : d), 0)); // how deep edge k is at a level: 0 before its first stripe
+
+		levels = [edges];
+		behind = [edges];
+
+		for (let level = 1; level <= J; level++) {
+			levels.push(inset(edges, depthAt(level)));
+			behind.push(inset(edges, depthAt(level).map((d) => Math.max(0, d - 0.6))));
+		}
+
+		let broken = -1;
+
+		levels.forEach((level, j) => {
+			level.forEach((moved, k) => {
+				const [was, is] = [sub(edges[k].b, edges[k].a), sub(moved.b, moved.a)];
+
+				if (broken < 0 && j > 0 && !edges[k].arc && (dot(was, is) <= 0 || Math.hypot(...is) < 1.5)) { broken = k; }
+			});
+		});
+
+		if (broken < 0) { break; }
+
+		const near = [broken - 1, broken, broken + 1].map((k) => (k + edges.length) % edges.length);
+
+		stripes = stripes.map((list, k) => (near.includes(k) ? list.map((s) => ({ ...s, to: s.to * 0.85 })) : list));
 	}
 
-	bases.push(`<path d="${closed(edges)}"/>`);
-	edges.forEach((e, k) => widths[k].forEach((_, j) => shapes.push(shape(band(levels[j], levels[j + 1], k), bandPoints(levels[j], levels[j + 1], k), 1.4))));
+	const jobs = [];
 
-	const face = levels[levels.length - 1];
+	stripes.forEach((list, k) => list.forEach((s, i) => jobs.push({ level: at(k, i + 1), k, fill: s.fill })));
+	jobs.sort((a, b) => b.level - a.level || a.k - b.k);
+
+	for (const { level, k, fill } of jobs) {
+		shapes.push(`<path d="${band(behind[level - 1], levels[level], k)}" fill="${paint(typeof fill === 'function' ? fill(levels, level, k) : fill)}"/>`);
+	}
+
+	return levels[levels.length - 1];
+};
+
+// a gear piece: the bevel of each edge is the stripes measured on the picture (bevelStripes); an edge too short to measure has the old rule, a lit band of two tones (6 px, then 10
+// more) where it faces the light, one band (13 px) where it faces away, a narrow one (8 px) between.
+for (const piece of PIECES) {
+	const edges = edgesOf(piece.corners, piece.arcs);
+	const fallback = (e) => { const lit = dot(mul(e.nIn, -1), unit(LIGHT)); return (lit > 0.35 ? [6, 16] : lit < -0.35 ? [13] : [8]).map((to) => ({ to, fill: (levels, j, k) => fitFill(pixelsIn(bandPoints(levels[j - 1], levels[j], k), 1.4)) })); };
+
+	bases.push(`<path d="${closed(edges)}"/>`);
+
+	const measured = edges.map((e) => bevelStripes(e));
+	const flat = (fill) => (fill.flat ? fill : { flat: hex([1, 3, 5].map((i) => (parseInt(fill.c0.slice(i, i + 2), 16) + parseInt(fill.c1.slice(i, i + 2), 16)) / 2)) });
+	const stripes = edges.map((e, k) => {
+		if (edgeLength(e) < 30) { // a chamfer (the tip of the bar of the "e" has one, 23 px): what is measured across it is mostly its two corners, so it takes the stripes of the longer neighbour that faces the same way
+			const options = [k - 1, k + 1].map((i) => (i + edges.length) % edges.length).filter((i) => measured[i] && edgeLength(edges[i]) > edgeLength(e));
+
+			if (options.length) {
+				const like = options.reduce((a, b) => (dot(edges[a].nIn, e.nIn) > dot(edges[b].nIn, e.nIn) ? a : b));
+
+				return measured[like].map((s) => ({ to: s.to, fill: flat(s.fill) }));
+			}
+		}
+
+		return measured[k] || fallback(e);
+	});
+	const face = drawBevel(edges, stripes);
 
 	shapes.push(shape(closed(face), outlinePoints(face), 2.5));
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
@@ -388,8 +579,8 @@ for (const piece of PIECES) {
 // has moved the junction a little), that is lightest against the pixels 3 px away on both sides, and the shadow is the darkest pixel within 4 px of it, on whichever side it
 // lies in the picture (where nothing is lighter by 20 of 255 the darkest line is the ridge, with no shadow). Along the ridge each line has two colours, the mean near the junction and
 // the mean near the corner, and fades out towards the corner (a ridge runs out into its tip).
-const ridgeLines = (from, to) => {
-	const delta = sub(to, from);
+const ridgeLines = (from, to, traced = to) => { // traced: the corner that the picture's ridge runs to (it differs from `to` where the drawing has moved the corner)
+	const delta = sub(traced, from);
 	const d = unit(delta);
 	const n = [-d[1], d[0]];
 	const light = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
@@ -437,7 +628,7 @@ const ridgeLines = (from, to) => {
 	};
 	const mean = (list) => [0, 1, 2].map((i) => list.reduce((sum, c) => sum + c[i], 0) / list.length);
 	const [first, last] = [along(0.12, 0.4), along(0.6, 0.88)];
-	const a = add(from, mul(delta, 0.3));
+	const a = add(from, mul(sub(to, from), 0.3));
 	const ramp = (c0, c1, o1) => ({ x1: a[0], y1: a[1], x2: to[0], y2: to[1], c0: hex(c0), c1: hex(c1), o1 }); // fading out towards the corner
 	const shifts = [...first.shadows, ...last.shadows].map((r) => r.shift).sort((x, y) => x - y);
 	const side = Math.sign(shifts[Math.floor(shifts.length / 2)] || 0); // the shadow lies on one side of the highlight: the side most of the samples found it on
@@ -477,29 +668,58 @@ for (const crystal of CRYSTALS) {
 		}
 	}
 
+	// the rim along every edge of the crystal, 3 px measured on the picture (a thin line of its own colour, bright gold where the edge faces the light, dark orange where it does not)
+	drawBevel(edges, edges.map((e) => bevelStripes(e, 3) || [{ to: 1.5, fill: { flat: '#c8640a' } }]));
+
 	// the ridges, the lines where two faces meet: from the junction to every corner, a little short of it (the outline closes the tip). Each is a thin quadrilateral, not a stroked line: at
 	// the junction the ridges meet, and strokes with square ends would stick out over one another (a corner of one line over the next ridge, the shadow of one past the junction); here
 	// the start of each band lies on the bisector between its ridge and the next one on that side, so the bands meet in mitres, as the lines of the picture do.
 	const rays = crystal.corners.map((c) => unit(sub(c, crystal.junction)));
+	const J = crystal.junction;
+	const info = crystal.corners.map((to, i) => {
+		const d = unit(sub(to, J));
+		const turns = rays.map((r, j) => ({ j, a: Math.atan2(d[0] * r[1] - d[1] * r[0], d[0] * r[0] + d[1] * r[1]) })).filter(({ j }) => j !== i); // the angles to the other ridges: positive on the side of n
+		const ridge = ridgeLines(J, to, crystal.trace && crystal.trace[i]);
 
-	for (const to of crystal.corners) {
-		const ridge = ridgeLines(crystal.junction, to);
-		const d = unit(sub(to, crystal.junction));
-		const n = [-d[1], d[0]];
-		const turns = rays.map((r) => Math.atan2(d[0] * r[1] - d[1] * r[0], d[0] * r[0] + d[1] * r[1])).filter((a) => Math.abs(a) > 1e-6); // the angles to the other ridges: positive on the side of n
-		const half = [Math.min(...turns.filter((a) => a > 0)), Math.min(...turns.filter((a) => a < 0).map(Math.abs))].map((a) => a / 2); // half the angle to the next ridge on the n side and on the other side
-		const band = (fill, lo, hi, reach) => { // the stretch of the ridge between the distances lo and hi from its axis (n side positive), up to reach of the way to the corner
-			const start = (w) => add(add(crystal.junction, mul(d, Math.abs(w) / Math.tan(half[w > 0 ? 0 : 1]))), mul(n, w));
-			const end = (w) => add(add(crystal.junction, mul(sub(to, crystal.junction), reach)), mul(n, w));
-			const points = lo < 0 && hi > 0 ? [start(lo), crystal.junction, start(hi), end(hi), end(lo)] : [start(lo), start(hi), end(hi), end(lo)];
-
-			return `<path d="M${points.map(pt).join('L')}Z" fill="${paint(fill)}"/>`;
+		return {
+			to, d, n: [-d[1], d[0]], ridge,
+			plus: turns.filter(({ a }) => a > 0).sort((p, q) => p.a - q.a)[0], // the next ridge on the n side
+			minus: turns.filter(({ a }) => a < 0).sort((p, q) => q.a - p.a)[0], // and on the other side
+			side: ridge.shadow ? Math.sign(ridge.shadow.offset) : 0
 		};
+	});
 
-		if (ridge.shadow) { shapes.push(band(ridge.shadow.fill, ridge.shadow.offset - SHADOW / 2, ridge.shadow.offset + SHADOW / 2, 0.88)); } // the shadow under the highlight, a little shorter (the offset band would reach out of the tip)
+	// Two ridges next to each other whose shadows both lie away from the sector between them are the boundary of one face that faces the light (in the picture the bright line and
+	// the dark line beside it bend round the corner of that face at the junction, the dark one on the outside). Their shadows are joined round the junction: each starts on the outer
+	// bisector between the two, so that the two dark bands meet in one mitre outside the bend, as the bright ones do inside it. (The mitre with the third ridge, which is what every
+	// band got before, left a step of the dark bands at the bend: "that's where the meeting lines don't meet correctly".)
+	info.forEach((r, i) => {
+		if (!r.side) { return; }
 
-		shapes.push(band(ridge.light, -RIDGE / 2, RIDGE / 2, 0.94));
+		const other = (r.side > 0 ? r.minus : r.plus).j;
+		const o = info[other];
+
+		if (o.side === (o.plus.j === i ? -1 : 1)) { r.wrap = other; }
+	});
+
+	const band = (r, fill, lo, hi, reach, wrapped) => { // the stretch of the ridge between the distances lo and hi from its axis (n side positive), up to reach of the way to the corner
+		const half = [r.plus.a / 2, Math.abs(r.minus.a) / 2]; // half the angle to the next ridge on the n side and on the other side
+		let start = (w) => add(add(J, mul(r.d, Math.abs(w) / Math.tan(half[w > 0 ? 0 : 1]))), mul(r.n, w));
+		const outer = wrapped === undefined ? null : mul(unit(add(r.d, info[wrapped].d)), -1); // away from the face that the two ridges bound
+
+		if (outer && Math.abs(dot(outer, r.n)) > 0.05) { start = (w) => add(add(J, mul(r.d, w * dot(outer, r.d) / dot(outer, r.n))), mul(r.n, w)); }
+
+		const end = (w) => add(add(J, mul(sub(r.to, J), reach)), mul(r.n, w));
+		const points = lo < 0 && hi > 0 ? [start(lo), J, start(hi), end(hi), end(lo)] : [start(lo), start(hi), end(hi), end(lo)];
+
+		return `<path d="M${points.map(pt).join('L')}Z" fill="${paint(fill)}"/>`;
+	};
+
+	for (const r of info) { // the shadows first, the bright lines over them
+		if (r.ridge.shadow) { shapes.push(band(r, r.ridge.shadow.fill, r.ridge.shadow.offset - SHADOW / 2, r.ridge.shadow.offset + SHADOW / 2, 0.88, r.wrap)); } // a little shorter than the bright line (the offset band would reach out of the tip)
 	}
+
+	for (const r of info) { shapes.push(band(r, r.ridge.light, -RIDGE / 2, RIDGE / 2, 0.94)); }
 
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
 }
@@ -511,7 +731,20 @@ for (const crystal of CRYSTALS) {
 const RING_SHADOW = 1.4; // the width of the ring's shadow; the ring itself is 2 wide
 for (const ball of BALLS) {
 	const ring = ball.r * ball.ring;
-	const around = (from, to) => { const points = []; for (let y = Math.floor(ball.cy - ball.r); y <= Math.ceil(ball.cy + ball.r); y++) { for (let x = Math.floor(ball.cx - ball.r); x <= Math.ceil(ball.cx + ball.r); x++) { const d = Math.hypot(x + 0.5 - ball.cx, y + 0.5 - ball.cy); if (d >= from && d <= to) { points.push({ x: x + 0.5, y: y + 0.5, c: pixel(ball.pic.cx + (x + 0.5 - ball.cx) * ball.pic.r / ball.r - 0.5, ball.pic.cy + (y + 0.5 - ball.cy) * ball.pic.r / ball.r - 0.5) }); } } } return points; };
+	const around = (from, to) => { // the pixels of the picture between two distances from the centre of the ball (the picture's ball is scaled to the drawing's), solid ones only: the soft edge reads as white
+		const points = [];
+
+		for (let y = Math.floor(ball.cy - ball.r); y <= Math.ceil(ball.cy + ball.r); y++) {
+			for (let x = Math.floor(ball.cx - ball.r); x <= Math.ceil(ball.cx + ball.r); x++) {
+				const d = Math.hypot(x + 0.5 - ball.cx, y + 0.5 - ball.cy);
+				const [px, py] = [ball.pic.cx + (x + 0.5 - ball.cx) * ball.pic.r / ball.r - 0.5, ball.pic.cy + (y + 0.5 - ball.cy) * ball.pic.r / ball.r - 0.5];
+
+				if (d >= from && d <= to && solid(px, py)) { points.push({ x: x + 0.5, y: y + 0.5, c: pixel(px, py) }); }
+			}
+		}
+
+		return points;
+	};
 	const [cx, cy] = [num(ball.cx), num(ball.cy)];
 	const lit = [ball.cx - 0.28 * ball.r, ball.cy - 0.41 * ball.r];
 	const glow = (defs.length + 10).toString(36);
@@ -526,6 +759,7 @@ for (const ball of BALLS) {
 	defs.push(`<radialGradient id="${glow}" gradientUnits="userSpaceOnUse" cx="${num(lit[0])}" cy="${num(lit[1])}" r="${num(0.27 * ball.r)}"><stop offset="0" stop-color="#fff3a0" stop-opacity=".95"/><stop offset=".65" stop-color="#ffe45a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd000" stop-opacity="0"/></radialGradient>`);
 	defs.push(`<radialGradient id="${sphere}" gradientUnits="userSpaceOnUse" cx="${num(lit[0])}" cy="${num(lit[1])}" r="${num(reach)}"><stop offset="0" stop-color="${stops[0]}"/><stop offset=".5" stop-color="${stops[1]}"/><stop offset="1" stop-color="${stops[2]}"/></radialGradient>`);
 	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ball.r)}" fill="${paint(fitFill(around(ring + 2.5, ball.r - 2)))}"/>`);
+	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ball.r - 0.7)}" fill="none" stroke="${paint(fitFill(around(ball.r - 1.5, ball.r - 0.2)))}" stroke-width="1.4"/>`); // the thin rim at the very edge: dark brown on the shade side, orange where it is lit
 	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ring - 0.8)}" fill="url(#${sphere})"/>`);
 	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ball.r * ball.shadow)}" fill="none" stroke="${paint(fitFill(around(ball.r * ball.shadow - 0.5, ball.r * ball.shadow + 0.5)))}" stroke-width="${RING_SHADOW}"/>`); // the colour of the dark line in the picture, a ramp from the lit side to the other
 	shapes.push(`<circle cx="${cx}" cy="${cy}" r="${num(ring)}" fill="none" stroke="${paint(fitFill(around(ring - 0.7, ring + 0.7)))}" stroke-width="2"/>`); // pale yellow on the lit side, orange on the other, as in the picture
@@ -533,7 +767,7 @@ for (const ball of BALLS) {
 	outlines.push(`<circle cx="${cx}" cy="${cy}" r="${num(ball.r - 0.5)}"/>`);
 }
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>${defs.join('')}</defs><g fill="${BASE}">${bases.join('')}</g>${shapes.join('')}<g fill="none" stroke="${OUTLINE}" stroke-opacity=".45">${outlines.join('')}</g></svg>\n`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>${defs.join('')}</defs><g fill="${BASE}">${bases.join('')}</g>${shapes.join('')}<g fill="none" stroke="${OUTLINE}" stroke-opacity=".2">${outlines.join('')}</g></svg>\n`;
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, svg);

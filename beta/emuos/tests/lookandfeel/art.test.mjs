@@ -983,8 +983,8 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 // The faces of a crystal meet in ridges, which the picture draws as a pair of thin lines: a bright yellow one on the side that faces the light and, right beside it, a dark red one
 // (its shadow). The faces are filled away from their borders, so without the lines the crystals are flat shapes with hard seams (reported twice: "the ridges have some color which
 // is missing in the SVG", then "those ridges also have some shadows that are missing"). Each ridge is a thin line that runs from the junction of a crystal to one of its
-// corners, in a gradient of two stops that fades out towards the corner: the top crystal has four (the tip and three base corners), each of the two hooks three. The shadow is
-// a second, thinner line along the first, shifted to the side the picture has it on (the short ridge on the top crystal, to the notch, has none). The lines are drawn as thin
+// corners, in a gradient of two stops that fades out towards the corner: each crystal has three (the tip and the two base corners). The shadow is
+// a second, thinner line along the first, shifted to the side the picture has it on. The lines are drawn as thin
 // quadrilaterals whose starts are mitred where the ridges meet, so that they do not lie over one another (reported: "there is a strange overlap", at a junction).
 test('emupedia-logo.svg draws the ridges of the three crystals as a bright line and a dark shadow beside it, from each junction to each corner, coloured like the picture', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
@@ -1007,9 +1007,9 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 
 	for (const ridge of ridges) { meeting.set(ridge.points[1], (meeting.get(ridge.points[1]) || 0) + 1); }
 
-	assert.equal(ridges.length, 10, `${ridges.length} ridge lines: 4 on the top crystal and 3 on each hook`);
+	assert.equal(ridges.length, 9, `${ridges.length} ridge lines: 3 on each crystal (the tip and the two base corners; the top crystal had a fourth, to its notch, until it was given a curved base like the hooks)`);
 	assert.equal(ridges.length + shadows.length, lines.length, 'a line is a pentagon (bright) or a quadrilateral (shadow)');
-	assert.deepEqual([...meeting.values()].sort(), [3, 3, 4], 'the ridges of a crystal meet at one junction: 4, 3 and 3');
+	assert.deepEqual([...meeting.values()].sort(), [3, 3, 3], 'the ridges of a crystal meet at one junction: 3, 3 and 3');
 
 	// and they only meet there: nothing lies over the next ridge. (First version: stroked lines with square ends; at the junction the corner of one line lay over the next ridge and the
 	// shadow of one stuck out past it, "a strange overlap".) Two convex shapes overlap by how far one has to move to clear the other (the smallest overlap of their shadows on the
@@ -1036,7 +1036,8 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 		return least;
 	};
 	const tip = (line) => line.xy.slice(-2).reduce((sum, [x, y]) => [sum[0] + x / 2, sum[1] + y / 2], [0, 0]); // the middle of its square end
-	let worst = 0;
+	let worst = 0; // the bright lines of different ridges: they meet in mitres and may only touch
+	let worstShadow = 0; // a dark line against the bright or dark line of another ridge: the shadows of the two ridges that bound the lit face are joined round the junction, and run under the third ridge there
 
 	for (let i = 0; i < lines.length; i++) {
 		for (let j = i + 1; j < lines.length; j++) {
@@ -1044,11 +1045,34 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 
 			if (Math.hypot(t1[0] - t2[0], t1[1] - t2[1]) < 4) { continue; } // the line and the shadow of one ridge end at the same corner
 
-			worst = Math.max(worst, overlap(lines[i], lines[j]));
+			if (ridges.includes(lines[i]) && ridges.includes(lines[j])) { worst = Math.max(worst, overlap(lines[i], lines[j])); } else { worstShadow = Math.max(worstShadow, overlap(lines[i], lines[j])); }
 		}
 	}
 
-	assert.ok(worst < 0.25, `ridge lines of different ridges overlap by up to ${worst.toFixed(2)} px (a pixel is 1; they may touch along the bisector, within the rounding of the coordinates)`);
+	assert.ok(worst < 0.25, `bright lines of different ridges overlap by up to ${worst.toFixed(2)} px (a pixel is 1; they may touch along the bisector, within the rounding of the coordinates)`);
+	assert.ok(worstShadow < 2.5, `a shadow overlaps a line of another ridge by up to ${worstShadow.toFixed(2)} px, a shadow sticking out past the junction (it was 2 px of a tab at a square end)`);
+	// and the dark lines of a junction run on without a break, as in the picture, where the bright line bends round the corner of the lit face and the dark line beside it bends with
+	// it (reported: "that's where the meeting lines don't meet correctly", at the junction of the top crystal: the dark lines of the two ridges that bound the lit face stopped a few px
+	// short of each other, with a step between them). So the shadows near a junction touch, one after the other, in one chain.
+	const gap = (p, q) => {
+		if (overlap(p, q) >= 0) { return 0; }
+
+		const across = (a, b, c) => { const [dx, dy] = [c[0] - b[0], c[1] - b[1]]; const k = Math.max(0, Math.min(1, ((a[0] - b[0]) * dx + (a[1] - b[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] - b[0] - k * dx, a[1] - b[1] - k * dy); };
+		const from = (s, o) => Math.min(...s.xy.flatMap((a) => o.xy.map((b, i) => across(a, b, o.xy[(i + 1) % o.xy.length]))));
+
+		return Math.min(from(p, q), from(q, p));
+	};
+
+	for (const junctionPoint of meeting.keys()) {
+		const [jx, jy] = junctionPoint.split(' ').map(Number);
+		const near = shadows.filter((s) => s.xy.some(([x, y]) => Math.hypot(x - jx, y - jy) < 6));
+		const chain = new Set([near[0]]);
+
+		for (let again = 0; again < near.length; again++) { for (const s of near) { if (!chain.has(s) && [...chain].some((c) => gap(s, c) < 0.3)) { chain.add(s); } } }
+
+		assert.equal(chain.size, near.length, `at the junction ${junctionPoint} the ${near.length} shadows near it form ${near.length - chain.size + 1} separate pieces: the dark lines do not meet`);
+	}
+
 	assert.ok(lines.every((line) => line.width > 0 && line.width <= 3), 'a ridge and its shadow are thin lines');
 	assert.ok(lines.every((line) => (line.gradient.match(/<stop\b/g) || []).length === 2 && /stop-opacity/.test(line.gradient)), 'every line is a ramp of two stops that fades out towards its corner');
 
@@ -1060,6 +1084,85 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 	// and next to them runs the shadow: a dark red line (red high, green low), on most of the ridges
 	assert.ok(shadows.length >= 8, `${shadows.length} shadow lines beside the ridges`);
 	assert.ok(shadows.every(({ colour }) => colour.r > 150 && colour.g < 140), 'a shadow is a dark red or orange line, darker than the faces it lies between');
+});
+
+// The three crystals are alike at the bottom: each ends in a concave arc round its ball, 11 px from it, between two sharp corners (reported, with three crops of the crystals: "the top
+// arrow is inconsistent with the others that have a bottom curve, all should have a bottom curve not straight lines"; the top one had a notch of two straight edges, as the picture has).
+// Each crystal's outline, before the thin line is drawn inside it, is a path of three corners, one edge of which is an arc of radius 69 (the ball's 58 and 11) whose ends lie on the
+// circle round the ball.
+test('emupedia-logo.svg ends all three crystals in an arc round their ball, the same distance from each, not in straight edges', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const balls = [[510, 227.2], [207.3, 767], [812.7, 767]];
+	const crystals = [...svg.matchAll(/<path d="(M[^"]*A69 69 [^"]*)"\/>/g)].map(([, d]) => d.match(/[MLA][^MLAZ]*/g).map((part) => ({ type: part[0], numbers: part.slice(1).trim().split(/[\s,]+/).map(Number) }))).filter((commands) => {
+		const corners = new Set(commands.map(({ numbers }) => numbers.slice(-2).join(' ')));
+
+		return corners.size === 3; // the piece at the bottom right has an arc of the same radius (its notch round the ball) but many more corners
+	});
+
+	assert.equal(crystals.length, 3, `${crystals.length} crystals with an arc of radius 69 and three corners`);
+
+	const used = [];
+
+	for (const commands of crystals) {
+		const arcAt = commands.findIndex(({ type }) => type === 'A');
+		const from = commands[arcAt - 1].numbers.slice(-2);
+		const to = commands[arcAt].numbers.slice(-2);
+		const ball = balls.findIndex(([x, y]) => Math.hypot(from[0] - x, from[1] - y) < 69.3 && Math.hypot(from[0] - x, from[1] - y) > 68.7 && Math.hypot(to[0] - x, to[1] - y) < 69.3 && Math.hypot(to[0] - x, to[1] - y) > 68.7);
+
+		assert.ok(ball >= 0, `the arc from ${from.join(' ')} to ${to.join(' ')} has both ends 69 px (the ball's 58 and 11) from the centre of one ball`);
+		used.push(ball);
+		assert.equal(commands.filter(({ type }) => type === 'L').length, 2, 'the other two edges are straight lines, one arc and two lines make the three edges');
+		assert.equal(commands.filter(({ type }) => type === 'A').length, 1, 'one arc');
+	}
+
+	assert.deepEqual(used.sort(), [0, 1, 2], 'one crystal round each ball');
+});
+
+// Every ball sits in a round hollow: the crystals and the gear pieces next to it end in arcs of the same circle, 11 px outside the ball (radius 69 for the ball's 58) and concentric
+// with it, between corners that lie on that circle (reported, with three crops, two of them with red boxes on straight edges beside a ball: "the zones in red boxes should be circular
+// like it is for the example", the example being the right ball, where the piece at the bottom right wraps the ball). Before, the pieces under the top ball had a V-shaped valley, the
+// side piece a straight tooth and the bottom piece a gentle arc of radius 185 beside the left ball. Round the top ball: the crystal and the two top pieces; round the left ball: the hook,
+// the side piece and the bottom piece; round the right ball: the hook and the piece at the bottom right, whose notch carries the tooth.
+test('emupedia-logo.svg shows every ball in a round hollow: the pieces and the crystal beside it end in arcs of one circle round it', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const base = svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1];
+	const balls = [[510, 227.2], [207.3, 767], [812.7, 767]];
+	const counts = [0, 0, 0];
+
+	for (const [, d] of base.matchAll(/<path d="([^"]*)"/g)) {
+		let at = null;
+
+		for (const part of d.match(/[MLA][^MLAZ]*/g)) {
+			const numbers = part.slice(1).trim().split(/[\s,]+/).map(Number);
+
+			if (part[0] === 'A' && Math.abs(numbers[0] - 69) < 0.01) {
+				const to = [numbers[5], numbers[6]];
+				const ball = balls.findIndex(([x, y]) => [at, to].every((p) => Math.abs(Math.hypot(p[0] - x, p[1] - y) - 69) < 0.25));
+
+				assert.ok(ball >= 0, `the arc from ${at.join(' ')} to ${to.join(' ')} has both ends 69 px from the centre of one ball`);
+				counts[ball]++;
+			}
+
+			at = part[0] === 'A' ? [numbers[5], numbers[6]] : [numbers[0], numbers[1]];
+		}
+	}
+
+	assert.deepEqual(counts, [3, 3, 2], 'arcs round the top ball (the crystal and the two top pieces), the left ball (the hook, the side piece and the bottom piece) and the right ball (the hook and the piece at the bottom right)');
+	assert.ok(!/A185 185/.test(svg), 'the bottom piece has no flat arc of radius 185 any more');
+});
+
+// The stripes of a bevel are quadrilaterals along an edge. Moved inward to the depth of its stripes, a short edge between sharp corners goes right through itself (the tip of the bar
+// of the "e" is a chamfer of 23 px, and its stripes 18 px deep) and its stripes turn into bow-ties, two triangles that overlap the stripes of the edges next to them (reported: "where
+// the lines overlap in the middle they overlap strangely"). So no four-cornered line shape in the file crosses itself.
+test('emupedia-logo.svg has no bow-tie stripes: a stripe along an edge never crosses itself', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+	const crosses = (p1, p2, p3, p4) => turn(p1, p2, p3) * turn(p1, p2, p4) < 0 && turn(p3, p4, p1) * turn(p3, p4, p2) < 0;
+	const quads = [...svg.matchAll(/<path d="(M[\d.\- L]+Z)" fill="[^"]*"\/>/g)].map(([, d]) => d.slice(1, -1).split('L').map((p) => p.trim().split(' ').map(Number))).filter((p) => p.length === 4);
+	const bad = quads.filter((p) => crosses(p[0], p[1], p[2], p[3]) || crosses(p[1], p[2], p[3], p[0]));
+
+	assert.ok(quads.length >= 150, `${quads.length} stripes (the bevels of the six pieces, the rims of the crystals and the ridge lines)`);
+	assert.equal(bad.length, 0, `${bad.length} stripes cross themselves, the first at ${bad[0] && bad[0].map((p) => p.join(' ')).join(' L ')}`);
 });
 
 // The bright ring on the disc of each ball has a dark line against its inner edge, its shadow (reported: "the circle highlight doesn't has a shadow"). Measured on the picture every
@@ -1084,7 +1187,7 @@ test('emupedia-logo.svg draws the ring of each ball where the picture has it, wi
 
 	for (const [at, list] of balls) {
 		const rim = Math.max(...list.map((c) => c.r));
-		const [shadow, ring, ...more] = list.filter((c) => c.fill === 'none').sort((a, b) => a.r - b.r);
+		const [shadow, ring, ...more] = list.filter((c) => c.fill === 'none' && c.r < rim - 2).sort((a, b) => a.r - b.r); // (the thin rim at the very edge of the ball is a circle with no fill too)
 
 		assert.ok(shadow && ring && !more.length, `${at}: the ball has a ring and a shadow ring, two circles with no fill`);
 		const [ringAt, shadowAt] = at.startsWith('510 ') ? [0.823, 0.788] : [0.86, 0.82]; // the top ball is bigger in the picture and its ring lies further out in its radius
