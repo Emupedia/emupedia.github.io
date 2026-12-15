@@ -1062,6 +1062,52 @@ test('emupedia-logo.svg draws the ridges of the three crystals as a bright line 
 	assert.ok(shadows.every(({ colour }) => colour.r > 150 && colour.g < 140), 'a shadow is a dark red or orange line, darker than the faces it lies between');
 });
 
+// The bright ring on the disc of each ball has a dark line against its inner edge, its shadow (reported: "the circle highlight doesn't has a shadow"). Measured on the picture every
+// 15 degrees round the left ball: the ring's brightest line lies at 0.860 of the ball's radius (48.7 of 56.6 px; an earlier drawing had it at 0.812 on all three, which is where
+// the dark line of the top ball is), the dark line at 0.820, 2.3 px inside it, 1 to 1.5 px wide (the top ball, which is bigger in the picture, has them at 0.823 and 0.788); on the lit side it is a shade darker than the disc (255 186 0 against 255 196 0) and on the other side a dark red
+// orange (221 77 0 against 236 108 0), and the ring itself is pale yellow where the light falls and orange on the other side.
+test('emupedia-logo.svg draws the ring of each ball where the picture has it, with a thin dark shadow line against its inner edge that is darkest away from the light', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const circles = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="([^"]+)"(?: stroke="([^"]+)" stroke-width="([\d.]+)")?\/>/g)].map(([, cx, cy, r, fill, stroke, width]) => ({ at: cx + ' ' + cy, r: Number(r), fill, stroke, width: Number(width) }));
+	const stops = (paint) => { // the colours of a gradient or of a flat colour, as [r, g, b]
+		const text = paint.startsWith('url(') ? svg.match(new RegExp(`<linearGradient id="${paint.slice(5, -1)}"[\\s\\S]*?</linearGradient>`))[0] : `stop-color="${paint}"`;
+
+		return [...text.matchAll(/(?:stop-color=")(#[0-9a-f]{6})/g)].map(([, c]) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+	};
+	const balls = new Map();
+
+	for (const circle of circles) { balls.set(circle.at, [...(balls.get(circle.at) || []), circle]); }
+
+	for (const [at, list] of balls) { if (!list.some((c) => c.fill === 'none')) { balls.delete(at); } } // the soft highlight of a ball is a circle too, with its own centre
+
+	assert.equal(balls.size, 3, 'three balls');
+
+	for (const [at, list] of balls) {
+		const rim = Math.max(...list.map((c) => c.r));
+		const [shadow, ring, ...more] = list.filter((c) => c.fill === 'none').sort((a, b) => a.r - b.r);
+
+		assert.ok(shadow && ring && !more.length, `${at}: the ball has a ring and a shadow ring, two circles with no fill`);
+		const [ringAt, shadowAt] = at.startsWith('510 ') ? [0.823, 0.788] : [0.86, 0.82]; // the top ball is bigger in the picture and its ring lies further out in its radius
+
+		assert.ok(Math.abs(ring.r / rim - ringAt) < 0.006, `${at}: the ring lies at ${ringAt} of the radius, not ${(ring.r / rim).toFixed(3)}`);
+		assert.ok(Math.abs(shadow.r / rim - shadowAt) < 0.006, `${at}: the shadow lies at ${shadowAt} of the radius, not ${(shadow.r / rim).toFixed(3)}`);
+		assert.ok(shadow.width > 0 && shadow.width <= 2 && ring.width <= 3, `${at}: both are thin lines`);
+
+		const gap = ring.r - ring.width / 2 - (shadow.r + shadow.width / 2); // between the inner edge of the ring and the outer edge of its shadow
+
+		assert.ok(gap >= -0.1 && gap <= 1, `${at}: the shadow lies against the ring's inner edge (a gap of ${gap.toFixed(2)} px)`);
+
+		const dark = stops(shadow.stroke).map(([, g]) => g); // the green channel at both ends of the shadow: low on the dark side, higher on the lit side
+		const bright = stops(ring.stroke).map(([, g]) => g);
+
+		assert.ok(Math.min(...dark) < 110, `${at}: the shadow is a dark red orange where it is darkest (green ${Math.min(...dark)})`);
+		assert.ok(Math.max(...dark) - Math.min(...dark) > 40, `${at}: the shadow is much darker on the side away from the light than on the lit side`);
+		assert.ok(Math.max(...bright) > 220, `${at}: the ring is pale yellow on the lit side (green ${bright.join(' and ')})`);
+
+		if (!at.startsWith('510 ')) { assert.ok(Math.min(...bright) < 190, `${at}: the ring of a lower ball turns orange on the other side (green ${bright.join(' and ')}); the top ball stays yellow all round`); }
+	}
+});
+
 test('every favicon, touch icon and share picture that the pages and the manifest name is a file, and a square of the size its name says', () => {
 	const sizeOf = (file) => { const head = fs.readFileSync(file); return [head.readUInt32BE(16), head.readUInt32BE(20)]; };
 	// the pages, their folders, and how many pictures they name (so that a page that loses its icons is noticed)
