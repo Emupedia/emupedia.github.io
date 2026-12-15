@@ -151,7 +151,7 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 
 // emupedia-logo.svg is the page's icon (index.html names it as the image/svg+xml icon, which browsers prefer to the .png and .ico ones) and the logo of the README. It has to
 // be a real vector drawing of the 2025 logo, made by scripts/make-emuos-logo-svg.mjs (straight edges, circular arcs and gradients, with the colours of the picture; art.test.mjs
-// looks at how it is drawn). Chrome draws it next to the picture it was drawn from, over white at 256 px: measured, it differs from it by 3.4 of 255 on average (the soft shadow
+// looks at how it is drawn). Chrome draws it next to the picture it was drawn from, over white at 256 px: measured, it differs from it by 3.1 of 255 on average (the soft shadow
 // and the blur of the picture are not in the drawing, and the drawing is symmetric where the picture is off by a few px: moved seams and corners, balls of one size, one hub circle;
 // before that it was 2.3), the old vector logo (a sun with a thick black outline) by much more and with a hundred dark pixels or more.
 test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the picture it was drawn from', async (t) => {

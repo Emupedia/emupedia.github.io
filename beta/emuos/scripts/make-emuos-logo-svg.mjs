@@ -6,16 +6,20 @@
 // of the picture (assets/images/logos/emupedia/emupeda-2025-logo-v2.png, 1024 px) under each shape. No Bezier curve, no stacked tones, no filter. (The first vector logo was
 // VectorCraft's trace of the picture: 344 shapes, wobbling edges, rounded corners and steps in the shading.)
 // The logo is symmetric about a vertical line, and the drawing is too: the left half is drawn below and the right half is its mirror image, to the corner. What is not
-// mirrored is the bar of the "e" (the crossbar in the hollow of the gear, joined to the piece on the right). The picture is not quite symmetric (its two halves differ by up
-// to 8 px, its inner arcs lie on circles of five different radii, its seams are between 8 and 12 px wide), so the numbers below are the picture measured and then made regular:
+// mirrored is the "e": the logo is meant to be a spiky letter e, a gear with the crossbar of an e in its hollow, joined to the piece on the right, and under the bar, between
+// it and the piece at the bottom right, the mouth of the letter. Those cuts are the picture's; the outlines of the four pieces they touch are still mirror images, only the
+// cuts differ. The picture is not quite symmetric (its two halves differ by up to 8 px, its inner arcs lie on circles of five different radii, its seams are between 8 and 12 px
+// wide), so the numbers below are the picture measured and then made regular:
 //   - the corners of the outer teeth were measured on the picture (the outline of each piece fitted with straight lines and circles, every edge to within 0.2 px) and, where
 //     the picture has the same corner on both sides, averaged with the mirror image of the other side;
 //   - every inner arc of the gear lies on one circle (the hub, fitted to the ten ends of the five arcs the picture has: 3.6 px off on average);
-//   - every seam is GAP wide, and the four slanted ones lie at the same angle (the picture has 32.6 and 34 degrees);
-//   - the three balls have one radius (the picture has 63.9 for the top one and 56.5 for the other two), and the crystals' arcs run round their balls at one distance;
-//   - the seams of the pieces at the sides are slanted on both sides, as on the left of the picture (on the right the picture cuts under the bar of the "e" instead, so that its
-//     pieces there are not the mirror images of the ones on the left), and an edge within 3 degrees of vertical or horizontal is exactly vertical or horizontal.
-// The colours still come from the picture: each shape takes the colours that the picture has under it.
+//   - every seam is GAP wide, and the slanted ones lie at the same angle (the picture has 32.6 and 34 degrees);
+//   - the three balls have one radius (the picture has 63.9 for the top one and 56.5 for the other two), and the crystals' arcs and the notch of the piece at the bottom right run
+//     round their balls at one distance;
+//   - an edge within 3 degrees of vertical or horizontal is exactly vertical or horizontal.
+// The colours still come from the picture: each shape takes the colours that the picture has under it, and the ridges between the faces of a crystal (thin bright or dark lines in
+// the picture) are lines drawn along the ridges, coloured from the picture's own line. The junctions of the crystals were found by tracing those lines (the highlights of the
+// three ridges meet in one point to within 0.5 px); the picture's two lower crystals have their junctions 8 px off the mirror image of each other, the drawing has the mean.
 // Run: node scripts/make-emuos-logo-svg.mjs [out.svg]   (without an argument the file in the repository is replaced)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -173,7 +177,7 @@ const bandPoints = (outer, inner, k) => [...along(outer[k], 16), outer[k].b, ...
 const AXIS = 510; // the mirror line: x = 510 (the picture's two halves are 510 +- 1.5 apart)
 const HUB = { c: [510, 567.5], r: 163.5 }; // the circle that every inner arc of the gear lies on, centred on the axis
 const GAP = 10; // the width of every seam between two pieces
-const SLANT = 33 * Math.PI / 180; // the four slanted seams lie at 33 degrees to the horizontal
+const SLANT = 33 * Math.PI / 180; // the slanted seams (two on the left, one on the right at the top) lie at 33 degrees to the horizontal
 const BAR = { top: 510.8, bottom: 602.3, end: [[414.1, 510.8], [355.2, 584.9], [370.9, 602.3]] }; // the crossbar of the "e": its top and bottom edges, and the three corners of its free (left) end
 const BALL_R = 58; // the radius of all three balls (the picture has 63.9 for the one on the axis and 56.5 for the two below)
 const ROUND = 11; // how far the arc of a crystal runs round its ball
@@ -188,8 +192,10 @@ const horizontal = (y) => line([0, y], [1, 0]);
 const shifted = (l, k, n) => line(add(l.p, mul(n, k)), l.d); // the line moved by k along the unit normal n
 const at = (l, x) => add(l.p, mul(l.d, (x - l.p[0]) / l.d[0])); // the point of a (not vertical) line that has this x
 const snap = (p, c, r) => add(c, mul(unit(sub(p, c)), r)); // the point of the circle round c, of radius r, that lies in the direction of p
+const ballLeft = { cx: 207.3, cy: 767, r: BALL_R, pic: { cx: 205.4, cy: 766.8, r: 56.6 } }; // pic: where the picture has the ball, for its colours
+const ballRight = { ...ballLeft, cx: mirror([ballLeft.cx, 0])[0], pic: { cx: 810.9, cy: 767.1, r: 56.5 } };
 
-// the two slanted seams on the left: between the top piece and the one at the side, and between that one and the bottom piece. A seam is a centre line; the edge of each of
+// the two slanted seams on the left: between the top piece and the one at the side, and between that one and the bottom piece (the first is mirrored to the right). A seam is a centre line; the edge of each of
 // its two pieces lies GAP / 2 to either side
 const seamUpper = line([313.3, 454.8], [Math.cos(SLANT), Math.sin(SLANT)]); // down and to the right
 const seamLower = line([305, 676.4], [Math.cos(SLANT), -Math.sin(SLANT)]); // up and to the right
@@ -218,29 +224,42 @@ const BOTTOM = {
 	corners: [at(bottomEdge, 256.6), [275.4, 788.2], [334, 773.4], [374.8, 805.5], [411.1, 908], [seamX, 831.6], meet(vertical(seamX), hub, [seamX, 731]), meet(bottomEdge, hub, [364, 642])],
 	arcs: { 1: 185, 7: HUB.r }
 };
-// the piece on the right at the side is the mirror image of the one on the left with the bar added: the bar crosses the hub, so the hub arc is cut where the bar's lower edge
-// crosses it, and above that the piece's edge runs on along the upper seam to the bar's top edge
+// The "e". Its bar is the one thing that is not mirrored, and the cuts on the right are the picture's, not the slanted seam of the left (without them the logo is a gear with a bar,
+// no longer a spiky letter): the piece at the right side has the outline of the mirror image of the one on the left but ends in the bar, whose flat bottom edge runs on across the
+// hollow of the gear; below it a gap, the mouth of the "e", separates it from the piece at the bottom right, which has a flat top and carries the tooth and the notch round the
+// ball that on the left belong to the side piece and the bottom piece. The outline of both is the mirror image of the left, all but the notch (one arc round the ball).
 const sideRight = (() => {
 	const m = mirrored(side).corners;
 
 	return {
-		corners: [...m.slice(0, 6), meet(horizontal(BAR.bottom), hub, [670, BAR.bottom]), BAR.end[2], BAR.end[1], BAR.end[0], meet(line(mirror(sideTop.p), [-sideTop.d[0], sideTop.d[1]]), horizontal(BAR.top), [628, BAR.top]), m[7]],
-		arcs: { 6: -HUB.r }
+		corners: [m[0], meet(line(m[0], sub(m[1], m[0])), horizontal(BAR.bottom), [792, BAR.bottom]), BAR.end[2], BAR.end[1], BAR.end[0], meet(line(mirror(sideTop.p), [-sideTop.d[0], sideTop.d[1]]), horizontal(BAR.top), [628, BAR.top]), m[7]],
+		arcs: {}
 	};
 })();
-const PIECES = [TOP, mirrored(TOP), side, sideRight, BOTTOM, mirrored(BOTTOM)];
+const MOUTH = BAR.bottom + GAP; // the top of the piece at the bottom right
+const bottomRight = (() => {
+	const m = mirrored(side).corners;
+	const b = mirrored(BOTTOM).corners;
+	const notch = ballRight.r + ROUND; // the notch runs round the ball at the distance the crystals do
+	const round = (p) => snap(p, [ballRight.cx, ballRight.cy], notch);
+
+	return {
+		corners: [meet(line(m[1], sub(m[2], m[1])), horizontal(MOUTH), [788, MOUTH]), m[2], round(m[3]), round(b[1]), b[2], b[3], b[4], b[5], b[6], meet(horizontal(MOUTH), hub, [667, MOUTH])],
+		arcs: { 3: -notch, 9: -HUB.r }
+	};
+})();
+const PIECES = [TOP, mirrored(TOP), side, sideRight, BOTTOM, bottomRight];
 
 // a crystal is a polygon cut into faces that meet at one corner (the junction); the face list names corners by index, 'arc' is the face that has the arc of the outline
 const FACES = { spike: [[0, 1, 'J'], [0, 'J', 3], ['J', 1, 2], ['J', 2, 3]], hook: [[2, 0, 'J'], [2, 'J', 1], ['J', 1, 'arc', 0]] };
-const ballLeft = { cx: 207.3, cy: 767, r: BALL_R, pic: { cx: 205.4, cy: 766.8, r: 56.6 } }; // pic: where the picture has the ball, for its colours
 const hookCorner = (p) => snap(p, [ballLeft.cx, ballLeft.cy], ballLeft.r + ROUND); // on the circle round the ball
-const HOOK = { corners: [hookCorner([140.3, 763.8]), hookCorner([197.6, 835]), [44, 892.8]], arcs: { 1: -(ballLeft.r + ROUND) }, junction: [128.7, 826.3], faces: FACES.hook };
+const HOOK = { corners: [hookCorner([140.3, 763.8]), hookCorner([197.6, 835]), [44, 892.8]], arcs: { 1: -(ballLeft.r + ROUND) }, junction: [130.8, 826.9], faces: FACES.hook };
 const CRYSTALS = [
-	{ corners: [[AXIS, 13.4], [AXIS - 54.3, 171.5], [AXIS, 146.6], [AXIS + 54.3, 171.5]], arcs: {}, junction: [AXIS, 131.5], faces: FACES.spike },
+	{ corners: [[AXIS, 13.4], [AXIS - 54.3, 171.5], [AXIS, 146.6], [AXIS + 54.3, 171.5]], arcs: {}, junction: [AXIS, 129.5], faces: FACES.spike },
 	HOOK,
 	mirrored(HOOK)
 ];
-const BALLS = [{ cx: AXIS, cy: 227.2, r: BALL_R, pic: { cx: 511.2, cy: 227.2, r: 63.9 } }, ballLeft, { ...ballLeft, cx: mirror([ballLeft.cx, 0])[0], pic: { cx: 810.9, cy: 767.1, r: 56.5 } }];
+const BALLS = [{ cx: AXIS, cy: 227.2, r: BALL_R, pic: { cx: 511.2, cy: 227.2, r: 63.9 } }, ballLeft, ballRight];
 
 
 // ---- colour: what the picture has under a shape ---------------------------------------------------------------------------------------------------------------------------
@@ -260,12 +279,14 @@ const pixelsIn = (poly, margin) => {
 	const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
 	let points = [];
 
-	for (let pass = 0; pass < 2 && points.length < 6; pass++) {
+	// a thin band that the drawing has moved off the picture's own (a seam that was made regular) may have no solid pixels away from its border: first without the margin,
+	// and last of all with any pixel (a clear pixel of the picture reads as white, which on a dark page shows as a pale line along the seam, so that is the last resort)
+	for (let pass = 0; pass < 3 && points.length < 6; pass++) {
 		points = [];
 
 		for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
 			for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) {
-				if (inside(poly, x + 0.5, y + 0.5) && (pass === 1 || (solid(x, y) && toBorder(poly, x + 0.5, y + 0.5) >= margin))) {
+				if (inside(poly, x + 0.5, y + 0.5) && (pass === 2 || (solid(x, y) && (pass === 1 || toBorder(poly, x + 0.5, y + 0.5) >= margin)))) {
 					points.push({ x: x + 0.5, y: y + 0.5, c: pixel(x, y) });
 				}
 			}
@@ -334,7 +355,7 @@ const paint = (fill) => {
 
 	const id = (defs.length + 10).toString(36);
 
-	defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${num(fill.x1)}" y1="${num(fill.y1)}" x2="${num(fill.x2)}" y2="${num(fill.y2)}"><stop offset="0" stop-color="${fill.c0}"/><stop offset="1" stop-color="${fill.c1}"/></linearGradient>`);
+	defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${num(fill.x1)}" y1="${num(fill.y1)}" x2="${num(fill.x2)}" y2="${num(fill.y2)}"><stop offset="0" stop-color="${fill.c0}"/><stop offset="1" stop-color="${fill.c1}"${fill.o1 === undefined ? '' : ` stop-opacity="${fill.o1}"`}/></linearGradient>`);
 
 	return `url(#${id})`;
 };
@@ -360,7 +381,46 @@ for (const piece of PIECES) {
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
 }
 
-// a crystal: its faces, each filled from the picture
+// The ridge between two faces of a crystal is a thin line in the picture, bright yellow where it faces the light and dark orange where it does not, which the faces (fitted away from
+// their borders) do not have. Its colour at a point is the pixel across the line, up to 6 px either side (the drawing has moved the junction a little), that is lightest against
+// its surroundings (or, where none is lighter by 20 of 255, darkest); along the ridge the colours are two stops, the mean near the junction and the mean near the corner, and it fades out towards the corner (a ridge runs out into its tip).
+const ridgeFill = (from, to) => {
+	const delta = sub(to, from);
+	const d = unit(delta);
+	const n = [-d[1], d[0]];
+	const colourAt = (t) => {
+		const middle = add(from, mul(delta, t));
+		const sample = (k) => pixel(middle[0] + n[0] * k - 0.5, middle[1] + n[1] * k - 0.5);
+		const light = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+		let [bright, dark] = [{ off: -Infinity }, { off: -Infinity }];
+
+		for (let k = -6; k <= 6; k += 0.5) { // a line is a pixel that is lighter (or darker) than the pixels 3 px to either side of it (the border of two faces is not: it lies between them)
+			const [c, before, after] = [sample(k), sample(k - 3), sample(k + 3)];
+			const off = light(c) - (light(before) + light(after)) / 2;
+
+			if (off > bright.off) { bright = { off, c }; }
+
+			if (-off > dark.off) { dark = { off: -off, c }; }
+		}
+
+		return bright.off >= 20 ? bright.c : dark.c; // the highlight where there is one: a ridge has a bright line on its lit side and often a dark one beside it
+	};
+	const mean = (first, last) => {
+		const list = [];
+
+		for (let t = first; t <= last + 1e-9; t += 0.04) { list.push(colourAt(t)); }
+
+		return [0, 1, 2].map((i) => list.reduce((sum, c) => sum + c[i], 0) / list.length);
+	};
+	const [c0, c1] = [mean(0.12, 0.4), mean(0.6, 0.88)];
+
+	const a = add(from, mul(delta, 0.3));
+
+	return { x1: a[0], y1: a[1], x2: to[0], y2: to[1], c0: hex(c0), c1: hex(c1), o1: 0.2 }; // the ridge fades out towards its corner
+};
+const RIDGE = 2; // the width of a ridge line, about that of the bright line in the picture
+
+// a crystal: its faces, each filled from the picture, and its ridges
 for (const crystal of CRYSTALS) {
 	const edges = edgesOf(crystal.corners, crystal.arcs);
 	const corner = (i) => (i === 'J' ? crystal.junction : crystal.corners[i]);
@@ -381,6 +441,12 @@ for (const crystal of CRYSTALS) {
 
 			shapes.push(shape('M' + points.map(pt).join('L') + 'Z', points, 1.2));
 		}
+	}
+
+	for (const to of crystal.corners) { // the ridges, the lines where two faces meet: from the junction to every corner, a little short of it (the outline closes the tip)
+		const end = add(crystal.junction, mul(sub(to, crystal.junction), 0.94));
+
+		shapes.push(`<path d="M${pt(crystal.junction)}L${pt(end)}" fill="none" stroke="${paint(ridgeFill(crystal.junction, to))}" stroke-width="${RIDGE}"/>`);
 	}
 
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
