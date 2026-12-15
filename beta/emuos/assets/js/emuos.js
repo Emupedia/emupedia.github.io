@@ -223,7 +223,6 @@
 		}
 
 		self.$html.removeClass('post boot');
-		self.$body.find('.emuos-startup').first().remove();
 		self.$body.find('.emuos-boot').first().remove();
 
 		if ($sys.browser.isIE) {
@@ -1997,9 +1996,18 @@
 		return found;
 	};
 
+	// The class of the html element that tells the style sheets which art to draw: the Windows logo (boot screens, Start button, Start menu banner, Windows Me and
+	// Windows 3.1 wallpapers, Windows 3.1 boot card) with Look and feel mode on, EmuOS's own without it. The page script of index.html puts the class there at start-up;
+	// this keeps it right when the mode is changed.
+	EmuOS.prototype._syncLookAndFeelClass = function() {
+		this.$html.toggleClass('lookandfeel-on', this._getLookAndFeelSettings().enabled === true);
+	};
+
 	// Redraws everything that shows a catalog name or icon: the desktop, open folder windows and open app windows.
 	EmuOS.prototype._refreshLookAndFeel = function() {
 		var self = this;
+
+		self._syncLookAndFeelClass();
 
 		// the live site must not be redrawn by a theme switch while no catalog entry has a lookandfeel block
 		if (!self._lookAndFeelAvailable()) {
@@ -3921,6 +3929,11 @@
 		};
 
 		$('ul[data-menu-type=start]').each(function() {
+			// the update item has the name of the mode (its mnemonic stays underlined)
+			$(this).children('li').filter(function() {
+				return $(this).attr('data-start-icon') === 'update';
+			}).first().find('.emuos-start-menu-item-text').first().html(self._formatStartMenuLabel(self._startMenuUpdateName(), 'U'));
+
 			var $programs = $(this).children('li').filter(function() {
 				return $(this).attr('data-start-icon') === 'programs';
 			}).first().children('ul').first();
@@ -3968,9 +3981,14 @@
 		});
 	};
 
+	// The name of the first Start menu item: the Windows of "Windows Update" with Look and feel mode on, EmuOS's own without it. The item does nothing either way.
+	EmuOS.prototype._startMenuUpdateName = function() {
+		return this._getLookAndFeelSettings().enabled === true ? 'Windows Update' : 'EmuOS Update';
+	};
+
 	EmuOS.prototype._getWin9xStartMenuItems = function() {
 		return [{
-			name: 'Windows Update',
+			name: this._startMenuUpdateName(),
 			icon: 'update',
 			mnemonic: 'U'
 		}, {
@@ -4043,29 +4061,29 @@
 			return name || '';
 		}
 
-		var index = -1;
 		var nameLower = name.toLowerCase();
 		var mnemonicLower = mnemonic.toLowerCase();
-		var startAt = 0;
+		var index = -1;
 
-		while (startAt < name.length) {
-			index = nameLower.indexOf(mnemonicLower, startAt);
-
+		// the letter that starts a word, else the first one that is there ("EmuOS Update" underlines the U of Update, "Shut Down" the u of Shut)
+		for (var at = nameLower.indexOf(mnemonicLower); at !== -1; at = nameLower.indexOf(mnemonicLower, at + 1)) {
 			if (index === -1) {
+				index = at;
+			}
+
+			if (at === 0 || name.charAt(at - 1) === ' ') {
+				index = at;
 				break;
 			}
-
-			if (name[index] === '&') {
-				startAt = index + 1;
-				continue;
-			}
-
-			return name.slice(0, index) +
-				'<span class="emuos-start-menu-mnemonic">' + name.charAt(index) + '</span>' +
-				name.slice(index + 1);
 		}
 
-		return name;
+		if (index === -1) {
+			return name;
+		}
+
+		return name.slice(0, index) +
+			'<span class="emuos-start-menu-mnemonic">' + name.charAt(index) + '</span>' +
+			name.slice(index + 1);
 	};
 
 	EmuOS.prototype._appendStartMenuItemHtml = function(items) {

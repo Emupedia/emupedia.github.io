@@ -83,3 +83,23 @@ The user asked: "About EmuOS should also change based on Look and feel", about t
 - The item has a `labelFn` in the Help menu definition (emuos.js). `_refreshFolderMenuStates` (called each time a menu opens) writes the name again when it changed and says so, and `openMenu` then lets the menu measure its width again: a menu fixes its width at its first opening, and "About Program Manager..." is much longer than "About EmuOS".
 - The year is the one the dialog uses (`_aboutYear`), so the item and the dialog always agree.
 - Your call: the 3.1 name has the three dots Program Manager's menu had; Help Topics is left as it is.
+
+## Revision 4 (2026-12-14): the boot and wallpaper art follows the mode too
+
+The user asked for the EmuOS-logo boot images and wallpapers (found, unused since 2020) to be part of Look and feel: EmuOS art with the mode off, the Windows logo with it on, the same rule as the About dialog.
+
+- Wired: the 95, 98 and Me boot screens, the three pictures of the theme chooser, and the Windows Me wallpaper. The chooser tiles are CSS backgrounds (no `<img>` that waits for a script), so only the pictures of the mode in use are downloaded. Not wired, because no EmuOS version exists: the Windows 3.x boot screen and wallpaper, the Windows 98 wallpaper (it carries the Windows 98 logo in both modes), the Windows 7 boot animation. The 95 wallpaper has no logo.
+- How: the html element has the class `lookandfeel-on` with the mode on. The page script of index.html sets it before anything else runs (it reads the saved state itself), `EmuOS._syncLookAndFeelClass` keeps it right when the mode is toggled. The style sheets draw EmuOS art by default and the Windows art under that class.
+- Your call: the default mode is off, so visitors on those three themes now see the EmuOS art unless the mode is on.
+
+## Revision 5 (2026-12-14): no theme chooser, Windows Me by default
+
+The user asked to skip the "Choose theme" screen and pick Windows Me for the visitor. A visitor with no saved theme now goes through the first start of Windows Me (POST screens, then the desktop) and the theme is saved as if it had been chosen. The chooser, its pictures' wiring and the `startup` state are gone; the theme can still be changed in the Themes menu.
+
+- Your calls: the POST screens stay for that first start (they were the first start before, after the click on a tile), and a browser that keeps nothing boots Windows Me on every visit. The sound is tried but a refusal is ignored.
+
+## Revision 6 (2026-12-14): the Start button, the Start menu banner and the Windows 3.1 art follow the mode
+
+Same rule: mode off = EmuOS art (the 2025 logo, the user's choice), mode on = Windows art. Start button icon on the 3.1, 95, 98 and Me themes; the Start menu banner on the 95, 98 and Me themes ("EmuOS 95", "EmuOS 98", "EmuOS Me"); the Windows 3.1 wallpaper logo and boot card. The images were made with photocraft-cli. Left as they were, in both modes: the Windows 98 wallpaper, the Windows 7 boot animation, the Start menu item "Windows Update", and the Windows98 banner with the mode on (it says Windows98 on the 95 and Me themes too).
+
+Revision 6, later the same day: the Windows 3.1 boot card is pixelated like the original (8 colours, aliased text, flat shadows, cut corners) and set in Bodoni MT Regular with a bigger first letter; this look is for that card only, the other EmuOS pictures stay smooth.
