@@ -913,6 +913,70 @@ test('emupedia-logo.svg is clean geometry: straight lines, circular arcs and cir
 	assert.ok(!/<filter\b|<mask\b|<clipPath\b/.test(svg), 'no filters, masks or clips: only shapes');
 });
 
+// The logo is symmetric about a vertical line, and so is the drawing: the left half is drawn and the right half is its mirror image, to the corner (scripts/make-emuos-logo-svg.mjs;
+// the picture it was measured on is not symmetric, its halves differ by up to 8 px). The one thing that is not mirrored is the bar of the "e", which is joined to the piece at the
+// side on the right. The thin outline that runs along the outside of every shape has one path or circle for each piece, crystal and ball, so that is where the symmetry is looked
+// for: each of those shapes has a mirror image among the others (or is its own: the top crystal and the top ball are on the line), except the two pieces at the side, the one on
+// the left and the one on the right, which has the bar. The inner arcs of the six gear pieces are arcs of one circle, centred on the line.
+test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come in mirrored pairs, only the bar of the "e" is not mirrored, and the gear has one hub', () => {
+	const AXIS = 510;
+	const HUB = { x: 510, y: 567.5, r: 163.5 };
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const outlines = svg.match(/<g fill="none" stroke="[^"]*"[^>]*>([\s\S]*?)<\/g>/)[1];
+	const parts = (d) => d.match(/[MLA][^MLAZ]*/g).map((part) => ({ letter: part[0], n: part.slice(1).trim().split(/[\s,]+/).map(Number) }));
+	const shapes = [...outlines.matchAll(/<(path|circle)\b([^>]*)\/>/g)].map(([, kind, attributes]) => {
+		if (kind === 'circle') {
+			const [cx, cy, r] = ['cx', 'cy', 'r'].map((name) => Number(attributes.match(new RegExp(`\\b${name}="([^"]*)"`))[1]));
+
+			return { points: [[cx, cy]], radii: [r] };
+		}
+
+		const list = parts(attributes.match(/\bd="([^"]*)"/)[1]);
+
+		return { points: list.map(({ letter, n }) => (letter === 'A' ? [n[5], n[6]] : [n[0], n[1]])), radii: list.filter(({ letter }) => letter === 'A').map(({ n }) => n[0]).sort((a, b) => a - b) };
+	});
+
+	assert.ok(shapes.length >= 12, `${shapes.length} outlines: six gear pieces, three crystals and three balls`);
+
+	const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.25;
+	const reflected = (p) => [2 * AXIS - p[0], p[1]];
+	const mirrorOf = (a, b) => a.points.length === b.points.length && a.radii.length === b.radii.length && a.radii.every((r, i) => Math.abs(r - b.radii[i]) < 0.15)
+		&& a.points.every((p) => b.points.some((q) => near(reflected(p), q))) && b.points.every((q) => a.points.some((p) => near(reflected(p), q)));
+	const lonely = shapes.filter((a) => !shapes.some((b) => mirrorOf(a, b)));
+	const x = (shape) => shape.points.map((p) => p[0]);
+
+	assert.equal(lonely.length, 2, `${lonely.length} shapes have no mirror image, the two pieces at the side (the one with the bar of the "e" and the one it was drawn to mirror) are the only ones that may not`);
+	assert.ok(lonely.some((shape) => Math.max(...x(shape)) < AXIS), 'one of them is the piece at the left side');
+	assert.ok(lonely.some((shape) => Math.min(...x(shape)) < 380 && Math.max(...x(shape)) > 800), 'the other is the piece at the right side with the bar of the "e": it reaches from the right-hand tooth into the hollow of the gear');
+	assert.ok(shapes.filter((a) => mirrorOf(a, a)).length >= 2, 'the top crystal and the top ball are on the line, each its own mirror image');
+
+	// the hub: the inner arcs (radius 163.5 on the unrounded pieces, the first group of the file) of the six pieces have one centre
+	const base = svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1];
+	const centres = [];
+
+	for (const [, d] of base.matchAll(/<path\b[^>]*?\bd="([^"]*)"/g)) {
+		let at = null;
+
+		for (const { letter, n } of parts(d)) {
+			if (letter === 'A' && Math.abs(n[0] - HUB.r) < 0.01) {
+				const to = [n[5], n[6]];
+				const chord = [to[0] - at[0], to[1] - at[1]];
+				const half = Math.hypot(...chord) / 2;
+				const lift = Math.sqrt(HUB.r * HUB.r - half * half);
+				const middle = [(at[0] + to[0]) / 2, (at[1] + to[1]) / 2];
+				const options = [[middle[0] - chord[1] / (2 * half) * lift, middle[1] + chord[0] / (2 * half) * lift], [middle[0] + chord[1] / (2 * half) * lift, middle[1] - chord[0] / (2 * half) * lift]];
+
+				centres.push(options.find((c) => ((chord[0] * (c[1] - at[1]) - chord[1] * (c[0] - at[0])) > 0) === (n[4] === 1)));
+			}
+
+			at = letter === 'A' ? [n[5], n[6]] : [n[0], n[1]];
+		}
+	}
+
+	assert.equal(centres.length, 6, 'six pieces have an arc on the hub');
+	assert.ok(centres.every((c) => Math.hypot(c[0] - HUB.x, c[1] - HUB.y) < 1), `the six hub arcs share the centre ${HUB.x} ${HUB.y} (to 1 px): ${centres.map((c) => c.map((v) => v.toFixed(1)).join(' ')).join(' | ')}`);
+});
+
 test('every favicon, touch icon and share picture that the pages and the manifest name is a file, and a square of the size its name says', () => {
 	const sizeOf = (file) => { const head = fs.readFileSync(file); return [head.readUInt32BE(16), head.readUInt32BE(20)]; };
 	// the pages, their folders, and how many pictures they name (so that a page that loses its icons is noticed)
