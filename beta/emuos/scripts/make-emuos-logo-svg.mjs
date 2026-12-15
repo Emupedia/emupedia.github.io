@@ -18,7 +18,8 @@
 //     round their balls at one distance;
 //   - an edge within 3 degrees of vertical or horizontal is exactly vertical or horizontal.
 // The colours still come from the picture: each shape takes the colours that the picture has under it, and the ridges between the faces of a crystal (thin bright or dark lines in
-// the picture) are lines drawn along the ridges, coloured from the picture's own line. The junctions of the crystals were found by tracing those lines (the highlights of the
+// the picture, a bright one with a dark one beside it) are thin bands drawn along the ridges, coloured from the picture's own lines; where the ridges meet, the bands are mitred (cut along the
+// line between two ridges) and do not lie over one another. The junctions of the crystals were found by tracing those lines (the highlights of the
 // three ridges meet in one point to within 0.5 px); the picture's two lower crystals have their junctions 8 px off the mirror image of each other, the drawing has the mean.
 // Run: node scripts/make-emuos-logo-svg.mjs [out.svg]   (without an argument the file in the repository is replaced)
 import fs from 'node:fs';
@@ -381,44 +382,76 @@ for (const piece of PIECES) {
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
 }
 
-// The ridge between two faces of a crystal is a thin line in the picture, bright yellow where it faces the light and dark orange where it does not, which the faces (fitted away from
-// their borders) do not have. Its colour at a point is the pixel across the line, up to 6 px either side (the drawing has moved the junction a little), that is lightest against
-// its surroundings (or, where none is lighter by 20 of 255, darkest); along the ridge the colours are two stops, the mean near the junction and the mean near the corner, and it fades out towards the corner (a ridge runs out into its tip).
-const ridgeFill = (from, to) => {
+// The ridge between two faces of a crystal is a pair of thin lines in the picture: a bright yellow one on the side that faces the light and, right beside it (1 to 4 px), a dark red
+// one, its shadow. The faces (fitted away from their borders) have neither. At a point of the ridge the bright line is the pixel across it, up to 6 px either side (the drawing
+// has moved the junction a little), that is lightest against the pixels 3 px away on both sides, and the shadow is the darkest pixel within 4 px of it, on whichever side it
+// lies in the picture (where nothing is lighter by 20 of 255 the darkest line is the ridge, with no shadow). Along the ridge each line has two colours, the mean near the junction and
+// the mean near the corner, and fades out towards the corner (a ridge runs out into its tip).
+const ridgeLines = (from, to) => {
 	const delta = sub(to, from);
 	const d = unit(delta);
 	const n = [-d[1], d[0]];
-	const colourAt = (t) => {
+	const light = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+	const across = (t) => {
 		const middle = add(from, mul(delta, t));
 		const sample = (k) => pixel(middle[0] + n[0] * k - 0.5, middle[1] + n[1] * k - 0.5);
-		const light = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
-		let [bright, dark] = [{ off: -Infinity }, { off: -Infinity }];
+		const stands = (k) => { const c = sample(k); return { k, c, off: light(c) - (light(sample(k - 3)) + light(sample(k + 3))) / 2 }; }; // a line is lighter (or darker) than its surroundings; the border of two faces is not, it lies between them
+		let bright = null;
 
-		for (let k = -6; k <= 6; k += 0.5) { // a line is a pixel that is lighter (or darker) than the pixels 3 px to either side of it (the border of two faces is not: it lies between them)
-			const [c, before, after] = [sample(k), sample(k - 3), sample(k + 3)];
-			const off = light(c) - (light(before) + light(after)) / 2;
+		for (let k = -6; k <= 6; k += 0.5) {
+			const found = stands(k);
 
-			if (off > bright.off) { bright = { off, c }; }
-
-			if (-off > dark.off) { dark = { off: -off, c }; }
+			if (!bright || found.off > bright.off) { bright = found; }
 		}
 
-		return bright.off >= 20 ? bright.c : dark.c; // the highlight where there is one: a ridge has a bright line on its lit side and often a dark one beside it
+		if (bright.off < 20) {
+			let dark = null;
+
+			for (let k = -6; k <= 6; k += 0.5) {
+				const found = stands(k);
+
+				if (!dark || found.off < dark.off) { dark = found; }
+			}
+
+			return { line: dark.c, shadow: null };
+		}
+
+		const faces = (light(sample(bright.k - 6)) + light(sample(bright.k + 6))) / 2;
+		let shadow = null;
+
+		for (let k = bright.k - 4; k <= bright.k + 4; k += 0.5) { // the darkest pixel beside the highlight, clearly darker than the faces further out
+			const c = sample(k);
+
+			if (Math.abs(k - bright.k) >= 1.5 && (!shadow || light(c) < shadow.l)) { shadow = { k, c, l: light(c) }; }
+		}
+
+		return { line: bright.c, shadow: shadow.l <= faces - 25 ? { c: shadow.c, shift: shadow.k - bright.k } : null };
 	};
-	const mean = (first, last) => {
-		const list = [];
+	const along = (first, last) => {
+		const found = [];
 
-		for (let t = first; t <= last + 1e-9; t += 0.04) { list.push(colourAt(t)); }
+		for (let t = first; t <= last + 1e-9; t += 0.04) { found.push(across(t)); }
 
-		return [0, 1, 2].map((i) => list.reduce((sum, c) => sum + c[i], 0) / list.length);
+		return { lines: found.map((r) => r.line), shadows: found.filter((r) => r.shadow).map((r) => r.shadow), count: found.length };
 	};
-	const [c0, c1] = [mean(0.12, 0.4), mean(0.6, 0.88)];
-
+	const mean = (list) => [0, 1, 2].map((i) => list.reduce((sum, c) => sum + c[i], 0) / list.length);
+	const [first, last] = [along(0.12, 0.4), along(0.6, 0.88)];
 	const a = add(from, mul(delta, 0.3));
+	const ramp = (c0, c1, o1) => ({ x1: a[0], y1: a[1], x2: to[0], y2: to[1], c0: hex(c0), c1: hex(c1), o1 }); // fading out towards the corner
+	const shifts = [...first.shadows, ...last.shadows].map((r) => r.shift).sort((x, y) => x - y);
+	const side = Math.sign(shifts[Math.floor(shifts.length / 2)] || 0); // the shadow lies on one side of the highlight: the side most of the samples found it on
+	const [near, far] = [first.shadows, last.shadows].map((list) => list.filter((r) => Math.sign(r.shift) === side));
+	const kept = [...near, ...far];
 
-	return { x1: a[0], y1: a[1], x2: to[0], y2: to[1], c0: hex(c0), c1: hex(c1), o1: 0.2 }; // the ridge fades out towards its corner
+	return {
+		light: ramp(mean(first.lines), mean(last.lines), 0.2),
+		shadow: side && kept.length >= 0.6 * (first.count + last.count) && near.length && far.length
+			? { fill: ramp(mean(near.map((r) => r.c)), mean(far.map((r) => r.c)), 0), offset: Math.sign(side) * Math.min(Math.abs(kept.reduce((sum, r) => sum + r.shift, 0) / kept.length), (RIDGE + SHADOW) / 2) }
+			: null
+	};
 };
 const RIDGE = 2; // the width of a ridge line, about that of the bright line in the picture
+const SHADOW = 1.6; // and of the dark line beside it, which lies against it (the offset is at most half of both widths)
 
 // a crystal: its faces, each filled from the picture, and its ridges
 for (const crystal of CRYSTALS) {
@@ -443,10 +476,28 @@ for (const crystal of CRYSTALS) {
 		}
 	}
 
-	for (const to of crystal.corners) { // the ridges, the lines where two faces meet: from the junction to every corner, a little short of it (the outline closes the tip)
-		const end = add(crystal.junction, mul(sub(to, crystal.junction), 0.94));
+	// the ridges, the lines where two faces meet: from the junction to every corner, a little short of it (the outline closes the tip). Each is a thin quadrilateral, not a stroked line: at
+	// the junction the ridges meet, and strokes with square ends would stick out over one another (a corner of one line over the next ridge, the shadow of one past the junction); here
+	// the start of each band lies on the bisector between its ridge and the next one on that side, so the bands meet in mitres, as the lines of the picture do.
+	const rays = crystal.corners.map((c) => unit(sub(c, crystal.junction)));
 
-		shapes.push(`<path d="M${pt(crystal.junction)}L${pt(end)}" fill="none" stroke="${paint(ridgeFill(crystal.junction, to))}" stroke-width="${RIDGE}"/>`);
+	for (const to of crystal.corners) {
+		const ridge = ridgeLines(crystal.junction, to);
+		const d = unit(sub(to, crystal.junction));
+		const n = [-d[1], d[0]];
+		const turns = rays.map((r) => Math.atan2(d[0] * r[1] - d[1] * r[0], d[0] * r[0] + d[1] * r[1])).filter((a) => Math.abs(a) > 1e-6); // the angles to the other ridges: positive on the side of n
+		const half = [Math.min(...turns.filter((a) => a > 0)), Math.min(...turns.filter((a) => a < 0).map(Math.abs))].map((a) => a / 2); // half the angle to the next ridge on the n side and on the other side
+		const band = (fill, lo, hi, reach) => { // the stretch of the ridge between the distances lo and hi from its axis (n side positive), up to reach of the way to the corner
+			const start = (w) => add(add(crystal.junction, mul(d, Math.abs(w) / Math.tan(half[w > 0 ? 0 : 1]))), mul(n, w));
+			const end = (w) => add(add(crystal.junction, mul(sub(to, crystal.junction), reach)), mul(n, w));
+			const points = lo < 0 && hi > 0 ? [start(lo), crystal.junction, start(hi), end(hi), end(lo)] : [start(lo), start(hi), end(hi), end(lo)];
+
+			return `<path d="M${points.map(pt).join('L')}Z" fill="${paint(fill)}"/>`;
+		};
+
+		if (ridge.shadow) { shapes.push(band(ridge.shadow.fill, ridge.shadow.offset - SHADOW / 2, ridge.shadow.offset + SHADOW / 2, 0.88)); } // the shadow under the highlight, a little shorter (the offset band would reach out of the tip)
+
+		shapes.push(band(ridge.light, -RIDGE / 2, RIDGE / 2, 0.94));
 	}
 
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
