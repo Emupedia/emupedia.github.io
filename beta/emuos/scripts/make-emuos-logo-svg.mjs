@@ -732,7 +732,14 @@ const ridgeLines = (from, to, traced = to) => { // traced: the corner that the p
 };
 const RIDGE = 2; // the width of a ridge line, about that of the bright line in the picture
 const SHADOW = 1.6; // and of the dark line beside it, which lies against it (the offset is at most half of both widths)
-
+// Two lines that meet on an edge they share (two bright lines in a mitre, two dark lines round a junction, a bright line and its shadow) are both anti-aliased there, and each lets some of
+// what lies under them through: a hairline of the face along every mitre and between a line and its shadow, which shows as soon as the drawing is zoomed in (reported, with three crops of
+// the junctions of the crystals: "there are still seams and gaps where the lines meet in the middle"). So every line is also stroked in its own colour SEAM wide: it reaches SEAM / 2 past
+// its polygon on every side, over the line next to it, and the polygon is that much narrower so that the line keeps its width (RIDGE and SHADOW are what is seen). A shadow reaches UNDER
+// farther in, under the bright line, which is drawn over it.
+const SEAM = 0.5;
+const UNDER = 0.6;
+const seamed = (lo, hi, side) => [lo + SEAM / 2 - (side > 0 ? UNDER : 0), hi - SEAM / 2 + (side < 0 ? UNDER : 0)]; // the polygon's side edges of a line seen from lo to hi, a shadow (side not 0) reaching under the bright line on its inner side
 // a crystal: its faces, each filled from the picture, and its ridges
 for (const crystal of CRYSTALS) {
 	const edges = edgesOf(crystal.corners, crystal.arcs);
@@ -764,7 +771,7 @@ for (const crystal of CRYSTALS) {
 	// the start of each band lies on the bisector between its ridge and the next one on that side, so the bands meet in mitres, as the lines of the picture do.
 	const rays = crystal.corners.map((c) => unit(sub(c, crystal.junction)));
 	const J = crystal.junction;
-	const hull = outlinePoints(inset(edges, edges.map(() => 1))); // the outline of the crystal 1 px in: the ridge lines end inside it, on the rim
+	const hull = outlinePoints(inset(edges, edges.map(() => 0.4))); // the outline of the crystal 0.4 px in: the ridge lines end inside it, on the rim
 	const info = crystal.corners.map((to, i) => {
 		const d = unit(sub(to, J));
 		const turns = rays.map((r, j) => ({ j, a: Math.atan2(d[0] * r[1] - d[1] * r[0], d[0] * r[0] + d[1] * r[1]) })).filter(({ j }) => j !== i); // the angles to the other ridges: positive on the side of n
@@ -791,7 +798,21 @@ for (const crystal of CRYSTALS) {
 		if (o.side === (o.plus.j === i ? -1 : 1)) { r.wrap = other; }
 	});
 
-	const band = (r, fill, lo, hi, reach, wrapped) => { // the stretch of the ridge between the distances lo and hi from its axis (n side positive), up to reach of the way to the corner
+	// In the picture the two bright lines of such a boundary are one line bending round the corner of the face. Measured on the two ridges separately their colours near the junction
+	// differ a little (#fff024 and #ffe510 on the hooks), and that step shows across the mitre once the hairline there is closed. So the two start in the mean of their colours.
+	info.forEach((r, i) => {
+		if (r.wrap === undefined || r.wrap < i) { return; }
+
+		const [a, b] = [r.ridge.light, info[r.wrap].ridge.light];
+
+		a.c0 = b.c0 = hex([1, 3, 5].map((p) => (parseInt(a.c0.slice(p, p + 2), 16) + parseInt(b.c0.slice(p, p + 2), 16)) / 2));
+	});
+
+	// The stretch of the ridge between the distances lo and hi from its axis (n side positive), all the way to the corner: of full width as far as that fits inside the crystal, and from
+	// there narrowing to a point in the corner. The base corners are sharp (a straight edge and the arc round the ball), and a line of full width cut off square stopped 7 to 21 px short
+	// of them, further back the sharper the corner ("the lines don't go fully to the tips like they should"). The tip is the corner of the hull (the outline 0.4 px in), so it lies inside.
+	const tips = inset(edges, edges.map(() => 0.4)).map((e) => e.b);
+	const band = (r, fill, lo, hi, wrapped) => {
 		const half = [r.plus.a / 2, Math.abs(r.minus.a) / 2]; // half the angle to the next ridge on the n side and on the other side
 		const mitre = (w) => add(add(J, mul(r.d, Math.abs(w) / Math.tan(half[w > 0 ? 0 : 1]))), mul(r.n, w)); // on the bisector with the next ridge on that side
 		const outer = wrapped === undefined ? null : mul(unit(add(r.d, info[wrapped].d)), -1); // away from the face that the two ridges bound
@@ -802,25 +823,32 @@ for (const crystal of CRYSTALS) {
 		if (outer && Math.abs(dot(outer, r.n)) > 0.05) { start = (w) => (Math.sign(w) === r.side ? add(add(J, mul(r.d, w * dot(outer, r.d) / dot(outer, r.n))), mul(r.n, w)) : mitre(w)); }
 
 		const endAt = (w, t) => add(add(J, mul(sub(r.to, J), t)), mul(r.n, w));
-		let stop = reach; // the band is cut off square; at a sharp corner (a straight edge and the arc round the ball) the corners of the cut stick out past the edge, so it stops where both are inside
+		const tip = tips.reduce((best, p) => (Math.hypot(...sub(p, r.to)) < Math.hypot(...sub(best, r.to)) ? p : best));
+		let stop = 1; // where the full width ends
 
-		while (stop > 0.3 && ![lo, hi].every((w) => inside(hull, ...endAt(w, stop)))) { stop -= 0.005; }
+		while (stop > 0.3 && ![lo, hi].every((w) => inside(hull, ...endAt(w, stop)))) { stop -= 0.002; }
 
 		const end = (w) => endAt(w, stop);
-		const points = lo < 0 && hi > 0 ? [start(lo), J, start(hi), end(hi), end(lo)] : [start(lo), start(hi), end(hi), end(lo)];
+		const points = lo < 0 && hi > 0 ? [start(lo), J, start(hi), end(hi), tip, end(lo)] : [start(lo), start(hi), end(hi), tip, end(lo)];
 
-		return `<path d="M${points.map(pt).join('L')}Z" fill="${paint(fill)}"/>`;
+		const colour = paint(fill);
+
+		return `<path d="M${points.map(pt).join('L')}Z" fill="${colour}" stroke="${colour}" stroke-width="${SEAM}"/>`;
 	};
 
 	// The ridge that has no shadow (the one that leads away from the lit face) is drawn first, under everything: its start lies at the junction, where the dark lines bend round the corner
 	// of the lit face, and drawn last it was a small block over that bend ("it seems a line is overlapping the others"). Then the shadows, and the bright lines over them.
-	for (const r of info) { if (!r.ridge.shadow) { shapes.push(band(r, r.ridge.light, -RIDGE / 2, RIDGE / 2, 0.94)); } }
+	for (const r of info) { if (!r.ridge.shadow) { shapes.push(band(r, r.ridge.light, ...seamed(-RIDGE / 2, RIDGE / 2, 0))); } }
 
 	for (const r of info) {
-		if (r.ridge.shadow) { shapes.push(band(r, r.ridge.shadow.fill, r.ridge.shadow.offset - SHADOW / 2, r.ridge.shadow.offset + SHADOW / 2, 0.88, r.wrap)); } // a little shorter than the bright line (the offset band would reach out of the tip)
+		if (r.ridge.shadow) { shapes.push(band(r, r.ridge.shadow.fill, ...seamed(r.ridge.shadow.offset - SHADOW / 2, r.ridge.shadow.offset + SHADOW / 2, Math.sign(r.ridge.shadow.offset)), r.wrap)); }
 	}
 
-	for (const r of info) { if (r.ridge.shadow) { shapes.push(band(r, r.ridge.light, -RIDGE / 2, RIDGE / 2, 0.94, r.wrap)); } }
+	// The two bright lines that bend round the lit face come first, the third ridge after them: its start lies across the outer corner of the bend, and drawn last the corner of the bend
+	// stuck out over it as a small tab; now the third line covers it and the three meet in a T.
+	const lit = info.filter((r) => r.ridge.shadow);
+
+	for (const r of [...lit.filter((s) => s.wrap !== undefined), ...lit.filter((s) => s.wrap === undefined)]) { shapes.push(band(r, r.ridge.light, ...seamed(-RIDGE / 2, RIDGE / 2, 0), r.wrap)); }
 
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
 }
