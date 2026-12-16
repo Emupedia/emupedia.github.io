@@ -33,6 +33,7 @@ const OUT = path.resolve(process.argv[2] || path.join(emuos, 'assets/images/logo
 
 const LIGHT = [-0.5, -0.87]; // unit vector to the light: up and to the left
 const BASE = '#ee8300'; // under the bevel, so that no seam between two facets lets the page through
+const PROFILE_GAIN = 0.7; // how much a line in a measured profile (a pixel above or below both its neighbours) is pushed away from their mean
 const OUTLINE = '#b85600'; // the thin dark line along the outside of every shape
 
 // ---- geometry -------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -364,6 +365,24 @@ const fitFill = (points) => {
 const BEVEL_DEPTH = 26;
 const alphaAt = (p) => picture.pixels[(Math.min(picture.height - 1, Math.max(0, Math.round(p[1] - 0.5))) * picture.width + Math.min(picture.width - 1, Math.max(0, Math.round(p[0] - 0.5)))) * 4 + 3];
 const colourAt = (p) => pixel(p[0] - 0.5, p[1] - 0.5);
+// Between the pixels: the four pixels round a point, weighted by how near they are (the centre of a pixel is at half a pixel). The edge of a piece in the picture is a ramp of alpha,
+// and the lines in the bevel are a pixel or two wide, so reading the nearest pixel at points that lie anywhere on the pixels (as colourAt does) blurs them and puts them off by up to
+// half a pixel, differently on each row of an oblique edge, and the mean of the rows is blurred again.
+const texels = (p) => {
+	const [fx, fy] = [p[0] - 0.5, p[1] - 0.5];
+	const [x0, y0] = [Math.floor(fx), Math.floor(fy)];
+	const [tx, ty] = [fx - x0, fy - y0];
+	const at = (x, y) => (Math.min(picture.height - 1, Math.max(0, y)) * picture.width + Math.min(picture.width - 1, Math.max(0, x))) * 4;
+
+	return [[x0, y0, (1 - tx) * (1 - ty)], [x0 + 1, y0, tx * (1 - ty)], [x0, y0 + 1, (1 - tx) * ty], [x0 + 1, y0 + 1, tx * ty]].map(([x, y, w]) => ({ i: at(x, y), w }));
+};
+const alphaSoft = (p) => texels(p).reduce((s, { i, w }) => s + w * picture.pixels[i + 3], 0);
+const colourSoft = (p) => { // the colour of the material: the pixels weighted by their coverage as well, so that the soft edge of the picture does not lighten it
+	const set = texels(p).map(({ i, w }) => ({ i, w: w * picture.pixels[i + 3] / 255 }));
+	const weight = set.reduce((s, { w }) => s + w, 0);
+
+	return weight < 0.001 ? [255, 255, 255] : [0, 1, 2].map((ch) => set.reduce((s, { i, w }) => s + w * picture.pixels[i + ch], 0) / weight);
+};
 const edgeLength = (e) => (e.arc ? e.r * Math.abs(e.turn) : Math.hypot(...sub(e.b, e.a)));
 const edgeAt = (e, t) => { // the point at the fraction t of the edge, and the unit normal that points into the piece
 	if (e.arc) {
@@ -423,7 +442,13 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 			if ([0, 1, 2, 3].every((j) => alphaAt(add(q, mul(n, j))) >= 200) && alphaAt(sub(q, mul(n, 1.5))) < 120) { start = off; }
 		}
 
-		if (start !== null) { rows.push({ t, p, n, start }); }
+		if (start !== null) { // the edge to a twentieth of a pixel: where the alpha of the picture, read between its pixels, passes the half
+			let edge = start - 0.5;
+
+			for (let off = start - 1.5; off <= start + 0.5; off += 0.05) { if (alphaSoft(add(p, mul(n, off))) >= 128) { edge = off; break; } }
+
+			rows.push({ t, p, n, start: edge });
+		}
 	}
 
 	if (rows.length < 12) { return null; }
@@ -434,10 +459,16 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 
 	if (rows.length < 12) { return null; }
 
-	for (const r of rows) { r.colours = [...Array(BEVEL_DEPTH).keys()].map((j) => colourAt(add(r.p, mul(r.n, r.start + j)))); }
+	for (const r of rows) { r.colours = [...Array(BEVEL_DEPTH).keys()].map((j) => colourSoft(add(r.p, mul(r.n, r.start + j + 0.5)))); }
 
 	const mean = (set) => (set.length ? set[0].colours.map((_, j) => [0, 1, 2].map((ch) => set.reduce((s, r) => s + r.colours[j][ch], 0) / set.length)) : null);
-	const all = mean(rows);
+	// A line of a pixel or two is blurred twice before it is seen again: once in the picture, which was drawn at its own place on the pixels, and once when Chrome draws a stripe of 1 px
+	// (it lies between two pixels, and the line is half as strong in each: 137 lines along the edges were drawn at 73 percent of the picture's strength in the middle, "some edge
+	// highlights ... don't seem to have the same intensity"). So the profile is sharpened by as much as one such blur takes away: a pixel that is above both its neighbours or below
+	// both (a line) is pushed away from their mean. A pixel on a ramp or a step is not: that would put a dark line next to every step, which the picture does not have.
+	const sharp = (m) => (m ? m.map((v, j) => (j < 2 || j > m.length - 2 ? v : v.map((x, ch) => { const [before, after] = [m[j - 1][ch], m[j + 1][ch]]; return (x - before) * (x - after) > 0 ? Math.max(0, Math.min(255, x + PROFILE_GAIN * (x - (before + after) / 2))) : x; }))) : m);
+	const all = sharp(mean(rows));
+	const [startMean, endMean] = [sharp(mean(rows.filter((r) => r.t < 0.4))) || all, sharp(mean(rows.filter((r) => r.t > 0.6))) || all];
 	let end = 0;
 
 	for (let j = 0; j < BEVEL_DEPTH - 6; j++) { // the bevel ends where the colour stops changing: the last depth that differs from the mean of the four after it by more than 14
@@ -487,7 +518,6 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 		}
 	}
 
-	const [startMean, endMean] = [mean(rows.filter((r) => r.t < 0.4)) || all, mean(rows.filter((r) => r.t > 0.6)) || all];
 	const [from, to] = [edgeAt(e, 0.26), edgeAt(e, 0.74)];
 
 	return parts.map((stripe) => {
@@ -558,14 +588,18 @@ const across = (corner, line, t) => { // the corner moved along t (the next edge
 const turning = (points) => Math.sign(points.reduce((sum, p, i) => sum + cross(p, points[(i + 1) % points.length]), 0));
 // the slivers of the band of edge k between two polygons, as parts of its path: across the end corner line (not on the last edge), across the start corner line (on the first edge) and,
 // when `deeper` (the polygon FACE_BLEED px below the inner one) is given, under the face. Each is turned the way the band turns, so that where they overlap the winding adds up, not cancels.
-const slivers = (outer, inner, k, deeper) => {
+const slivers = (outer, inner, k, deeper, runOn = null) => {
 	const n = outer.length;
 	const [before, after] = [(k + n - 1) % n, (k + 1) % n];
 	const [oa, ob, ia, ib] = [outer[k].a, outer[k].b, inner[k].a, inner[k].b];
 	const turn = turning([oa, ob, ib, ia]);
 	const parts = [];
 
-	if (k < n - 1) { parts.push([ob, across(ob, sub(ib, ob), tangent(outer[after], false)), across(ib, sub(ob, ib), tangent(inner[after], false)), ib]); }
+	if (runOn) { // the stripe runs on, along its edge, to the line of `runOn` (the outline of a chamfer, less its rim), over what lies there: the picture's lines run straight to the outline
+		const reach = (p) => meet({ arc: false, p, d: outer[k].d }, runOn, p);
+
+		parts.push([ob, reach(ob), reach(ib), ib]);
+	} else if (k < n - 1) { parts.push([ob, across(ob, sub(ib, ob), tangent(outer[after], false)), across(ib, sub(ob, ib), tangent(inner[after], false)), ib]); }
 
 	if (k === 0) { parts.push([oa, across(oa, sub(ia, oa), mul(tangent(outer[before], true), -1)), across(ia, sub(oa, ia), mul(tangent(inner[before], true), -1)), ia]); }
 
@@ -574,7 +608,8 @@ const slivers = (outer, inner, k, deeper) => {
 
 	return sliver + (deeper && dot(was, is) > 0 && Math.hypot(...is) > 1 ? band(inner, deeper, k) : '');
 };
-const drawBevel = (edges, given) => {
+// (runOn: { edge, chamfer }: the stripes of that edge that start 2 px or more in run on, at their end, to the outline of the chamfer, which is drawn before them)
+const drawBevel = (edges, given, runOn = null) => {
 	let stripes = given;
 	const feet = () => stripes.map((list) => list[list.length - 1].to);
 	const ring = (d) => Math.min(FOOT, d / 2); // the width of the ring of an edge of depth d
@@ -614,27 +649,33 @@ const drawBevel = (edges, given) => {
 	const depth = feet();
 
 	polygons.clear();
-	stripes.forEach((list, k) => {
+	const order = [...stripes.keys()].sort((p, q) => (runOn && q === runOn.chamfer ? 1 : 0) - (runOn && p === runOn.chamfer ? 1 : 0)); // the chamfer first, so that the stripes that run on to it lie over it
+
+	order.forEach((k) => {
+		const list = stripes[k];
 		const body = depth[k] - ring(depth[k]); // how deep the proportional part ends and the ring begins: the corner lines bend there
 
 		for (let j = list.length - 1; j >= 0; j--) {
 			const [from, to] = [j ? list[j - 1].to : 0, list[j].to];
 			const cuts = from < body - 0.5 && to > body + 0.5 ? [[from, body], [body, to]] : [[from, to]]; // a stripe across the end of the body is cut there: on both sides of it the corner lines are straight
 			const fill = list[j].fill;
-			const colour = typeof fill === 'function' ? null : paint(fill);
+			// (a fill that is fitted to the picture is fitted once for the whole stripe, so that its two pieces, when it is cut, have one colour)
+			const colour = paint(typeof fill === 'function' ? fill(polygonAt(from > 0 ? fractionOf(Math.max(0, from - 0.6), depth[k]) : 0), polygonAt(fractionOf(to, depth[k])), k) : fill);
 
 			for (let c = cuts.length - 1; c >= 0; c--) {
 				const [a, b] = cuts[c];
 				const [outer, inner] = [polygonAt(a > 0 ? fractionOf(Math.max(0, a - 0.6), depth[k]) : 0), polygonAt(fractionOf(b, depth[k]))];
 				const foot = j === list.length - 1 && c === cuts.length - 1;
 
-				shapes.push(`<path d="${band(outer, inner, k)}${slivers(outer, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k])) : null)}" fill="${colour || paint(fill(outer, inner, k))}"/>`);
+				shapes.push(`<path d="${band(outer, inner, k)}${slivers(outer, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k])) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null)}" fill="${colour}"/>`);
 			}
 		}
 	});
 
 	return polygonAt(1);
 };
+
+const CHAMFER = 4; // the least depth of the bevel of a chamfer (an edge shorter than 30 px)
 
 // a gear piece: the bevel of each edge is the stripes measured on the picture (bevelStripes); an edge too short to measure has the old rule, a lit band of two tones (6 px, then 10
 // more) where it faces the light, one band (13 px) where it faces away, a narrow one (8 px) between.
@@ -647,6 +688,7 @@ for (const piece of PIECES) {
 	bases.push(`<path d="${closed(edges)}"/>`);
 
 	const measured = edges.map((e) => bevelStripes(e));
+	let runOn = null; // the edge whose stripes run on to a chamfer, and the chamfer
 	const flat = (fill) => (fill.flat ? fill : { flat: hex([1, 3, 5].map((i) => (parseInt(fill.c0.slice(i, i + 2), 16) + parseInt(fill.c1.slice(i, i + 2), 16)) / 2)) });
 	const stripes = edges.map((e, k) => {
 		if (edgeLength(e) < 30) { // a chamfer (the tip of the bar of the "e" has one, 23 px): what is measured across it is mostly its two corners, so it takes the stripes of the longer neighbour that faces the same way
@@ -655,13 +697,41 @@ for (const piece of PIECES) {
 			if (options.length) {
 				const like = options.reduce((a, b) => (dot(edges[a].nIn, e.nIn) > dot(edges[b].nIn, e.nIn) ? a : b));
 
+				// What the picture has at the tip of the bar: the yellow and the red line along the bottom of the face run on to the tip, the pale bevel of the upper edge lies over them and the
+				// dark band under them, the chamfer itself having hardly any bevel (reported, with a red box on the tip and the picture beside it: "i think there is an issue there"). The
+				// chamfer took the 17 px of the bottom edge as they were, the dark band with its two lines, its face corner lay that deep, and a dark wedge stood over the red line, where the
+				// picture has the yellow. So the chamfer has a rim (the one of the bottom edge) and a band as deep as the face corner allows (the corner where the bevels of its two neighbours
+				// meet, and a little more, so that its own edge in the face keeps a length: shallower it turns round, and the stripes of its neighbours are made thinner until it does not),
+				// in a colour fitted to the picture along it: yellow where the lines meet it, dark orange at its lower end.
+				const [before, after] = [k - 1, k + 1].map((i) => (i + edges.length) % edges.length);
+				const corner = [before, after].every((i) => measured[i] && !edges[i].arc) ? meet(offsetOf(edges[before], measured[before][measured[before].length - 1].to), offsetOf(edges[after], measured[after][measured[after].length - 1].to), e.a) : null;
+
+				if (corner) {
+					runOn = { edge: like, chamfer: k };
+
+					const list = measured[like];
+					const wide = list.reduce((best, s, i) => (s.to - (i ? list[i - 1].to : 0) > best.thick ? { thick: s.to - (i ? list[i - 1].to : 0), to: s.to, fill: s.fill } : best), { thick: 0 }); // the dark band
+					const widest = wide.fill;
+					// The stripes of the bottom edge run on over the chamfer (drawn after it, see `runOn`), so what shows of it is a sliver between them and the pale bevel above: the ramp runs
+					// across the lines, from the level of the yellow one (c0) to the end of the dark band (c1), and the sliver is yellow.
+					const base = like === before ? edges[like].b : edges[like].a; // the end of the bottom edge at the chamfer
+					const level = (depth) => add(base, mul(edges[like].nIn, depth));
+					const [glow, tip] = [level((list[list.length - 1].to + (list.length > 1 ? list[list.length - 2].to : 0)) / 2), level(wide.to)];
+
+					// the colour: the yellow line of the bottom edge at the tip, the dark band halfway down (a fit to the picture along the chamfer came out red at its lower end), both as they
+					// are at the end of their edge where the chamfer is (the stripes are ramps along their edge: its first end has c0, its last c1), so that the glow goes on from the line
+					const atChamfer = (fill) => fill.flat || (like === before ? fill.c1 : fill.c0);
+
+					return [{ to: 1, fill: flat(list[0].fill) }, { to: Math.max(CHAMFER, dot(sub(corner, e.a), e.nIn) + 1.5), fill: { x1: glow[0], y1: glow[1], x2: tip[0], y2: tip[1], c0: atChamfer(list[list.length - 1].fill), c1: atChamfer(widest) } }];
+				}
+
 				return measured[like].map((s) => ({ to: s.to, fill: flat(s.fill) }));
 			}
 		}
 
 		return measured[k] || fallback(e);
 	});
-	const face = drawBevel(edges, stripes);
+	const face = drawBevel(edges, stripes, runOn);
 
 	shapes.push(shape(closed(face), outlinePoints(face), 2.5));
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
