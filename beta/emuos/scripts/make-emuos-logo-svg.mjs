@@ -33,6 +33,9 @@ const OUT = path.resolve(process.argv[2] || path.join(emuos, 'assets/images/logo
 
 const LIGHT = [-0.5, -0.87]; // unit vector to the light: up and to the left
 const BASE = '#ee8300'; // under the bevel, so that no seam between two facets lets the page through
+const BLEND_MAX = 36; // the ends of two bands that lie against each other at a corner are moved towards one another when they are 4 to this many of 255 apart
+const PIN_FLAT = 8; // a stripe of one colour becomes a ramp where its end is more than this far (of 255) from the picture at the corner (a ramp is a gradient more in the file)
+const PIN_MIN = 6; // a ramp has its end colour set where it is this far or more from the picture at the corner
 const PLATEAU = 10; // the face is one colour to this many of 255 over the last stretch of the profile ...
 const PLATEAU_RUN = 5; // ... of this many px or more
 const HL_DEV = 9; // a pixel at the foot of the bevel that is this far (of 255) from the mean of its stripe gets a stripe of its own
@@ -199,7 +202,7 @@ const AXIS = 510; // the mirror line: x = 510 (the picture's two halves are 510 
 const HUB = { c: [510, 567.5], r: 163.5 }; // the circle that every inner arc of the gear lies on, centred on the axis
 const GAP = 10; // the width of every seam between two pieces
 const SLANT = 33 * Math.PI / 180; // the slanted seams (two on the left, one on the right at the top) lie at 33 degrees to the horizontal
-const BAR = { top: 510.8, bottom: 602.3, end: [[414.1, 510.8], [355.2, 584.9], [370.9, 602.3]] }; // the crossbar of the "e": its top and bottom edges, and the three corners of its free (left) end
+const BAR = { top: 510.8, bottom: 603, end: [[414.1, 510.8], [355.2, 584.9], [371.5, 603]] }; // the crossbar of the "e": its top and bottom edges, and the three corners of its free (left) end
 const BALL_R = 58; // the radius of all three balls (the picture has 63.9 for the one on the axis and 56.5 for the two below)
 const ROUND = 11; // how far the arc of a crystal runs round its ball
 
@@ -609,6 +612,27 @@ const bevelStripes = (e, rim = 0, around = null) => { // rim: the number of px t
 		const level = dark > 3 ? (light(all[dark - 4]) + light(all[dark - 3]) + light(all[dark - 2])) / 3 : Infinity;
 
 		if (dark > 3 && light(all[dark]) <= level - 3 && end - dark >= 3 && (end - dark === 3 || (light(all[dark]) <= level - 15 && light(all[dark + 2]) >= light(all[dark]) + 25))) { end = dark + 2; }
+
+		// An edge that is lit has the pale line where the dark line is: the foot lies 3 px after the pale line (the pale line, a pixel of its fading, a pixel of the orange line, then the
+		// face). The cut ended one edge a pixel after the other because the orange line is 8 of 255 under the face on one and 24 on the other, which is under the 14 that counts as a
+		// change, and on the second it took in the orange line as a pixel of its own: the feet of the flat and the slanted edge that meet at the top of the right piece lay 1 px apart,
+		// and the pale bands ended in lines that did not meet at the corner ("small issue with lines connecting marked in red box").
+		else {
+			let peak = -1;
+
+			for (let j = Math.max(3, end - 6); j <= end; j++) { if (peak < 0 || light(all[j]) > light(all[peak])) { peak = j; } }
+
+			const lifted = peak > 5 && light(all[peak]) - (light(all[peak - 3]) + light(all[peak - 4]) + light(all[peak - 5])) / 3 >= 15;
+
+			if (lifted && end - peak === 3) { end = peak + 2; } else if (lifted && end - peak >= 1 && end - peak <= 2) {
+				// A pale peak that fades into the face with no orange line under it (nothing in the 3 px after it is 3 under the face) is the last line: the foot lies right after it. The
+				// vertical edge of the top left piece was cut 2 px after its pale line, with the fading of it as two face coloured stripes, so the pale line lay 2 px out from the face corner
+				// and the yellow line of the slanted edge that meets it there began 2.7 px along: "the lines should connect correctly".
+				const face = (light(all[peak + 4]) + light(all[peak + 5]) + light(all[peak + 6])) / 3;
+
+				if (![1, 2, 3].some((i) => light(all[peak + i]) <= face - 3)) { end = peak; }
+			}
+		}
 	}
 
 	const used = all.slice(0, end + 1);
@@ -726,15 +750,40 @@ const shape = (d, points, margin) => `<path d="${d}" fill="${paint(fitFill(pixel
 const FOOT = 3; // the width of the ring at the foot of the bevel
 const BODY = 0.8; // the part of the way (0 to 1) that is proportional, before the ring
 const ringOf = (d) => Math.min(FOOT, d / 2); // the width of the ring of an edge of depth d
-const fractionOf = (d, foot) => (d <= foot - ringOf(foot) ? (BODY * d) / (foot - ringOf(foot)) : BODY + ((1 - BODY) * (d - foot + ringOf(foot))) / ringOf(foot)); // the u (0 to 1, from the corner of the piece to the corner of its face) at which an edge of depth foot is d deep
-const depthAt = (u, foot) => (u <= BODY ? (u / BODY) * (foot - ringOf(foot)) : foot - ringOf(foot) + ((u - BODY) / (1 - BODY)) * ringOf(foot)); // how deep an edge of depth foot is moved at u
+// The rim along the outline is one width on every edge, like the ring at the foot: where two edges of very different depths meet (17 px and 8) the corner lines of a proportional bevel run
+// at a shallow angle to the shallow one, and a rim of 1 px was cut into a tip of 2.9 px that stood out over the stripes of the next edge at the outline corner (the top right piece,
+// where its vertical edge meets the slanted one, and the same at the other corners: "small issue marked in red box"). So u runs from 0 to RIM_U over the rim (the same on all edges, whose
+// corner lines are then the bisectors), then proportionally over the body, then over the ring.
+const RIM = 1; // the width of the rim, px
+const RIM_U = 0.06; // the part of the way (0 to 1) that it takes
+const rimOf = (foot) => (foot - ringOf(foot) >= 3 ? RIM : 0); // (an edge too shallow for a body besides the rim has none)
+const fractionOf = (d, foot, rim = rimOf(foot)) => { // the u (0 to 1, from the corner of the piece to the corner of its face) at which an edge of depth foot is d deep
+	const ring = ringOf(foot);
+
+	if (rim && d <= rim) { return (RIM_U * d) / rim; }
+
+	if (d <= foot - ring) { return rim ? RIM_U + ((BODY - RIM_U) * (d - rim)) / (foot - ring - rim) : (BODY * d) / (foot - ring); }
+
+	return BODY + ((1 - BODY) * (d - foot + ring)) / ring;
+};
+const depthAt = (u, foot, rim = rimOf(foot)) => { // how deep an edge of depth foot is moved at u
+	const ring = ringOf(foot);
+
+	if (rim && u <= RIM_U) { return (rim * u) / RIM_U; }
+
+	if (u <= BODY) { return rim ? rim + ((u - RIM_U) / (BODY - RIM_U)) * (foot - ring - rim) : (u / BODY) * (foot - ring); }
+
+	return foot - ring + ((u - BODY) / (1 - BODY)) * ring;
+};
+const fixedAt = (u, foot, rim = rimOf(foot)) => (rim ? Math.min(1, u / RIM_U) * rim : 0) + (u > BODY ? ((u - BODY) / (1 - BODY)) * ringOf(foot) : 0); // the part of the depth that is a rim and a ring: a taper does not scale it
 // the polygon at level u, the edges with their feet `depths` moved in
 const insetAt = (edges, depths, u) => {
 	// a taper is the width of the whole bevel at an end of the edge as a fraction of its width in the middle; the ring at the foot keeps its width, so what is scaled is the body
+	const rims = depths.map((foot, k) => (edges[k].taper ? 0 : rimOf(foot))); // (a tapered edge has no rim zone)
 	const scaled = edges.map((e, k) => (e.taper ? { ...e, taper: e.taper.map((s) => Math.max(0, (depths[k] * s - ringOf(depths[k])) / (depths[k] - ringOf(depths[k])))) } : e));
-	const fixed = depths.map((foot) => (u > BODY ? ((u - BODY) / (1 - BODY)) * ringOf(foot) : 0));
+	const fixed = depths.map((foot, k) => fixedAt(u, foot, rims[k]));
 
-	return u <= 0 ? edges : inset(scaled, depths.map((foot) => depthAt(u, foot)), true, fixed);
+	return u <= 0 ? edges : inset(scaled, depths.map((foot, k) => depthAt(u, foot, rims[k])), true, fixed);
 };
 // Where two neighbouring stripes meet exactly on a line (the corner line of two edges, or the foot of the stripes, where the face starts), both are anti-aliased there and each lets some
 // of the base through: a hairline of the orange base along every corner of the bevel and round every face (reported, with three red boxes on the notch of the top left piece: "close small
@@ -785,6 +834,7 @@ const drawBevel = (edges, given, runOn = null) => {
 	let stripes = given;
 	const feet = () => stripes.map((list) => list[list.length - 1].to);
 	const ring = ringOf;
+	const rimAt = (k, foot) => (edges[k].taper ? 0 : rimOf(foot)); // the rim of edge k, when its foot is `foot`
 	const polygons = new Map();
 	const polygonAt = (u) => {
 		const key = Math.round(u * 1e6);
@@ -798,7 +848,7 @@ const drawBevel = (edges, given, runOn = null) => {
 		polygons.clear();
 
 		const depth = feet();
-		const fractions = [...new Set([BODY, 1, ...stripes.flatMap((list, k) => list.map((s) => fractionOf(s.to, depth[k])))])];
+		const fractions = [...new Set([BODY, 1, ...stripes.flatMap((list, k) => list.map((s) => fractionOf(s.to, depth[k], rimAt(k, depth[k]))))])];
 		let broken = -1;
 
 		for (const u of fractions) {
@@ -816,11 +866,25 @@ const drawBevel = (edges, given, runOn = null) => {
 		stripes = stripes.map((list, k) => (near.includes(k) ? list.map((s) => ({ ...s, to: s.to * 0.85 })) : list));
 	}
 
+	// The ramp over a chamfer (the tip of the bar) ends in the colour of the band of the bottom edge that lies against it, but the band has been blended with the stripes at its other
+	// corner since the ramp took its colour (0xe8 0x64 0x00 against the 0xe6 0x61 0x00 that was measured), and the corner line between them, steep, 12 px long, showed down the face of the bar
+	// ("small issues marked in red"). So the ramp takes the colour that the band has at its end now.
+	if (runOn) {
+		const chamfer = stripes[runOn.chamfer];
+		const last = chamfer[chamfer.length - 1];
+		const band = last.fill.follow >= 0 ? stripes[runOn.edge][last.fill.follow] : null;
+		const first = runOn.edge === (runOn.chamfer + edges.length - 1) % edges.length; // (the bottom edge comes before the chamfer: its stripes end at the chamfer)
+
+		if (band && typeof band.fill !== 'function' && (band.fill.flat || band.fill.c0)) {
+			stripes = stripes.map((list, k) => (k === runOn.chamfer ? list.map((s, i) => (i === list.length - 1 ? { ...s, fill: { ...s.fill, c1: band.fill.flat || (first ? band.fill.c1 : band.fill.c0) } } : s)) : list));
+		}
+	}
+
 	const depth = feet();
 	// The levels at which any stripe of any edge begins or ends. The corner of two polygons moves in a straight line from level to level, unless one of the two edges has a taper: then
 	// it is a slight curve (1.9 px off the chord at the most, at the notch), and two stripes that are cut along different chords of it do not meet. So where an edge or one of its
 	// neighbours has a taper, the end sides of a stripe go through the corners of every level between its own two, and the stripes of both edges follow one line.
-	const levels = [...new Set([BODY, 1, ...stripes.flatMap((list, k) => list.map((s) => fractionOf(s.to, depth[k])))])].sort((p, q) => p - q);
+	const levels = [...new Set([RIM_U, BODY, 1, ...stripes.flatMap((list, k) => list.map((s) => fractionOf(s.to, depth[k], rimAt(k, depth[k]))))])].sort((p, q) => p - q);
 	const bent = (k) => [k - 1, k, k + 1].some((i) => edges[(i + edges.length) % edges.length].taper);
 	const sag = (from, to, p) => Math.abs(cross(sub(to, from), sub(p, from))) / Math.max(1e-9, Math.hypot(...sub(to, from))); // how far p is off the line from `from` to `to`
 	const through = (outer, inner, k, uOuter, uInner) => { // the band of edge k with the end sides through the corners of the levels between the two polygons
@@ -833,6 +897,7 @@ const drawBevel = (edges, given, runOn = null) => {
 	};
 
 	polygons.clear();
+	const again = []; // the shapes that are drawn a second time, over the rest
 	const order = [...stripes.keys()].sort((p, q) => (runOn && q === runOn.chamfer ? 1 : 0) - (runOn && p === runOn.chamfer ? 1 : 0)); // the chamfer first, so that the stripes that run on to it lie over it
 
 	order.forEach((k) => {
@@ -841,21 +906,51 @@ const drawBevel = (edges, given, runOn = null) => {
 
 		for (let j = list.length - 1; j >= 0; j--) {
 			const [from, to] = [j ? list[j - 1].to : 0, list[j].to];
-			const cuts = from < body - 0.5 && to > body + 0.5 ? [[from, body], [body, to]] : [[from, to]]; // a stripe across the end of the body is cut there: on both sides of it the corner lines are straight
+			const cuts = [[from, to]]; // a stripe across the end of the rim or of the body is cut there: on both sides of it the corner lines are straight
+
+			for (const at of [body, rimAt(k, depth[k])].filter(Boolean).sort((p, q) => q - p)) { // (from the last cut back, so that each piece keeps its place in the list)
+				const i = cuts.findIndex(([x, y]) => x < at - 0.5 && y > at + 0.5);
+
+				if (i >= 0) { cuts.splice(i, 1, [cuts[i][0], at], [at, cuts[i][1]]); }
+			}
 			const fill = list[j].fill;
 			// (a fill that is fitted to the picture is fitted once for the whole stripe, so that its two pieces, when it is cut, have one colour)
-			const colour = paint(typeof fill === 'function' ? fill(polygonAt(from > 0 ? fractionOf(Math.max(0, from - 0.6), depth[k]) : 0), polygonAt(fractionOf(to, depth[k])), k) : fill);
+			const colour = paint(typeof fill === 'function' ? fill(polygonAt(from > 0 ? fractionOf(Math.max(0, from - 0.6), depth[k], rimAt(k, depth[k])) : 0), polygonAt(fractionOf(to, depth[k], rimAt(k, depth[k]))), k) : fill);
 
 			for (let c = cuts.length - 1; c >= 0; c--) {
 				const [a, b] = cuts[c];
-				const [uOuter, uInner] = [a > 0 ? fractionOf(Math.max(0, a - 0.6), depth[k]) : 0, fractionOf(b, depth[k])];
-				const [outer, inner] = [polygonAt(uOuter), polygonAt(uInner)];
+				const [uOuter, uInner] = [a > 0 ? fractionOf(Math.max(0, a - 0.6), depth[k], rimAt(k, depth[k])) : 0, fractionOf(b, depth[k], rimAt(k, depth[k]))];
+				let [outer, inner] = [polygonAt(uOuter), polygonAt(uInner)];
+
+				// A stripe that begins where the body ends, with its overlap 0.6 px back into the body, had the ends of the overlap on the corner line of the body and its own ends on that
+				// of the ring: the line between them, shallow where the angle of the corner is wide, was a tooth of 2.7 px that stood out of the next edge's stripes (the dark red line of the
+				// slanted edge of the top right piece, where it meets the vertical one: "small issue marked in red box"). So the overlap ends along the corner line of the ring, carried on
+				// past the stripe's own corners.
+				for (const [at, from0, to0] of [[body, BODY, 1]]) { // the bend of the corner lines at the end of the body (at the end of the rim the two lines lie close, the stripe begins 0.6 px before it, and carrying the line back threw its end 2 px out past the outline corner)
+					if (at && a > 0 && Math.abs(a - at) <= 0.01 && uOuter < from0 - 1e-9 && !edges[k].arc && !edges[k].taper) {
+						const [ring0, ring1] = [polygonAt(from0)[k], polygonAt(to0)[k]];
+						const [lineA, lineB] = [[inner[k].a, sub(ring1.a, ring0.a)], [inner[k].b, sub(ring1.b, ring0.b)]];
+						const own = offsetOf(edges[k], depthAt(uOuter, depth[k], rimAt(k, depth[k])));
+						const [na, nb] = [lineA, lineB].map(([p, d]) => (Math.hypot(...d) < 1e-6 ? null : meet(own, { arc: false, p, d: unit(d) }, p)));
+
+						if (na && nb) { outer = outer.map((m, i) => (i === k ? { ...m, a: na, b: nb } : m)); }
+					}
+				}
+
 				const foot = j === list.length - 1 && c === cuts.length - 1;
 
-				shapes.push(`<path d="${through(outer, inner, k, uOuter, uInner)}${slivers(outer, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k])) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null)}" fill="${colour}"/>`);
+				const drawn = `<path d="${through(outer, inner, k, uOuter, uInner)}${slivers(outer, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k], rimAt(k, depth[k]))) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null)}" fill="${colour}"/>`;
+
+				shapes.push(drawn);
+
+				if (runOn && k === runOn.chamfer && j === 0) { again.push(drawn); }
 			}
 		}
 	});
+
+	// The rim of the chamfer is drawn again over everything: the stripes of the bottom edge run on over the chamfer and, where they end at the foot of its outline, a needle of the band
+	// 0.3 px wide and 1.5 px long lay over the rim at the corner, between the rim of the chamfer and the rim of the bottom edge ("small issues marked in red", the foot of the slanted edge).
+	shapes.push(...again);
 
 	return polygonAt(1);
 };
@@ -872,7 +967,7 @@ const blendCorners = (edges, stripes) => {
 	const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 	const plain = (list) => list && list.every((s) => typeof s.fill !== 'function' && (s.fill.flat || s.fill.c0));
 	const ends = (fill, atEnd) => rgb(fill.flat || (atEnd ? fill.c1 : fill.c0));
-	const ranges = (list) => { const foot = list[list.length - 1].to; return list.map((s, i) => [fractionOf(i ? list[i - 1].to : 0, foot), fractionOf(s.to, foot)]); };
+	const ranges = (list, e) => { const foot = list[list.length - 1].to; const rim = e.taper ? 0 : rimOf(foot); return list.map((s, i) => [fractionOf(i ? list[i - 1].to : 0, foot, rim), fractionOf(s.to, foot, rim)]); };
 	const moved = stripes.map((list) => (plain(list) ? list.map((s) => ({ ...s, fill: { ...s.fill } })) : list));
 	const set = (s, atEnd, colour) => { s.fill = s.fill.flat ? { flat: hex(colour) } : { ...s.fill, [atEnd ? 'c1' : 'c0']: hex(colour) }; };
 
@@ -882,7 +977,7 @@ const blendCorners = (edges, stripes) => {
 
 		if (!plain(stripes[k]) || !plain(stripes[next]) || edgeLength(e) < 30 || edgeLength(edges[next]) < 30) { return; }
 
-		const [ra, rb] = [ranges(A), ranges(B)];
+		const [ra, rb] = [ranges(A, e), ranges(B, edges[next])];
 		const [forA, forB] = [A.map(() => []), B.map(() => [])];
 
 		A.forEach((sa, i) => B.forEach((sb, j) => {
@@ -890,7 +985,7 @@ const blendCorners = (edges, stripes) => {
 			const [ca, cb] = [ends(sa.fill, true), ends(sb.fill, false)];
 			const apart = Math.max(...ca.map((v, ch) => Math.abs(v - cb[ch])));
 
-			if (overlap > 0.02 && apart >= 4 && apart <= 30) { forA[i].push({ w: overlap, c: cb }); forB[j].push({ w: overlap, c: ca }); }
+			if (overlap > 0.02 && apart >= 4 && apart <= BLEND_MAX) { forA[i].push({ w: overlap, c: cb }); forB[j].push({ w: overlap, c: ca }); }
 		}));
 
 		const towards = (own, others) => { const w = others.reduce((s, o) => s + o.w, 0); return own.map((v, ch) => (v + others.reduce((s, o) => s + o.w * o.c[ch], 0) / w) / 2); };
@@ -906,8 +1001,8 @@ const blendCorners = (edges, stripes) => {
 // Where the picture runs on round a corner (the notch of the left side piece: its upper edge is orange there and the edge below it a soft yellow, with no line between them in the
 // picture; the tip of that piece, where the pale band along its left edge goes dark as it reaches the bottom band: "we should fix the areas marked in red"), the colour that a band
 // has over the whole of its edge is not the colour it has at the corner. So the end of each band at a corner (a stripe 2.5 px or more thick, of an edge of 30 px or more) is read from
-// the picture itself: 1.5 px in from the corner line, at the middle of the stripe. Where that is 10 or more of 255 off the end colour a ramp has, the ramp ends in it; a stripe of one colour
-// is made a ramp only where it is more than 20 off (a ramp is a gradient more in the file).
+// the picture itself: 1.5 px in from the corner line, at the middle of the stripe. Where that is PIN_MIN or more of 255 off the end colour a ramp has, the ramp ends in it; a stripe of one colour
+// is made a ramp only where it is more than PIN_FLAT off (a ramp is a gradient more in the file).
 const pinCorners = (edges, stripes) => {
 	const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 	const plain = (list) => list && list.every((s) => typeof s.fill !== 'function' && (s.fill.flat || s.fill.c0));
@@ -925,7 +1020,7 @@ const pinCorners = (edges, stripes) => {
 
 				if (s.to - from < 2.5 || s.to - from > 14) { return; }
 
-				const corner = insetAt(edges, feet, fractionOf((from + s.to) / 2, feet[k]))[k][atEnd ? 'b' : 'a'];
+				const corner = insetAt(edges, feet, fractionOf((from + s.to) / 2, feet[k], e.taper ? 0 : rimOf(feet[k])))[k][atEnd ? 'b' : 'a'];
 				const sample = colourSoft(add(corner, mul(tangent(e, atEnd), atEnd ? -1.5 : 1.5)));
 				const own = rgb(s.fill.flat || (atEnd ? s.fill.c1 : s.fill.c0));
 				const apart = Math.max(...own.map((v, ch) => Math.abs(v - sample[ch])));
@@ -933,8 +1028,8 @@ const pinCorners = (edges, stripes) => {
 				if (apart > 40) { return; } // (further off, the drawing's corner lies off the picture's and the sample is of the next edge's band)
 
 				if (s.fill.flat) {
-					if (apart > 20 && s.fill.axis) { s.fill = { x1: s.fill.axis[0], y1: s.fill.axis[1], x2: s.fill.axis[2], y2: s.fill.axis[3], c0: atEnd ? s.fill.flat : hex(sample), c1: atEnd ? hex(sample) : s.fill.flat }; }
-				} else if (apart >= 10) {
+					if (apart > PIN_FLAT && s.fill.axis) { s.fill = { x1: s.fill.axis[0], y1: s.fill.axis[1], x2: s.fill.axis[2], y2: s.fill.axis[3], c0: atEnd ? s.fill.flat : hex(sample), c1: atEnd ? hex(sample) : s.fill.flat }; }
+				} else if (apart >= PIN_MIN) {
 					s.fill = { ...s.fill, [atEnd ? 'c1' : 'c0']: hex(sample) };
 				}
 			});
@@ -985,13 +1080,19 @@ for (const piece of PIECES) {
 					// across the lines, from the level of the yellow one (c0) to the end of the dark band (c1), and the sliver is yellow.
 					const base = like === before ? edges[like].b : edges[like].a; // the end of the bottom edge at the chamfer
 					const level = (depth) => add(base, mul(edges[like].nIn, depth));
-					const [glow, tip] = [level((list[list.length - 1].to + (list.length > 1 ? list[list.length - 2].to : 0)) / 2), level(wide.to)];
+					const [glow, tip] = [level(list[list.length - 1].to), level(wide.to)];
 
 					// the colour: the yellow line of the bottom edge at the tip, the dark band halfway down (a fit to the picture along the chamfer came out red at its lower end), both as they
 					// are at the end of their edge where the chamfer is (the stripes are ramps along their edge: its first end has c0, its last c1), so that the glow goes on from the line
 					const atChamfer = (fill) => fill.flat || (like === before ? fill.c1 : fill.c0);
 
-					return [{ to: 1, fill: flat(list[0].fill) }, { to: Math.max(CHAMFER, dot(sub(corner, e.a), e.nIn) + 1.5), fill: { x1: glow[0], y1: glow[1], x2: tip[0], y2: tip[1], c0: atChamfer(list[list.length - 1].fill), c1: atChamfer(widest) } }];
+					// Above the lines (towards the face) the band is the pale bevel of the upper edge, as in the picture: the ramp began in the yellow of the line, at the middle of the last two stripes,
+					// and that yellow, 1.2 px of it above the line and brighter than the picture's, stood out as a stub where the line goes on over the chamfer, thicker than the line itself and ending
+					// in a step at the corner (reported, with a red box on the tip: "small issue marked in red box"). So the ramp begins at the top of the line, in the colour of the picture just above it.
+					const above = colourSoft(add(level(list[list.length - 1].to + 1.3), mul(edges[like].d, dot(sub(mul(add(e.a, e.b), 0.5), base), edges[like].d) * 0.5)));
+
+					// (`follow`: which stripe of the bottom edge it ends in the colour of, see drawBevel)
+					return [{ to: 1, fill: flat(list[0].fill) }, { to: Math.max(CHAMFER, dot(sub(corner, e.a), e.nIn) + 1.5), fill: { x1: glow[0], y1: glow[1], x2: tip[0], y2: tip[1], c0: hex(above), c1: atChamfer(widest), follow: list.findIndex((s) => s.to === wide.to) } }];
 				}
 
 				return measured[like].map((s) => ({ to: s.to, fill: flat(s.fill) }));
