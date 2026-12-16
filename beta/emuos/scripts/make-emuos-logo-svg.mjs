@@ -550,7 +550,9 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 	// ended an edge a pixel late, with the pixel of the face that follows the highlight as a margin, its dark line lay 4 px from the foot against 3 on the next edge, and the two lines
 	// did not meet at the corner between them (the vertical edge and the slanted one at the bottom of the bottom left piece: "make sure the lines meet properly"). The rule holds where
 	// the dark line is clear (the same test as the one that gives it a stripe of its own, below) and the cut ended 4 px after it (a cut that ended earlier, with the dark line 1 or 2 px from it, is not
-	// moved: it would take a pixel of the face in).
+	// moved: it would take a pixel of the face in), or ended further on, with a dark line 15 of 255 under the band and the pale line 2 px after it, 25 over it (the slanted edge of the zigzag of
+	// the bottom left piece had the decay of its pale line, 2 more px, in the cut: its ring began 2 px after its dark line and the lines of the flat edge next to it, which had the dark line
+	// at the start of its ring, ended at the corner against the wrong stripes: "the lines marked the red boxes don't meet correctly").
 	if (!rim) {
 		const light = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 		let dark = -1;
@@ -559,7 +561,7 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 
 		const level = dark > 3 ? (light(all[dark - 4]) + light(all[dark - 3]) + light(all[dark - 2])) / 3 : Infinity;
 
-		if (dark > 3 && light(all[dark]) <= level - 3 && end - dark === 3) { end -= 1; }
+		if (dark > 3 && light(all[dark]) <= level - 3 && end - dark >= 3 && (end - dark === 3 || (light(all[dark]) <= level - 15 && light(all[dark + 2]) >= light(all[dark]) + 25))) { end = dark + 2; }
 	}
 
 	const used = all.slice(0, end + 1);
