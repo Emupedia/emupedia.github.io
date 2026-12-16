@@ -1619,10 +1619,11 @@ const bevelQuadsIn = (svg) => {
 
 		if (p.length !== 4) { return []; }
 
-		const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-		const area = Math.abs(p.reduce((sum, [x, y], i) => sum + x * p[(i + 1) % 4][1] - p[(i + 1) % 4][0] * y, 0)) / 2;
+		// how thick: the distance from the middle of the inner end of the quad (its third and fourth corners) to the line of its outer end (the first and the second). (Area over the mean length
+		// of the long sides gives the same for a stripe, but a band whose inner end has shrunk to a point, like the one on the chamfer at the tip of the bar of the "e", comes out thin.)
+		const [outer, inner] = [[p[1][0] - p[0][0], p[1][1] - p[0][1]], [(p[2][0] + p[3][0]) / 2 - p[0][0], (p[2][1] + p[3][1]) / 2 - p[0][1]]];
 
-		return [{ p, thick: area / ((length(p[0], p[1]) + length(p[3], p[2])) / 2 || 1), d, fill }];
+		return [{ p, thick: Math.abs(outer[0] * inner[1] - outer[1] * inner[0]) / (Math.hypot(...outer) || 1), d, fill }];
 	});
 	const along = (q) => Math.atan2(q.p[0][1] - q.p[1][1], q.p[0][0] - q.p[1][0]);
 
@@ -1663,6 +1664,47 @@ test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one lin
 	assert.ok(pairs[0].diff <= 1.2, `two thin stripes meet at a corner of the face and differ by ${pairs[0].diff.toFixed(1)} px in thickness (${pairs[0].a.thick.toFixed(1)} and ${pairs[0].b.thick.toFixed(1)}): M${pairs[0].a.d} and M${pairs[0].b.d}`);
 });
 
+// The free end of the bar of the "e" has a chamfer 23 px long, between its upper edge and its flat bottom edge. In the picture the yellow face, with the thin yellow and red lines along its
+// bottom, runs on to the tip, the pale bevel of the upper edge lies over it and the dark band under the red line, and the chamfer has hardly any bevel: a yellow glow at the tip that goes
+// into the dark orange of the band within a few px (reported, with a red box on the tip and the picture beside it: "i think there is an issue there"). The chamfer took the stripes of the
+// bottom edge as they were, 17 px of the dark band with its two foot lines, so that a dark wedge stood over the red line, where the picture has the yellow. Now the bevel of the chamfer is
+// a rim and a band as deep as its face corner allows (8 to 16 px, measured to the corners of the face: shallower the edge of the face turns round and the neighbouring bands are squeezed, the first try with a bevel of 4 px
+// moved the red line of the bottom edge from 14 px above its outline to 9), in a ramp from the yellow of the foot line at the tip to the colour of the band.
+test('emupedia-logo.svg ends the bar of the "e" in a chamfer with a yellow glow at the tip, and leaves the lines of the bottom edge where the picture has them', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const [a, b] = [[370.9, 602.3], [355.2, 584.9]]; // the chamfer
+	const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+	const d = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+	const inward = [-d[1], d[0]]; // towards the bar
+	const side = (p) => (p[0] - a[0]) * inward[0] + (p[1] - a[1]) * inward[1]; // how far a point is inside the chamfer line
+	const along = (p) => (p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1];
+	const quads = bevelQuadsIn(svg);
+	const stripes = quads.filter((q) => q.p.every((p) => along(p) > -3 && along(p) < length + 3 && side(p) > -0.5 && side(p) < 25) && Math.abs((q.p[1][0] - q.p[0][0]) * d[1] - (q.p[1][1] - q.p[0][1]) * d[0]) < 1.5);
+	const depth = Math.max(...stripes.map((q) => Math.max(side(q.p[2]), side(q.p[3]))));
+	const colours = (fill) => (fill.startsWith('url(') ? [...(svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0].matchAll(/stop-color="#([0-9a-f]{6})"/g)].map((m) => m[1]) : [fill.slice(1)]).map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
+	const luma = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+	const band = stripes.filter((q) => side(q.p[2]) > 5).sort((p, q) => side(q.p[2]) - side(p.p[2]))[0]; // the deepest stripe: the band
+
+	assert.ok(stripes.length >= 2, `${stripes.length} stripes along the chamfer`);
+	assert.ok(depth >= 8 && depth <= 16, `the bevel of the chamfer is ${depth.toFixed(1)} px deep: its face corner turns round, or the face stops far from the tip`);
+	assert.ok(band, 'a band on the chamfer');
+
+	const [glow, dark] = colours(band.fill).map(luma);
+
+	assert.ok(glow - dark >= 40, `the band of the chamfer goes from a luminance of ${glow.toFixed(0)} to ${dark.toFixed(0)}: it has no glow at the tip`);
+
+	// the dark red foot line of the bottom edge lies 12 to 15 px above its outline (its stripe starts 0.6 px before it does), as in the picture (the squeezed bands had it 9 px above)
+	const red = quads.filter((q) => q.thick <= 2.2 && q.p.every((p) => p[1] > 580 && p[1] < 603) && Math.abs(q.p[0][1] - q.p[1][1]) < 0.2 && Math.hypot(q.p[1][0] - q.p[0][0], 0) > 300 && (([r, g]) => r >= 200 && g <= 0x58)([0, 1].map((ch) => colours(q.fill).reduce((sum, c) => sum + c[ch], 0) / colours(q.fill).length))); // the mean of its colours is dark red
+
+	// and the yellow line above it, like the red line and the dark band, runs on to the outline of the chamfer (the stripes of the bottom edge end in a mitre, a vertical cut at x = 371, and
+	// the stripe goes on over the chamfer in a part of its own path): the picture has the yellow line at the very tip, which is at x = 355
+	const yellow = quads.filter((q) => q.thick <= 3 && q.p.every((p) => p[1] > 584 && p[1] < 589) && Math.abs(q.p[0][1] - q.p[1][1]) < 0.2 && Math.abs(q.p[1][0] - q.p[0][0]) > 300 && (([r, g]) => r >= 240 && g >= 0xa0)([0, 1].map((ch) => colours(q.fill).reduce((sum, c) => sum + c[ch], 0) / colours(q.fill).length)));
+	const reach = yellow.map((q) => Math.min(...[...svg.slice(svg.indexOf(`d="M${q.d}`)).match(/^d="([^"]*)"/)[1].matchAll(/-?[0-9.]+ -?[0-9.]+/g)].map((m) => Number(m[0].split(' ')[0]))));
+
+	assert.ok(yellow.length >= 1 && reach.every((x) => x <= 362), `the yellow line along the bottom of the bar stops at x = ${reach.map((x) => x.toFixed(1)).join(', ')}, 7 or more px short of the tip (x = 355)`);
+	assert.ok(red.length >= 1 && red.every((q) => q.p[0][1] > 602.3 - 15 && q.p[0][1] < 602.3 - 12), `the dark red foot line of the bottom edge of the bar is ${red.map((q) => (602.3 - q.p[0][1]).toFixed(1)).join(', ')} px above its outline`);
+});
+
 // A dark line at the foot of the bevel does not stop at a corner of the face: it goes on round it, on the next edge, as a thin line too (reported, with a red square on the corner where the
 // strip along the seam edge of the bottom left piece meets the band below it: "that seems to not connect properly inside the red square"). The strip has a dark red line there, and the band's
 // own foot line, a pixel that is 5 of 255 darker than the band, was just under what the cut into stripes took for a line, so the red line ended against the band. At each end of every
@@ -1684,7 +1726,7 @@ test('emupedia-logo.svg lets the dark lines at the foot of the bevel go on round
 
 	for (const a of dark) {
 		for (const end of [a.p[2], a.p[3]]) { // the inner ends of the stripe: the corners of the face, one each side
-			const others = quads.filter((b) => b !== a && Math.min(Math.abs(direction(a) - direction(b)), Math.PI - Math.abs(direction(a) - direction(b))) > 0.05 && b.p.some((p) => close(p, end))); // the stripes of the other edges that reach it
+			const others = quads.filter((b) => b !== a && Math.hypot(b.p[1][0] - b.p[0][0], b.p[1][1] - b.p[0][1]) > 30 && Math.min(Math.abs(direction(a) - direction(b)), Math.PI - Math.abs(direction(a) - direction(b))) > 0.05 && b.p.some((p) => close(p, end))); // the stripes of the other edges that reach it (the chamfer at the tip of the bar, 23 px long, is no edge that a line goes round: the picture's red line ends at its outline)
 
 			if (!others.length) { continue; } // the end of the piece's edge, no other edge here (the first edge)
 

@@ -421,3 +421,156 @@ test('emupedia-logo.svg has the bevel profile of the picture across the edges of
 
 	assert.ok(lit.blue[0] > 100 && lit.blue[1] > 80, `${lit.name}: the pale line along the bevel (blue ${lit.blue[0].toFixed(0)} in the picture, ${lit.blue[1].toFixed(0)} in the drawing)`);
 });
+
+// The thin lines along the foot of a bevel (reported, with seven red boxes: "some edge highlights ... don't seem to have the same intensity"). The picture has a pale line, a pixel
+// or two, where the bevel meets the face, and a dark line before it. The drawing had them at 73 percent of the picture's strength in the middle, because a line of a pixel or two is
+// blurred when it is measured and again when Chrome draws a stripe of 1 px between two pixels. How much a line stands out is its prominence: the pixel against the mean of the pixels
+// two before and two after it, in luminance. Every row and column of both pictures is read the same way: a crossing from clear to opaque, the 20 px in from it, rows of 16 in a
+// block averaged (an edge is straight or round, so the profile is the same along a block). Some blocks cannot match whatever the lines are (the drawing's outline lies a few px off
+// the picture's there, the seams being regular), so the test does not ask for every line: the middle of the strengths, and how many are far under or over the picture's.
+test('emupedia-logo.svg has the thin lines along the foot of its bevels as strong as the picture\'s, the pale ones and the dark ones', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var raster = async function (src, shift) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1024;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(await load(src), shift[0], shift[1], 1024, 1024);
+
+			return context.getImageData(0, 0, 1024, 1024).data;
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var DEPTH = 20;
+		var at = function (data, x, y) { return (y * 1024 + x) * 4; };
+		// the crossings of one row or column: where an opaque run begins after clear pixels, going the way of the step, with the luminance of the DEPTH pixels from there
+		var crossings = function (data, axis, v, step) {
+			var found = [];
+			var first = step > 0 ? 0 : 1023;
+
+			for (var pos = first + step * 2; pos >= 2 && pos <= 1021 - DEPTH * 0; pos += step) {
+				var x = axis === 'x' ? pos : v;
+				var y = axis === 'x' ? v : pos;
+				var px = axis === 'x' ? pos - step : v;
+				var py = axis === 'x' ? v : pos - step;
+
+				if (data[at(data, x, y) + 3] < 200 || data[at(data, px, py) + 3] >= 120) { continue; }
+
+				var lum = [];
+
+				for (var j = 0; j < DEPTH; j++) {
+					var qx = axis === 'x' ? pos + step * j : v;
+					var qy = axis === 'x' ? v : pos + step * j;
+
+					if (qx < 0 || qx > 1023 || qy < 0 || qy > 1023) { break; }
+
+					var i = at(data, qx, qy);
+
+					lum.push(0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]);
+				}
+
+				if (lum.length === DEPTH) { found.push({ pos: pos, lum: lum }); }
+			}
+
+			return found;
+		};
+		var blocks = {};
+
+		['x', 'y'].forEach(function (axis) {
+			[1, -1].forEach(function (step) {
+				for (var v = 0; v < 1024; v++) {
+					var a = crossings(png, axis, v, step);
+					var b = crossings(svg, axis, v, step);
+
+					a.forEach(function (ca, n) {
+						var cb = b[n];
+
+						if (!cb || Math.abs(ca.pos - cb.pos) > 4) { return; }
+
+						var key = axis + (step > 0 ? '+' : '-') + ':' + Math.floor(v / 16) + ':' + n;
+						var block = blocks[key] = blocks[key] || { axis: axis, step: step, v: v, pos: ca.pos, rows: 0, a: [], b: [] };
+
+						block.rows++;
+
+						for (var j = 0; j < DEPTH; j++) {
+							block.a[j] = (block.a[j] || 0) + ca.lum[j];
+							block.b[j] = (block.b[j] || 0) + cb.lum[j];
+						}
+					});
+				}
+			});
+		});
+
+		// the prominence of the strongest pale line and of the strongest dark line, at depths 3 to 17, of a profile that is the sum of the rows of a block
+		var lines = function (sum, rows) {
+			var p = sum.map(function (s) { return s / rows; });
+			var pale = 0;
+			var dark = 0;
+
+			for (var d = 3; d <= 17; d++) {
+				var round = (p[d - 2] + p[d + 2]) / 2;
+
+				pale = Math.max(pale, p[d] - round);
+				dark = Math.max(dark, round - p[d]);
+			}
+
+			return [pale, dark];
+		};
+		var out = [];
+
+		Object.keys(blocks).forEach(function (key) {
+			var block = blocks[key];
+
+			if (block.rows < 10) { return; }
+
+			var a = lines(block.a, block.rows);
+			var b = lines(block.b, block.rows);
+
+			out.push({ key: key, at: block.axis === 'x' ? [block.pos, block.v] : [block.v, block.pos], rows: block.rows, picture: a, drawing: b });
+		});
+
+		return out;
+	}())`);
+
+	const weak = [], strong = [], ratios = [];
+
+	for (const block of result) {
+		for (const [i, kind] of ['pale', 'dark'].entries()) {
+			const [picture, drawing] = [block.picture[i], block.drawing[i]];
+
+			if (picture < 12) { continue; }
+
+			ratios.push(drawing / picture);
+
+			if (drawing < picture * 0.75) { weak.push(`${kind} line at ${block.at.join(',')}: ${drawing.toFixed(0)} in the drawing against ${picture.toFixed(0)} in the picture`); }
+
+			if (drawing > picture * 1.25 + 3) { strong.push(`${kind} line at ${block.at.join(',')}: ${drawing.toFixed(0)} in the drawing against ${picture.toFixed(0)} in the picture`); }
+		}
+	}
+
+	const median = ratios.sort((x, y) => x - y)[Math.floor(ratios.length / 2)];
+	const summary = `${ratios.length} lines, the drawing's at ${(median * 100).toFixed(0)} percent of the picture's in the middle, ${strong.length} of them over 125 percent, ${ratios.filter((r) => r < 0.5).length} under 50 percent`;
+
+	assert.ok(result.length >= 60, `only ${result.length} blocks of edge compared`);
+	assert.ok(median >= 0.82 && median <= 1.15, `${summary}: the middle should be 82 to 115 percent`);
+	assert.ok(ratios.filter((r) => r < 0.5).length <= 22, `${summary}: more than 22 lines are under half the picture's strength:\n${weak.join('\n')}`);
+	assert.ok(weak.length <= 56, `${summary}; ${weak.length} stand out less than 75 percent of the picture's (56 at most):\n${weak.join('\n')}`);
+	assert.ok(strong.length <= 18, `${summary}; ${strong.length} stand out more than 125 percent of the picture's (18 at most):\n${strong.join('\n')}`);
+});
