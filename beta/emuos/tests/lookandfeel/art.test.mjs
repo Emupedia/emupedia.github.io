@@ -852,7 +852,8 @@ test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<s
 // The first vector logo was VectorCraft's trace of the picture: 344 shapes and 24 colours, edges that wobble, corners rounded off, and tone steps where the trace stacked flat
 // colours. The logo is a few straight-edged crystals, a gear cut into pieces by circular arcs and three balls, so that is how the file is drawn now: a path is only lines
 // (M, L, Z) and circular arcs (A with the same radius both ways), a gradient has two stops (a smooth ramp, no steps), the balls are circles, an edge that is within 3 degrees of
-// vertical or horizontal is exactly vertical or horizontal, and every number has one decimal at most.
+// vertical or horizontal is exactly vertical or horizontal, and every number has two decimals at most (0.01 px: with one decimal the ends of two stripes that lie on one corner line were
+// rounded apart by up to 0.07 px, a wedge between them with the stripe under it showing in a speck at the corner, 12 px across at 300 times the size).
 test('emupedia-logo.svg is clean geometry: straight lines, circular arcs and circles, smooth gradients, no tone steps', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const paths = [...svg.matchAll(/<path\b[^>]*?\bd="([^"]*)"/g)].map((match) => match[1]);
@@ -862,7 +863,7 @@ test('emupedia-logo.svg is clean geometry: straight lines, circular arcs and cir
 	const letters = new Set(paths.flatMap((d) => d.match(/[A-Za-z]/g)));
 
 	assert.deepEqual([...letters].sort(), ['A', 'L', 'M', 'Z'], 'paths use lines and arcs only, no Bezier curves');
-	assert.ok(!paths.some((d) => /\d\.\d\d/.test(d)), 'every coordinate has one decimal at most');
+	assert.ok(!paths.some((d) => /\d\.\d\d\d/.test(d)), 'every coordinate has two decimals at most');
 
 	let straight = 0;
 	let tilted = 0;
@@ -1542,6 +1543,80 @@ test('emupedia-logo.svg has no bow-tie stripes: a stripe along an edge never cro
 	assert.equal(bad.length, 0, `${bad.length} stripes cross themselves, the first at ${bad[0] && bad[0].map((p) => p.join(' ')).join(' L ')}`);
 });
 
+// (the four corners of a stripe whose end sides are polylines through the corners of the levels, 0.1 to 0.5 px off the chord (a tapered corner): its first point and the three more, in
+// order, that make the quadrilateral of the largest area; null where it is thicker than 5 px: only the thin lines of the ring are read so; a thick stripe with such a side was left out before, as before)
+const simplified = (points) => {
+	const area = (q) => Math.abs(q.reduce((sum, [x, y], i) => sum + x * q[(i + 1) % q.length][1] - q[(i + 1) % q.length][0] * y, 0)) / 2;
+	let best = { size: -1, quad: points.slice(0, 4) };
+
+	for (let j = 1; j < points.length - 2; j++) {
+		for (let k = j + 1; k < points.length - 1; k++) {
+			for (let l = k + 1; l < points.length; l++) {
+				const quad = [points[0], points[j], points[k], points[l]];
+				const size = area(quad);
+
+				if (size > best.size) { best = { size, quad }; }
+			}
+		}
+	}
+
+	const longest = Math.max(...best.quad.map((q, i) => Math.hypot(q[0] - best.quad[(i + 1) % 4][0], q[1] - best.quad[(i + 1) % 4][1])));
+
+	return best.size / (longest || 1) <= 5 ? best.quad : null;
+};
+// Seams between the shapes of the bevels (reported: "seams present", "fix seam", "there also seams and gaps"). The stripes of two edges lie on the two sides of a corner line and the ends
+// of the stripes of one edge on one line, but every coordinate is rounded to 0.01 px, and a polyline end side that one stripe follows and the next one cuts as a chord was 0.1 px off it: a
+// hole 0.02 px wide between two shapes, through which the base of the bevel showed as a hairline in a renderer that does not cover it (the one in an editor's preview, not Chrome's, which
+// shows the faintest line too, at a high zoom). A hole is a point 0.004 px off a side of a shape that no shape covers, with a covered point 0.06 px further on the same side: the outline of
+// the logo has none (nothing is covered beyond it), the old drawing had 4 places of them.
+test('emupedia-logo.svg has no hairline hole between the shapes of its bevels', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const ridge = (fill) => fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0]);
+	const shapes =[...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].filter(([, , fill]) => !ridge(fill)).map(([, d]) => {
+		const polys = d.split('Z').filter(Boolean).map((part) => [...part.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((q) => [Number(q[1]), Number(q[2])]));
+		const all = polys.flat();
+
+		return { polys, box: [Math.min(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[0])), Math.max(...all.map((q) => q[1]))] };
+	});
+	const winding = (pts, x, y) => {
+		let w = 0;
+
+		for (let i = 0; i < pts.length; i++) {
+			const [[xi, yi], [xj, yj]] = [pts[i], pts[(i + 1) % pts.length]];
+			const side = (xj - xi) * (y - yi) - (x - xi) * (yj - yi);
+
+			if (yi <= y) { if (yj > y && side > 0) { w++; } } else if (yj <= y && side < 0) { w--; }
+		}
+
+		return w;
+	};
+	const covered = (x, y) => shapes.some((shape) => x >= shape.box[0] && x <= shape.box[2] && y >= shape.box[1] && y <= shape.box[3] && shape.polys.reduce((w, poly) => w + winding(poly, x, y), 0) !== 0);
+	const holes = [];
+
+	for (const shape of shapes) {
+		for (const poly of shape.polys) {
+			for (let i = 0; i < poly.length; i++) {
+				const [a, b] = [poly[i], poly[(i + 1) % poly.length]];
+				const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+				if (length < 0.3) { continue; }
+
+				const normal = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+
+				for (const t of [0.25, 0.5, 0.75]) {
+					const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+					for (const side of [1, -1]) {
+						if (!covered(q[0] + side * 0.004 * normal[0], q[1] + side * 0.004 * normal[1]) && covered(q[0] + side * 0.06 * normal[0], q[1] + side * 0.06 * normal[1])) { holes.push(q.map((v) => v.toFixed(2)).join(', ')); }
+					}
+				}
+			}
+		}
+	}
+
+	assert.deepEqual(holes, [], `hairline holes between shapes at: ${[...new Set(holes)].slice(0, 6).join('; ')}`);
+});
+
 // The bevel of a piece is mitred: the stripes of one edge run to the corner line that it shares with the next edge, and the stripes of the next edge start on the other side of it, wherever
 // each of them changes colour. Lined up by their number instead (the first of every edge at the first level, the last at the last), a stripe of one edge ended against a stripe of another
 // depth on the next edge, and the two lay over one another in wedges and blobs at the corners (reported, with red boxes on the notch of the top left piece, on the strip along its seam
@@ -1553,7 +1628,9 @@ test('emupedia-logo.svg lays the stripes of neighbouring edges side by side at t
 	const quads = [...svg.matchAll(/<path d="(M[\d.\- L]+Z)(?:M[\d.\- L]+Z)*" fill="([^"]*)"\/>/g)].flatMap(([, d, fill]) => {
 		if (fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0])) { return []; } // a ridge line
 
-		const xy = d.slice(1, -1).split('L').map((p) => p.trim().split(' ').map(Number));
+		let xy = d.slice(1, -1).split('L').map((p) => p.trim().split(' ').map(Number));
+
+		if (xy.length > 4 && xy.length <= 12) { xy = simplified(xy) || xy; } // (a polyline end side at the corner of a tapered edge: see bevelQuadsIn)
 
 		return xy.length === 4 ? [{ xy, d }] : [];
 	});
@@ -1632,7 +1709,10 @@ const bevelQuadsIn = (svg) => {
 	const quads = [...svg.matchAll(/<path d="M([\d.\- L]+)Z(?:M[\d.\- L]+Z)*" fill="([^"]*)"\/>/g)].flatMap(([, d, fill]) => {
 		if (ridgeIds.has(d.split('L').map((p) => p.trim()).join('L'))) { return []; }
 
-		const p = d.split('L').map((q) => q.trim().split(' ').map(Number));
+		let p = d.split('L').map((q) => q.trim().split(' ').map(Number));
+
+		// (the end side of a stripe at the corner of a tapered edge is a polyline through the corners of the levels, up to 0.5 px off the chord: it is four-cornered with those points left out)
+		if (p.length > 4 && p.length <= 12) { p = simplified(p) || p; }
 
 		if (p.length !== 4) { return []; }
 

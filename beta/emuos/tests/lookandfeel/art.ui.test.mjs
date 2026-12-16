@@ -983,7 +983,7 @@ test('emupedia-logo.svg has no needle of the band over the rim of the chamfer wh
 // The bands of two edges of very different depths meet along one straight line at a corner (reported, with three red boxes and a red line drawn from the corner of a piece to where its thin
 // lines begin: "this doesn't seems fixed, follow the red line slope example"; and then, when the thin lines of the shallow edge began 7 px back along that line, in a tip that stood out past
 // the lines of the deep one: "problem meeting lines, 1 of them exceeds the size"). The lower left corner of the top left piece, where the vertical edge (18 px deep) meets the slanted one
-// (7): the gold band of the vertical edge ended in a wedge 2.3 px below the straight line from the end of the rim (271, 420.2) to the corner of the face (288, 424.1), into the band of
+// (7): the gold band of the vertical edge ended in a wedge 2.3 px below the straight line from the end of the rim (271, 420.2) to the corner of the face (288.5, 425.1), into the band of
 // the slanted one, which the picture has up to that line; the thin lines of both edges meet one to one on the ring. The corner is drawn 40 times as large (x = 270 to 290, y = 418 to 428):
 // 0.45 px under the line, from x = 274 to 283, the pixels are the orange band (green under 0xa8: the sliver that the gold band lays 0.6 px across its end line stood out over the triangle at the foot of the corner, a step of 0.6 px in the line), 0.8 px over it the gold of the vertical edge (green over 0xc0).
 test('emupedia-logo.svg has the gold band of the vertical edge end on the straight line to the face corner at the lower left of the top left piece, not below it', async (t) => {
@@ -1011,7 +1011,7 @@ test('emupedia-logo.svg has the gold band of the vertical edge end on the straig
 		context.drawImage(image, 0, 0);
 
 		return [274, 277, 280, 283].map(function (x) {
-			var line = 420.2 + (x - 271) * (424.1 - 420.2) / (288 - 271);
+			var line = 420.2 + (x - 271) * (425.1 - 420.2) / (288.5 - 271);
 			var green = function (y) { return context.getImageData(Math.round((x - 270) * 40), Math.round((y - 418) * 40), 1, 1).data[1]; };
 
 			return { x: x, under: green(line + 0.45), over: green(line - 0.8) };
@@ -1143,6 +1143,188 @@ test('emupedia-logo.svg has no plug at the inner corner of the left bottom piece
 
 	assert.deepEqual(result.plugs, [], `triangles at the corners of the two bottom pieces: ${result.plugs.join(' ')}`);
 	assert.ok(Math.max(...result.pale.map((v, ch) => Math.abs(v - result.foot[ch]))) <= 70, `the pale line is rgb(${result.pale}) at the corner and the foot line of the slanted edge rgb(${result.foot}) 3 px along it`);
+});
+
+// The inner corner of the bottom right piece and the notch of the top right piece, where one of the edges has a taper ("there are still issue where the lines are meeting, they were never
+// solved, there also seams and gaps"; then, with a red line drawn over the corner of the bottom right piece from its outer corner to the corner of its face: "actual line where it all other
+// lines should meet"; judged by the drawing alone). The thin lines of the ring kept the bisector while the body was cut along the straight line, and a triangle (a plug) filled the part that no
+// stripe reached: a jagged light orange wedge and a dark tooth at the inner corner of the bottom right piece (x = 520.8 to 523, y = 820.7 to 825.1: the vertical edge's band, 0xfb 0x90,
+// over the slanted edge's body, 0xf2 0x75), and at the notch of the top right piece a pale spike, a gap where the base of the bevel (0xee 0x83) showed through at (781.5, 620.5) and a dark
+// wedge at (778, 624.5) in the top edge's band. Now every stripe of both edges, the thin lines too, ends on that one straight line, and there is no plug at all: no triangle path in the box of
+// either corner, on five rows the vertical edge's band gives way to the slanted edge's body within 0.3 px of the line from (515, 831.6) to (524, 819.51), the two points in the top edge's
+// pale bands are those bands, and between the two dark stripes at the outer corner of the bottom right piece there is nothing light (0.1 px coordinates rounded their ends 0.07 px apart,
+// and the stripe under them showed there in a speck 0.03 px across).
+test('emupedia-logo.svg has no wedge at the inner corner of the bottom right piece and no gap at the notch of the top right piece, where an edge has a taper', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var sample = async function (box, points) {
+			var zoomed = await new Promise(function (resolve, reject) {
+				var i = new Image();
+
+				i.onload = function () { resolve(i); };
+				i.onerror = function () { reject(new Error('cannot draw the corner')); };
+				i.src = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="800" height="800" viewBox="' + box.join(' ') + '"')], { type: 'image/svg+xml' }));
+			});
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 800;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(zoomed, 0, 0);
+
+			return points.map(function (p) { return context.getImageData(Math.round((p[0] - box[0]) * 40), Math.round((p[1] - box[1]) * 40), 1, 1).data[1]; });
+		};
+		var triangles = [];
+
+		(text.match(/<path d="M[^"]*" fill="[^"]*"\\/>/g) || []).forEach(function (path) {
+			var parts = path.match(/d="([^"]*)"/)[1].split('Z').filter(Boolean);
+			var points = parts[0].slice(1).split('L').map(function (p) { return p.trim().split(' ').map(Number); });
+
+			if (parts.length === 1 && points.length === 3 && points.every(function (p) { return (p[0] > 513 && p[0] < 525 && p[1] > 815 && p[1] < 830) || (p[0] > 770 && p[0] < 790 && p[1] > 612 && p[1] < 632); })) { triangles.push(parts[0]); }
+		});
+
+		// the outer corner of the bottom right piece, 500 times as large: between the dark stripe of the vertical edge and the dark one of the slanted edge there is nothing but those two
+		// (the yellow stripe under the vertical one, 0xa5 of green, showed in a speck 0.03 px across where the two ends, rounded to 0.1 px, were 0.07 px apart)
+		var corner = await new Promise(function (resolve, reject) {
+			var i = new Image();
+
+			i.onload = function () { resolve(i); };
+			i.onerror = function () { reject(new Error('cannot draw the corner')); };
+			i.src = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="600" height="600" viewBox="515 831 1.2 1.2"')], { type: 'image/svg+xml' }));
+		});
+		var canvas = document.createElement('canvas');
+
+		canvas.width = canvas.height = 600;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(corner, 0, 0);
+
+		var data = context.getImageData(0, 0, 600, 600).data;
+		var speck = [];
+		var lit = 0;
+
+		for (var py = 0; py < 600; py++) {
+			for (var px = 0; px < 465; px++) {
+				var at = (py * 600 + px) * 4;
+
+				if (data[at + 3] === 255 && data[at + 1] >= 0x80 && ++lit && speck.length < 5) { speck.push((515 + px / 500).toFixed(3) + ',' + (831 + py / 500).toFixed(3) + ':' + data[at + 1].toString(16)); }
+			}
+		}
+
+		// the corner line of the inner corner of the bottom right piece, drawn 40 times as large: on five rows the vertical edge's orange band (0x91 of green and more) gives way to the body of the
+		// slanted edge (0x75) where the straight line from the outer corner (515, 831.6) to the corner of the face (524, 819.51) crosses the row
+		var rows = [822, 823, 824, 825, 825.8];
+		var seen = await new Promise(function (resolve, reject) {
+			var i = new Image();
+
+			i.onload = function () { resolve(i); };
+			i.onerror = function () { reject(new Error('cannot draw the corner')); };
+			i.src = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="800" height="800" viewBox="513 808 20 20"')], { type: 'image/svg+xml' }));
+		});
+		var plane = document.createElement('canvas');
+
+		plane.width = plane.height = 800;
+
+		var flat = plane.getContext('2d');
+
+		flat.drawImage(seen, 0, 0);
+
+		var crossings = rows.map(function (y) {
+			var hip = 515 + (831.6 - y) * 9 / 12.09;
+
+			for (var x = hip - 1; x < hip + 1; x += 0.025) {
+				if (flat.getImageData(Math.round((x - 513) * 40), Math.round((y - 808) * 40), 1, 1).data[1] < 0x80) { return { y: y, x: x, hip: hip }; }
+			}
+
+			return { y: y, x: null, hip: hip };
+		});
+
+		return { triangles: triangles, speck: speck, lit: lit, crossings: crossings, bands: await sample([766, 612, 20, 20], [[781.5, 617.8], [778, 621.6], [776, 623.6]]) };
+	}())`);
+
+	assert.deepEqual(result.triangles, [], `triangles at the two corners: ${result.triangles.join(' ')}`);
+	assert.ok(result.lit <= 3, `${result.lit} light pixels (3 are the corner of a stripe, anti-aliased) in the dark outline stripes at the outer corner of the bottom right piece (x = 515 to 516, y = 831 to 832, drawn 500 times as large): ${result.speck.join(' ')}`);
+	result.crossings.forEach(({ y, x, hip }) => assert.ok(x !== null && Math.abs(x - hip) <= 0.3, `row y = ${y}: the vertical edge's band gives way to the slanted edge's body at x = ${x === null ? 'nowhere' : x.toFixed(2)}, the straight line from the outer corner to the corner of the face crosses at ${hip.toFixed(2)}`));
+	result.bands.forEach((green, i) => assert.ok(green > 0xb0, `point ${i} in the top edge's bands at the notch has ${green.toString(16)} of green: the base or the band of the notch shows there`));
+});
+
+// Seams (reported with red boxes: "seams present" at the ring corner of the left bottom piece, "fix seam" at the lower tip of a piece). (1) The stripes of one edge lie on one corner line, but every
+// coordinate is rounded to 0.01 px, so the end lines of two of them were 0.005 px apart, and the thin bright line at the foot of the vertical edge (0xfc 0x8d of green 0x8d, against the band's
+// 0x5f) showed past the band on top of it along the corner line for 0.6 px, a hairline: in the box x = 494.35 to 494.85, y = 818.2 to 818.95, drawn 1000 times as large, no pixel has 0x80 of
+// green or more. (2) At the tips of the two lower pieces the two dark stripes of the outline, and the two body stripes against them, are two colours a few levels apart (0xb3 0x45 against
+// 0xb5 0x46; 0xeb 0x69 against 0xe8 0x65): a line up the middle of the tip. Where two flat colours lie against each other at a corner, a few levels apart, they are one colour: the flat
+// colours of the stripes that have a corner within 1 px of a tip are one dark and one light colour. (3) The outermost stripes of the two edges at the tip of the right piece ended on two lines a
+// wedge apart, and the orange of the body ran down between them in a spike 0.1 px wide and 1 px long: below y = 906.3, in the box x = 608 to 609.2 drawn 400 times as large, no pixel is orange.
+test('emupedia-logo.svg has no hairline in the ring corner of the left bottom piece, one colour either side of the tip of each lower piece, and no spike of the body in the tip of the right one', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var draw = async function (box, width, height) {
+			var image = await new Promise(function (resolve, reject) {
+				var i = new Image();
+
+				i.onload = function () { resolve(i); };
+				i.onerror = function () { reject(new Error('cannot draw the corner')); };
+				i.src = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="' + width + '" height="' + height + '" viewBox="' + box.join(' ') + '"')], { type: 'image/svg+xml' }));
+			});
+			var canvas = document.createElement('canvas');
+
+			canvas.width = width;
+			canvas.height = height;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(image, 0, 0);
+
+			return context.getImageData(0, 0, width, height).data;
+		};
+		var hairline = await draw([494.35, 818.2, 0.5, 0.75], 500, 750);
+		var leak = 0;
+
+		for (var i = 0; i < hairline.length; i += 4) { if (hairline[i + 3] === 255 && hairline[i + 1] >= 0x80) { leak++; } }
+
+		var tip = await draw([608, 905.5, 1.2, 2.5], 480, 1000);
+		var spike = 0;
+
+		for (var py = 0; py < 1000; py++) {
+			if (905.5 + py / 400 < 906.3) { continue; }
+
+			for (var px = 0; px < 480; px++) { var at = (py * 480 + px) * 4; if (tip[at + 3] === 255 && tip[at + 1] >= 0x66) { spike++; } }
+		}
+
+		var tips = [[411.1, 908], [608.9, 908]].map(function (corner) {
+			var fills = [];
+
+			(text.match(/<path d="[^"]*" fill="#[0-9a-f]{6}"\\/>/g) || []).forEach(function (path) {
+				var points = path.match(/d="([^"]*)"/)[1].split('Z')[0].match(/-?[0-9.]+ -?[0-9.]+/g).map(function (p) { return p.split(' ').map(Number); });
+
+				if (points.some(function (p) { return Math.hypot(p[0] - corner[0], p[1] - corner[1]) < 1; })) { fills.push(path.match(/fill="#([0-9a-f]{6})"/)[1]); }
+			});
+
+			return fills.map(function (f) { return [0, 2, 4].map(function (c) { return parseInt(f.slice(c, c + 2), 16); }); });
+		});
+
+		return { leak: leak, spike: spike, tips: tips };
+	}())`);
+
+	assert.equal(result.leak, 0, `${result.leak} pixels of the bright line show in the band at the ring corner of the left bottom piece`);
+	assert.equal(result.spike, 0, `${result.spike} pixels of the body show in the tip of the right bottom piece, below its rim stripes`);
+
+	for (const fills of result.tips) {
+		for (const group of [fills.filter(([r]) => r < 0xc0), fills.filter(([r]) => r >= 0xe0)]) {
+			assert.ok(group.length >= 1, 'no flat stripe at a tip');
+			assert.ok(group.every((c) => c.every((v, ch) => Math.abs(v - group[0][ch]) <= 1)), `two colours a few levels apart lie against each other at a tip: ${group.map((c) => c.join(' ')).join(' | ')}`);
+		}
+	}
 });
 
 // Three small places where lines meet (reported, with red boxes: "small issue marked in red box", "small issue with lines connecting marked in red box"). (1) The dark red line of the slanted
