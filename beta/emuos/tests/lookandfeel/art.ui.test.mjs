@@ -323,8 +323,8 @@ test('emupedia-logo.svg has no seams: the base under the bevel does not show thr
 
 // The bevel of the gear pieces has a profile across each edge in the picture (a thin dark rim, a band, a thin pale or bright line where the bevel meets the face, the face) and
 // that is what the drawing has to show along its edges (reported: "there is a wrong color and missing border highlights on all elements", with a red box on a brown wedge in the
-// left bevel of the top right piece and no pale line along it). The drawing's edges lie a few px off the picture's (the seams are regular), so the profiles are compared from the
-// first opaque pixel of each, edge by edge, over 60 or so rows: the mean difference of the colours at depths 1 to 17 px, and for the edge that faces the light the pale line (blue
+// left bevel of the top right piece and no pale line along it). The drawing's edges lie a few px off the picture's (the seams are regular, up to 4 px here), and its stripes lie where the picture has them, not
+// where its own edge begins, so the profiles are compared from the later of the two outlines, row by row, the same pixels in both, edge by edge, over 60 or so rows: the mean difference of the colours at depths 1 to 17 px, and for the edge that faces the light the pale line (blue
 // channel high, 6 to 14 px in; the face and the band have none).
 test('emupedia-logo.svg has the bevel profile of the picture across the edges of the gear pieces: its colours, and the pale line along the lit edge', async (t) => {
 	const page = await startPage();
@@ -360,7 +360,8 @@ test('emupedia-logo.svg has the bevel profile of the picture across the edges of
 		// name, scan along x or y, direction, first and last row, where to start scanning
 		var probes = [['top right piece, left edge (lit)', 'x', 1, 322, 380, 500], ['top left piece, right edge (away from the light)', 'x', -1, 322, 380, 530], ['bottom right piece, top edge', 'y', 1, 690, 760, 604], ['bottom piece, right edge (away from the light)', 'x', -1, 760, 790, 560]];
 		var alpha = function (data, x, y) { return data[(y * 1024 + x) * 4 + 3]; };
-		var profiles = function (data, probe) {
+		var starts = {};
+		var profiles = function (data, probe, own) { // own: read from the place given in starts, row by row (both images from the later of their two outlines: the drawing's stripes lie where the picture has them, not where its own edge begins)
 			var rows = {};
 
 			for (var v = probe[3]; v <= probe[4]; v += 2) {
@@ -369,8 +370,9 @@ test('emupedia-logo.svg has the bevel profile of the picture across the edges of
 					var y = probe[1] === 'x' ? v : pos;
 					var before = probe[1] === 'x' ? alpha(data, pos - probe[2], v) : alpha(data, v, pos - probe[2]);
 
-					if (alpha(data, x, y) >= 200 && before < 120) {
+					if (own ? pos === starts[v] : alpha(data, x, y) >= 200 && before < 120) {
 						rows[v] = [];
+						if (!own) { starts[v] = pos; }
 
 						for (var j = 0; j < 18; j++) {
 							var px = probe[1] === 'x' ? pos + probe[2] * j : v;
@@ -390,8 +392,23 @@ test('emupedia-logo.svg has the bevel profile of the picture across the edges of
 		var out = [];
 
 		probes.forEach(function (probe) {
-			var a = profiles(png, probe);
-			var b = profiles(svg, probe);
+			starts = {};
+
+			var b = profiles(svg, probe, false);
+			var svgStarts = starts;
+
+			starts = {};
+
+			profiles(png, probe, false);
+
+			var later = {};
+
+			Object.keys(svgStarts).forEach(function (v) { if (starts[v] !== undefined) { later[v] = probe[2] > 0 ? Math.max(svgStarts[v], starts[v]) : Math.min(svgStarts[v], starts[v]); } });
+			starts = later;
+
+			b = profiles(svg, probe, true);
+
+			var a = profiles(png, probe, true);
 			var sum = 0;
 			var count = 0;
 			var blue = [[], []];
@@ -640,8 +657,8 @@ test('emupedia-logo.svg has the bevel of the upper notch edge of the bottom righ
 
 // Where two bevels meet in a corner and the picture has no step in colour across the line between them, the drawing has none either (reported, with a red box on the top left corner of
 // the bottom right piece: "we should fix where the lines meet"). The pale band along the top edge and the one along the arc next to it are one pale L in the picture (they differ by
-// 12 of 255 across the corner line at most), and the drawing had each in the mean colour of its own edge, 24 apart, so the corner line showed. Three points of the corner line, and
-// the pixels 2.2 px to either side of each (the drawing's corner line lies a little off the picture's).
+// 12 of 255 across the corner line at most), and the drawing had each in the mean colour of its own edge, 24 apart, so the corner line showed. Three points of the corner line (0.7, 0.85 and 1 of the way: with the stripes where the picture has them the
+// outer edge of the pale band lies 0.8 px lower and crosses the pixels at 0.55), and the pixels 2.2 px to either side of each (the drawing's corner line lies a little off the picture's).
 test('emupedia-logo.svg has no step in colour across the corner line where the pale bands of the top edge and the arc of the bottom right piece meet', async (t) => {
 	const page = await startPage();
 
@@ -688,7 +705,7 @@ test('emupedia-logo.svg has no step in colour across the corner line where the p
 			return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 		};
 
-		return [0.55, 0.7, 0.85].map(function (f) { return { at: f, picture: jump(png, f), drawing: jump(svg, f) }; });
+		return [0.7, 0.85, 1].map(function (f) { return { at: f, picture: jump(png, f), drawing: jump(svg, f) }; });
 	}())`);
 
 	for (const point of result) {
@@ -699,7 +716,8 @@ test('emupedia-logo.svg has no step in colour across the corner line where the p
 // The pale line along the foot of a bevel is on every edge of a piece that has one in the picture (reported, with a red box on the slanted edge in the zigzag at the bottom of the bottom
 // right piece, picture beside it: "missing border highlight, make sure lines meet properly"). On this edge the picture has a pixel of pale line, 10 to 20 of 255 over the face, and the
 // cut into stripes had made it one stripe with the pixels of the face on either side of it, so the drawing had none. Five points along the edge, the profile going in from the outline:
-// the strongest pixel in the last 10 px over the mean of the 4 px that end the profile (the face), the mean over the five points in the drawing at least half of the picture's.
+// the strongest pixel in the last 10 px over the mean of the 4 px that end the profile (the face), the mean over the five points in the drawing at least half of the picture's (both read
+// from the later of the two outlines: the line lies where the picture has it, a pixel of it across two rows of pixels, so it is the half of the picture's strength in the worst places).
 test('emupedia-logo.svg has the pale line along the foot of the slanted edge in the zigzag of the bottom right piece, as the picture has it', async (t) => {
 	const page = await startPage();
 
@@ -732,11 +750,16 @@ test('emupedia-logo.svg has the pale line along the foot of the slanted edge in 
 		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
 		var at = function (data, x, y) { return (Math.round(y) * 1024 + Math.round(x)) * 4; };
 		// the outline edge runs from (645, 805) to (686.7, 773.3); going in from it, towards the face, is (-0.605, -0.796)
-		var pale = function (data, f) {
-			var p = [645 + 41.7 * f, 805 - 31.7 * f];
+		var outline = function (data, p) { // where the piece begins along the way in, from 4 px outside the drawn edge
 			var k0 = -4;
 
 			while (k0 < 10 && data[at(data, p[0] - 0.605 * k0, p[1] - 0.796 * k0) + 3] < 200) { k0++; }
+
+			return k0;
+		};
+		var pale = function (data, f) {
+			var p = [645 + 41.7 * f, 805 - 31.7 * f];
+			var k0 = Math.max(outline(png, p), outline(svg, p)); // (both from the later of the two outlines: the drawing's stripes lie where the picture has them)
 
 			var lum = [];
 
@@ -957,10 +980,175 @@ test('emupedia-logo.svg has no needle of the band over the rim of the chamfer wh
 	for (const [i, [r, g, b]] of result.entries()) { assert.ok(g < 0x50 && r < 0xb0, `the rim of the chamfer at its foot, point ${i + 1}, is rgb(${r}, ${g}, ${b}): an orange needle lies over it`); }
 });
 
+// The bands of two edges of very different depths meet along one straight line at a corner (reported, with three red boxes and a red line drawn from the corner of a piece to where its thin
+// lines begin: "this doesn't seems fixed, follow the red line slope example"; and then, when the thin lines of the shallow edge began 7 px back along that line, in a tip that stood out past
+// the lines of the deep one: "problem meeting lines, 1 of them exceeds the size"). The lower left corner of the top left piece, where the vertical edge (18 px deep) meets the slanted one
+// (7): the gold band of the vertical edge ended in a wedge 2.3 px below the straight line from the end of the rim (271, 420.2) to the corner of the face (288, 424.1), into the band of
+// the slanted one, which the picture has up to that line; the thin lines of both edges meet one to one on the ring. The corner is drawn 40 times as large (x = 270 to 290, y = 418 to 428):
+// 0.45 px under the line, from x = 274 to 283, the pixels are the orange band (green under 0xa8: the sliver that the gold band lays 0.6 px across its end line stood out over the triangle at the foot of the corner, a step of 0.6 px in the line), 0.8 px over it the gold of the vertical edge (green over 0xc0).
+test('emupedia-logo.svg has the gold band of the vertical edge end on the straight line to the face corner at the lower left of the top left piece, not below it', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var url = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="800" height="400" viewBox="270 418 20 10"')], { type: 'image/svg+xml' }));
+		var image = await new Promise(function (resolve, reject) {
+			var i = new Image();
+
+			i.onload = function () { resolve(i); };
+			i.onerror = function () { reject(new Error('cannot draw the corner')); };
+			i.src = url;
+		});
+		var canvas = document.createElement('canvas');
+
+		canvas.width = 800;
+		canvas.height = 400;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(image, 0, 0);
+
+		return [274, 277, 280, 283].map(function (x) {
+			var line = 420.2 + (x - 271) * (424.1 - 420.2) / (288 - 271);
+			var green = function (y) { return context.getImageData(Math.round((x - 270) * 40), Math.round((y - 418) * 40), 1, 1).data[1]; };
+
+			return { x: x, under: green(line + 0.45), over: green(line - 0.8) };
+		});
+	}())`);
+
+	for (const { x, under, over } of result) {
+		assert.ok(under < 0xa8, `x = ${x}: 0.45 px under the corner line the green is ${under.toString(16)}: the gold of the vertical edge reaches below the line`);
+		assert.ok(over > 0xc0, `x = ${x}: 0.8 px over the corner line the green is ${over.toString(16)}: the gold of the vertical edge stops short of the line`);
+	}
+});
+
+// The top of the bottom right piece (reported, with no boxes: "lines don't meet correctly"). (1) At its top right corner the top edge's bands end against the band of the notch's upper edge
+// (which is 0 px wide there and 15 at the notch, a taper), and the line between them was a bow, 1.2 px off the straight line, where the picture has a straight one, from the corner to the
+// foot of the notch edge: the corner line of a tapered edge was not made straight like the others. The corner is drawn 40 times as large (x = 770 to 790, y = 612 to 632): on the rows
+// y = 615 to 625 the first pixel of the notch's band (green under 0xa0) lies within 0.7 px of the line through the first and the last. (2) The white line along the foot of the top edge was
+// 250 of 255 in luminance, where the picture has 233, and the pale line of the arc beside it at the corner 227: the boost that makes a line of one pixel as strong as the picture's, after
+// the profile was sharpened once already, put it 17 over. Its brightest pixel is now within 8 of the arc's, at x = 700, y = 619 to 632, and at 28 degrees round the hub.
+test('emupedia-logo.svg has the band of the notch edge end straight against the top edge, and the foot line of the top edge as bright as the arc\'s', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var folder = 'assets/images/logos/emupedia/';
+		var text = await (await fetch(folder + 'emupedia-logo.svg')).text();
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var i = new Image();
+
+				i.onload = function () { resolve(i); };
+				i.onerror = function () { reject(new Error('cannot draw ' + src)); };
+				i.src = src;
+			});
+		};
+		var zoomed = await load(URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="800" height="800" viewBox="770 612 20 20"')], { type: 'image/svg+xml' })));
+		var canvas = document.createElement('canvas');
+
+		canvas.width = canvas.height = 800;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(zoomed, 0, 0);
+
+		var edge = [615, 617, 619, 621, 623, 625].map(function (y) {
+			for (var px = 0; px < 800; px++) {
+				var d = context.getImageData(px, Math.round((y - 612) * 40), 1, 1).data;
+
+				if (d[3] > 200 && d[1] < 0xa0) { return 770 + px / 40; }
+			}
+
+			return null;
+		});
+		var box = text.match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var plain = document.createElement('canvas');
+
+		plain.width = plain.height = 1024;
+
+		var flat = plain.getContext('2d');
+
+		flat.drawImage(await load(folder + 'emupedia-logo.svg'), Number(box[1]), Number(box[2]), 1024, 1024);
+
+		var lum = function (x, y) { var d = flat.getImageData(Math.floor(x), Math.floor(y), 1, 1).data; return 0.3 * d[0] + 0.59 * d[1] + 0.11 * d[2]; };
+		var top = 0;
+		var arc = 0;
+
+		for (var y = 619; y <= 632; y++) { top = Math.max(top, lum(700, y)); }
+
+		for (var depth = 3; depth <= 16; depth++) {
+			var a = 28 * Math.PI / 180;
+
+			arc = Math.max(arc, lum(510 + Math.cos(a) * (163.5 + depth), 567.5 + Math.sin(a) * (163.5 + depth)));
+		}
+
+		return { edge: edge, top: top, arc: arc };
+	}())`);
+
+	assert.ok(result.edge.every((x) => x !== null), `the band of the notch edge was not found on every row: ${result.edge.join(', ')}`);
+
+	const [first, last] = [result.edge[0], result.edge[result.edge.length - 1]];
+	const bow = result.edge.map((x, i) => Math.abs(x - (first + ((last - first) * i) / (result.edge.length - 1))));
+
+	assert.ok(Math.max(...bow) <= 0.7, `the line between the top edge's bands and the notch's band is ${Math.max(...bow).toFixed(2)} px off a straight line (x on y = 615 to 625: ${result.edge.map((x) => x.toFixed(2)).join(', ')})`);
+	assert.ok(Math.abs(result.top - result.arc) <= 8, `the brightest pixel of the foot line is ${result.top.toFixed(0)} on the top edge and ${result.arc.toFixed(0)} on the arc beside it`);
+});
+
+// The inner corners of the two bottom pieces, where the vertical edge (18 px deep) meets the slanted one (10 and 9: "small problems", four red boxes). (1) The corner line was made straight
+// there like at the lower left of the top left piece, though both bands are one orange (0xe6 0x5c against 0xe6 0x60), so the dip that it takes away is not seen, and the thin red line of
+// the vertical edge turned it with a tooth under the corner line, beside the line of the slanted edge. A corner is only made straight where the last bands of the two edges are 30 of
+// 255 apart or more, so there is no triangle path (a plug) at the left one, in the box x = 485 to 512, y = 805 to 835. (2) At the inner corner of the right one the pale line of the vertical edge turned
+// into the orange foot line of the slanted edge (0xfe 0xf5 0x90 against 0xf7 0x7f 0x00, 149 apart), where the picture has it go on bright round the corner. The two foot lines (the last
+// stripes of the two edges) that are 100 of 255 apart or more at a corner now meet: the darker end is moved 85 percent of the way to the brighter. The corner is drawn 50 times as large
+// (x = 518 to 534, y = 812 to 824): the pale line 1.5 px over the corner and the foot line of the slanted edge 3 px along it are within 70 of 255 of each other in every channel.
+test('emupedia-logo.svg has no plug at the inner corner of the left bottom piece, and the pale line of the right one goes on round the corner in a bright foot line', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var zoomed = await new Promise(function (resolve, reject) {
+			var i = new Image();
+
+			i.onload = function () { resolve(i); };
+			i.onerror = function () { reject(new Error('cannot draw the corner')); };
+			i.src = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="800" height="600" viewBox="518 812 16 12"')], { type: 'image/svg+xml' }));
+		});
+		var canvas = document.createElement('canvas');
+
+		canvas.width = 800;
+		canvas.height = 600;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(zoomed, 0, 0);
+
+		var at = function (x, y) { return Array.from(context.getImageData(Math.round((x - 518) * 50), Math.round((y - 812) * 50), 1, 1).data).slice(0, 3); };
+		var plugs = [];
+
+		(text.match(/<path d="M[^"]*" fill="[^"]*"\\/>/g) || []).forEach(function (path) {
+			var parts = path.match(/d="([^"]*)"/)[1].split('Z').filter(Boolean);
+			var points = parts[0].slice(1).split('L').map(function (p) { return p.trim().split(' ').map(Number); });
+
+			if (parts.length === 1 && points.length === 3 && points.every(function (p) { return p[0] > 485 && p[0] < 512 && p[1] > 805 && p[1] < 835; })) { plugs.push(parts[0]); }
+		});
+
+		return { plugs: plugs, pale: at(523.2, 818), foot: at(525.6, 821.4) };
+	}())`);
+
+	assert.deepEqual(result.plugs, [], `triangles at the corners of the two bottom pieces: ${result.plugs.join(' ')}`);
+	assert.ok(Math.max(...result.pale.map((v, ch) => Math.abs(v - result.foot[ch]))) <= 70, `the pale line is rgb(${result.pale}) at the corner and the foot line of the slanted edge rgb(${result.foot}) 3 px along it`);
+});
+
 // Three small places where lines meet (reported, with red boxes: "small issue marked in red box", "small issue with lines connecting marked in red box"). (1) The dark red line of the slanted
 // edge of the top right piece ended at its corner with the vertical edge in a tooth 2.7 px long, because the 0.6 px that a stripe is drawn back over the one before it crossed the
 // place where the corner lines bend, and the end of that overlap ran along the shallow line between the two bends: the pixel at (736, 423) was dark red, 0x52 of green, against the
-// band's 0x6c in the picture. (2) The upper edge of the notch of the bottom right piece and the edge below it, two bands 31 apart where the stripes at a corner are moved towards each
+// band's 0x6c in the picture (now that the corner line is straight, from the corner of the piece to the corner of its face, it runs at y = 421.9 there, and the red line begins along it in a point; the probes are three pixels over it in the band, at (738, 420), (741, 419) and (744, 418)). (2) The upper edge of the notch of the bottom right piece and the edge below it, two bands 31 apart where the stripes at a corner are moved towards each
 // other from 30 apart, met along a level line with a step of 18 of 255 against 5 in the picture, at x = 770 and 774, 4.4 px over and under the corner line.
 test('emupedia-logo.svg has no tooth at the corner of the dark red line of the top right piece, and no step in the band across the corner line at the notch of the bottom right piece', async (t) => {
 	const page = await startPage();
@@ -996,9 +1184,9 @@ test('emupedia-logo.svg has no tooth at the corner of the dark red line of the t
 			return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 		};
 
-		return { tooth: at(736, 423)[1], steps: [770, 774].map(step) };
+		return { tooth: Math.min(...[[738, 420], [741, 419], [744, 418]].map((p) => at(p[0], p[1])[1])), steps: [770, 774].map(step) };
 	}())`);
 
-	assert.ok(result.tooth >= 0x60, `the pixel at (736, 423) has ${result.tooth.toString(16)} of green: the dark red line pokes out of its corner in a tooth (the band has 6c)`);
+	assert.ok(result.tooth >= 0x60, `the least green of the pixels at (738, 420), (741, 419) and (744, 418), over the corner line, is ${result.tooth.toString(16)}: the dark red line pokes out of its corner in a tooth (the band has 6c)`);
 	assert.ok(result.steps.every((s) => s <= 12), `the band steps by ${result.steps.join(' and ')} of 255 across the corner line at the notch, at x = 770 and 774 (the picture has 5)`);
 });
