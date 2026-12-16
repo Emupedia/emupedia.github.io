@@ -1659,7 +1659,7 @@ test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one lin
 	for (const a of quads) {
 		for (const b of quads) {
 			// a's inner end (its third corner) is b's inner start (its fourth): the two end at the same corner of the face
-			if (a !== b && Math.hypot(a.p[2][0] - b.p[3][0], a.p[2][1] - b.p[3][1]) < 0.06 && a.thick <= 4.5 && b.thick <= 4.5) { pairs.push({ diff: Math.abs(a.thick - b.thick), a, b }); }
+			if (a !== b && Math.hypot(a.p[2][0] - b.p[3][0], a.p[2][1] - b.p[3][1]) < 0.06 && a.thick <= 3 && b.thick <= 3) { pairs.push({ diff: Math.abs(a.thick - b.thick), a, b }); }
 		}
 	}
 
@@ -1747,37 +1747,50 @@ test('emupedia-logo.svg lets the dark lines at the foot of the bevel go on round
 });
 
 // The dark line at the foot of the bevel lies as far from the face on both edges of a corner, so that the two lines meet there (reported, with a red box on the corner of the vertical
-// edge and the slanted one at the bottom of the bottom left piece: "make sure the lines meet properly"). The picture's bevel has one profile on every edge: the dark line, a pixel of the
-// band, a pixel of pale line, then the face. The cut into stripes ended the vertical edge a pixel late, with a pixel of the face as a margin, so that its dark line lay 3 px from the
-// foot against 2 px on the slanted edge, and the two lines ended against stripes of different colours at the corner. Measured from the inner side of the dark stripe to the foot (the
-// inner side of the last stripe) on the two edges; the difference was 1.0.
-test('emupedia-logo.svg has the dark foot lines of the vertical and the slanted edge at the bottom of the bottom left piece the same distance from the face', () => {
+// edge and the slanted one at the bottom of the bottom left piece: "make sure the lines meet properly", and again, with two red boxes on the corners of the zigzag of that piece: "the lines
+// marked the red boxes don't meet correctly"). The picture's bevel has one profile on every edge: the dark line, a pixel of the band, a pixel of pale line, then the face. The cut into
+// stripes ended an edge a pixel late, with a pixel of the face as a margin, or two or three late, with the fading of the pale line in it, so that its dark line lay 3 or 4 px from the
+// foot against 2 px on the next edge, and the two lines ended against stripes of different colours at the corner. Measured from the inner side of the dark stripe to the foot (the inner
+// side of the last stripe) on the two edges; the difference was 1.0 at the first corner and 2.0 at the second.
+test('emupedia-logo.svg has the dark foot lines of two edges that meet at the bottom of the bottom left piece the same distance from the face', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const quads = bevelQuadsIn(svg);
 	const colourOf = (fill) => {
-		const hexes = fill.startsWith('url(') ? [...(svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\s\S]*?</linearGradient>`)) || [''])[0].matchAll(/stop-color="#([0-9a-f]{6})"/g)].map((m) => m[1]) : [fill.slice(1)];
+		const hexes = fill.startsWith('url(') ? [...(svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0].matchAll(/stop-color="#([0-9a-f]{6})"/g)].map((m) => m[1]) : [fill.slice(1)];
 
 		return [0, 2, 4].map((i) => hexes.reduce((sum, h) => sum + parseInt(h.slice(i, i + 2), 16), 0) / hexes.length);
 	};
 	const luma = (fill) => { const c = colourOf(fill); return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; };
-	// the distance of the inner side of the dark stripe from the foot, for the stripes of one edge ordered from the outline in: the dark one is the thin stripe of the last four (after the rim) with the lowest luma
+	// the stripes of the edge from a to b of the outline (inward: the unit direction into the piece), from the outline in, each with the depth of its inner side
+	const stripesAlong = (a, b, inward) => {
+		const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+		const d = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+		const depthOf = (p) => (p[0] - a[0]) * inward[0] + (p[1] - a[1]) * inward[1];
+		const alongOf = (p) => (p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1];
+
+		return quads
+			.filter((q) => Math.abs((q.p[1][0] - q.p[0][0]) * d[1] - (q.p[1][1] - q.p[0][1]) * d[0]) < 1 && Math.hypot(q.p[1][0] - q.p[0][0], q.p[1][1] - q.p[0][1]) > length * 0.45 && q.p.every((p) => depthOf(p) > -1 && depthOf(p) < 24 && alongOf(p) > -30 && alongOf(p) < length + 30)) // (the stripes end in the mitres at the corners, which lie up to the depth of the bevel past the ends of the outline edge)
+			.map((q) => ({ ...q, depth: Math.max(depthOf(q.p[2]), depthOf(q.p[3])) }))
+			.sort((p, q) => p.depth - q.depth);
+	};
+	// the distance of the inner side of the dark stripe from the foot: the dark one is the thin stripe of the last four (after the rim) with the lowest luma
 	const darkToFoot = (stripes) => {
 		const last = stripes.slice(1).slice(-4).filter((q) => q.thick <= 2.2); // (not the rim, the first)
 		const dark = last.reduce((best, q) => (!best || luma(q.fill) < luma(best.fill) ? q : best), null);
 
 		return { dark, distance: dark ? stripes[stripes.length - 1].depth - dark.depth : null };
 	};
-	const vertical = quads.filter((q) => Math.abs(q.p[0][0] - q.p[1][0]) < 0.3 && Math.abs(q.p[0][1] - q.p[1][1]) > 60 && q.p[0][0] > 488 && q.p[0][0] < 506 && q.p[0][1] > 725 && q.p[1][1] < 835 || Math.abs(q.p[0][0] - q.p[1][0]) < 0.3 && Math.abs(q.p[0][1] - q.p[1][1]) > 60 && q.p[1][0] > 488 && q.p[1][0] < 506 && q.p[1][1] > 725 && q.p[0][1] < 835).map((q) => ({ ...q, depth: 505 - Math.min(q.p[2][0], q.p[3][0]) })).sort((p, q) => p.depth - q.depth);
-	const [a, b] = [[411.1, 908.0], [505.0, 831.6]];
-	const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-	const inward = [(b[1] - a[1]) / length, -(b[0] - a[0]) / length]; // towards the face
-	const depthOf = (p) => (p[0] - a[0]) * inward[0] + (p[1] - a[1]) * inward[1];
-	const slanted = quads.filter((q) => Math.abs((q.p[1][0] - q.p[0][0]) * (b[1] - a[1]) - (q.p[1][1] - q.p[0][1]) * (b[0] - a[0])) / length < 1 && Math.hypot(q.p[1][0] - q.p[0][0], q.p[1][1] - q.p[0][1]) > 60 && q.p.every((p) => depthOf(p) > -1 && depthOf(p) < 24 && p[0] > 405 && p[0] < 506)).map((q) => ({ ...q, depth: Math.max(depthOf(q.p[2]), depthOf(q.p[3])) })).sort((p, q) => p.depth - q.depth);
-	const [v, s] = [darkToFoot(vertical), darkToFoot(slanted)];
+	const corners = [
+		['the vertical and the slanted edge', [[505, 831.6], [505, 730.9], [-1, 0]], [[411.1, 908], [505, 831.6], [-0.631, -0.776]]],
+		['the flat and the slanted edge of the zigzag', [[273.2, 787.5], [334, 773.4], [-0.226, -0.974]], [[334, 773.4], [374.8, 805.5], [0.619, -0.786]]]
+	];
 
-	assert.ok(vertical.length >= 4 && slanted.length >= 4, `${vertical.length} stripes on the vertical edge, ${slanted.length} on the slanted one`);
-	assert.ok(v.dark && s.dark, 'a dark foot line on each of the two edges');
-	assert.ok(Math.abs(v.distance - s.distance) <= 0.8, `the dark foot line lies ${v.distance.toFixed(1)} px from the foot on the vertical edge and ${s.distance.toFixed(1)} px on the slanted one`);
+	for (const [name, first, second] of corners) {
+		const [one, two] = [first, second].map(([a, b, inward]) => darkToFoot(stripesAlong(a, b, inward)));
+
+		assert.ok(one.dark && two.dark, `${name}: a dark foot line on each of the two edges`);
+		assert.ok(Math.abs(one.distance - two.distance) <= 0.8, `${name}: the dark foot line lies ${one.distance.toFixed(1)} px from the foot on the first edge and ${two.distance.toFixed(1)} px on the second`);
+	}
 });
 
 // The bright ring on the disc of each ball has a dark line against its inner edge, its shadow (reported: "the circle highlight doesn't has a shadow"). Measured on the picture every
