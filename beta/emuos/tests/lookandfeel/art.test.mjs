@@ -1677,7 +1677,7 @@ test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one lin
 // moved the red line of the bottom edge from 14 px above its outline to 9), in a ramp from the yellow of the foot line at the tip to the colour of the band.
 test('emupedia-logo.svg ends the bar of the "e" in a chamfer with a yellow glow at the tip, and leaves the lines of the bottom edge where the picture has them', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
-	const [a, b] = [[370.9, 602.3], [355.2, 584.9]]; // the chamfer
+	const [a, b] = [[371.5, 603], [355.2, 584.9]]; // the chamfer
 	const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
 	const d = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
 	const inward = [-d[1], d[0]]; // towards the bar
@@ -1707,7 +1707,7 @@ test('emupedia-logo.svg ends the bar of the "e" in a chamfer with a yellow glow 
 	const reach = yellow.map((q) => Math.min(...[...svg.slice(svg.indexOf(`d="M${q.d}`)).match(/^d="([^"]*)"/)[1].matchAll(/-?[0-9.]+ -?[0-9.]+/g)].map((m) => Number(m[0].split(' ')[0]))));
 
 	assert.ok(yellow.length >= 1 && reach.every((x) => x <= 362), `the yellow line along the bottom of the bar stops at x = ${reach.map((x) => x.toFixed(1)).join(', ')}, 7 or more px short of the tip (x = 355)`);
-	assert.ok(red.length >= 1 && red.every((q) => q.p[0][1] > 602.3 - 15 && q.p[0][1] < 602.3 - 12), `the dark red foot line of the bottom edge of the bar is ${red.map((q) => (602.3 - q.p[0][1]).toFixed(1)).join(', ')} px above its outline`);
+	assert.ok(red.length >= 1 && red.every((q) => q.p[0][1] > 603 - 15 && q.p[0][1] < 603 - 12), `the dark red foot line of the bottom edge of the bar is ${red.map((q) => (603 - q.p[0][1]).toFixed(1)).join(', ')} px above its outline`);
 });
 
 // A dark line at the foot of the bevel does not stop at a corner of the face: it goes on round it, on the next edge, as a thin line too (reported, with a red square on the corner where the
@@ -1752,15 +1752,9 @@ test('emupedia-logo.svg lets the dark lines at the foot of the bevel go on round
 // stripes ended an edge a pixel late, with a pixel of the face as a margin, or two or three late, with the fading of the pale line in it, so that its dark line lay 3 or 4 px from the
 // foot against 2 px on the next edge, and the two lines ended against stripes of different colours at the corner. Measured from the inner side of the dark stripe to the foot (the inner
 // side of the last stripe) on the two edges; the difference was 1.0 at the first corner and 2.0 at the second.
-test('emupedia-logo.svg has the dark foot lines of two edges that meet at the bottom of the bottom left piece the same distance from the face', () => {
+test('emupedia-logo.svg has the thin lines at the foot of two edges that meet at a corner as wide a run on both, at three corners', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const quads = bevelQuadsIn(svg);
-	const colourOf = (fill) => {
-		const hexes = fill.startsWith('url(') ? [...(svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0].matchAll(/stop-color="#([0-9a-f]{6})"/g)].map((m) => m[1]) : [fill.slice(1)];
-
-		return [0, 2, 4].map((i) => hexes.reduce((sum, h) => sum + parseInt(h.slice(i, i + 2), 16), 0) / hexes.length);
-	};
-	const luma = (fill) => { const c = colourOf(fill); return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; };
 	// the stripes of the edge from a to b of the outline (inward: the unit direction into the piece), from the outline in, each with the depth of its inner side
 	const stripesAlong = (a, b, inward) => {
 		const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -1773,23 +1767,24 @@ test('emupedia-logo.svg has the dark foot lines of two edges that meet at the bo
 			.map((q) => ({ ...q, depth: Math.max(depthOf(q.p[2]), depthOf(q.p[3])) }))
 			.sort((p, q) => p.depth - q.depth);
 	};
-	// the distance of the inner side of the dark stripe from the foot: the dark one is the thin stripe of the last four (after the rim) with the lowest luma
-	const darkToFoot = (stripes) => {
-		const last = stripes.slice(1).slice(-4).filter((q) => q.thick <= 2.2); // (not the rim, the first)
-		const dark = last.reduce((best, q) => (!best || luma(q.fill) < luma(best.fill) ? q : best), null);
+	// how wide the run of thin stripes at the foot is (the lines: dark, orange, pale, however many the edge has): from the inner side of the last thick stripe to the foot. The two
+	// edges of a corner have the lines in the same place when the runs are as wide.
+	const zoneWidth = (stripes) => {
+		const band = stripes.map((q, i) => ({ q, i })).filter(({ q, i }) => i > 0 && q.thick > 2.2).pop();
 
-		return { dark, distance: dark ? stripes[stripes.length - 1].depth - dark.depth : null };
+		return band ? stripes[stripes.length - 1].depth - band.q.depth : null;
 	};
 	const corners = [
 		['the vertical and the slanted edge', [[505, 831.6], [505, 730.9], [-1, 0]], [[411.1, 908], [505, 831.6], [-0.631, -0.776]]],
-		['the flat and the slanted edge of the zigzag', [[273.2, 787.5], [334, 773.4], [-0.226, -0.974]], [[334, 773.4], [374.8, 805.5], [0.619, -0.786]]]
+		['the flat and the slanted edge of the zigzag', [[273.2, 787.5], [334, 773.4], [-0.226, -0.974]], [[334, 773.4], [374.8, 805.5], [0.619, -0.786]]],
+		['the flat and the slanted edge at the top of the right piece', [[414.1, 510.8], [629.6, 510.8], [0, 1]], [[629.6, 510.8], [747.7, 434.1], [0.545, 0.839]]]
 	];
 
 	for (const [name, first, second] of corners) {
-		const [one, two] = [first, second].map(([a, b, inward]) => darkToFoot(stripesAlong(a, b, inward)));
+		const [one, two] = [first, second].map(([a, b, inward]) => zoneWidth(stripesAlong(a, b, inward)));
 
-		assert.ok(one.dark && two.dark, `${name}: a dark foot line on each of the two edges`);
-		assert.ok(Math.abs(one.distance - two.distance) <= 0.8, `${name}: the dark foot line lies ${one.distance.toFixed(1)} px from the foot on the first edge and ${two.distance.toFixed(1)} px on the second`);
+		assert.ok(one !== null && two !== null, `${name}: a band and thin lines at the foot of each of the two edges`);
+		assert.ok(Math.abs(one - two) <= 0.8, `${name}: the thin lines at the foot take ${one.toFixed(1)} px on the first edge and ${two.toFixed(1)} px on the second`);
 	}
 });
 
@@ -1815,6 +1810,34 @@ test('emupedia-logo.svg ends the bevel of the short bottom edge at the tip of th
 
 	assert.ok(depths.length >= 3, `${depths.length} stripes along the bottom edge of the tip`);
 	assert.ok(Math.max(...depths) <= 14, `a stripe along the bottom edge of the tip reaches ${Math.max(...depths).toFixed(1)} px from the outline, the picture's bevel there is 6 to 8 px deep and then the face`);
+});
+
+// The rim along the outline of a gear piece is as wide at the corners of the outline as along the edges (reported, with five screenshots and ten red boxes on corners: "small issue marked
+// in red box"). The bevel is mitred in proportion to the depth of each edge, and where a deep edge (17 px) meets a shallow one (8) the line along which the two edges' stripes meet
+// runs at a shallow angle to the shallow one: its rim of 1 px was cut into a tip of 2.9 to 4.6 px that stood out over the next edge's stripes at the outline corner, in a spike beyond it.
+// Now the rim is one width on every edge (RIM, RIM_U in the script), so its corners are the bisectors. At the four outline corners where the vertical and the slanted edge of the two top
+// pieces meet (270, 420.7; 368.9, 484.9; 750, 420.7; 651.1, 484.9) no rim stripe ends in a side longer than 2.2 px.
+test('emupedia-logo.svg has no rim stripe ending in a long tip at the outline corners of the two top pieces', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const quads = bevelQuadsIn(svg);
+	const corners = [[270, 420.7], [368.9, 484.9], [750, 420.7], [651.1, 484.9]];
+	const near = (p, c) => Math.hypot(p[0] - c[0], p[1] - c[1]) < 0.4;
+	const rims = quads.filter((q) => q.thick <= 1.2 && Math.hypot(q.p[1][0] - q.p[0][0], q.p[1][1] - q.p[0][1]) > 30);
+	const tips = [];
+
+	for (const corner of corners) {
+		const here = rims.filter((q) => q.p.some((p) => near(p, corner)));
+
+		assert.ok(here.length >= 1, `${here.length} rim stripes at the outline corner ${corner.join(', ')}`);
+
+		for (const q of here) {
+			for (const [a, b] of [[q.p[0], q.p[3]], [q.p[1], q.p[2]]]) { // the two end sides: first to fourth corner, second to third
+				if ((near(a, corner) || near(b, corner)) && Math.hypot(a[0] - b[0], a[1] - b[1]) > 2.2) { tips.push(`${corner.join(', ')}: a side of ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(1)} px on a rim of ${q.thick.toFixed(1)}`); }
+			}
+		}
+	}
+
+	assert.equal(tips.length, 0, `rim stripes end in tips: ${tips.join('; ')}`);
 });
 
 // The bright ring on the disc of each ball has a dark line against its inner edge, its shadow (reported: "the circle highlight doesn't has a shadow"). Measured on the picture every

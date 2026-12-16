@@ -427,7 +427,9 @@ test('emupedia-logo.svg has the bevel profile of the picture across the edges of
 // blurred when it is measured and again when Chrome draws a stripe of 1 px between two pixels. How much a line stands out is its prominence: the pixel against the mean of the pixels
 // two before and two after it, in luminance. Every row and column of both pictures is read the same way: a crossing from clear to opaque, the 20 px in from it, rows of 16 in a
 // block averaged (an edge is straight or round, so the profile is the same along a block). Some blocks cannot match whatever the lines are (the drawing's outline lies a few px off
-// the picture's there, the seams being regular), so the test does not ask for every line: the middle of the strengths, and how many are far under or over the picture's.
+// the picture's there, the seams being regular), so the test does not ask for every line: the middle of the strengths, and how many are far under or over the picture's. (The bottom
+// edge of the bar of the "e" is read too since its outline lies 0.7 px lower, where the picture has it, and no longer ends on a half transparent pixel: its pale and dark lines are
+// 1.3 to 1.5 times the picture's at x = 576 and 656, where the picture's red line is weaker than at the tip, so 4 more stand out over 125 percent: 22 at most, not 18.)
 test('emupedia-logo.svg has the thin lines along the foot of its bevels as strong as the picture\'s, the pale ones and the dark ones', async (t) => {
 	const page = await startPage();
 
@@ -572,7 +574,7 @@ test('emupedia-logo.svg has the thin lines along the foot of its bevels as stron
 	assert.ok(median >= 0.82 && median <= 1.15, `${summary}: the middle should be 82 to 115 percent`);
 	assert.ok(ratios.filter((r) => r < 0.5).length <= 22, `${summary}: more than 22 lines are under half the picture's strength:\n${weak.join('\n')}`);
 	assert.ok(weak.length <= 56, `${summary}; ${weak.length} stand out less than 75 percent of the picture's (56 at most):\n${weak.join('\n')}`);
-	assert.ok(strong.length <= 18, `${summary}; ${strong.length} stand out more than 125 percent of the picture's (18 at most):\n${strong.join('\n')}`);
+	assert.ok(strong.length <= 22, `${summary}; ${strong.length} stand out more than 125 percent of the picture's (22 at most):\n${strong.join('\n')}`);
 });
 
 // The bevel of an edge is not always as wide along all of it: the upper edge of the notch on the right of the bottom right piece is 0 px wide where it leaves the top edge and 15 px
@@ -812,4 +814,191 @@ test('emupedia-logo.svg has no step in colour across the corner line at the notc
 	for (const point of result) {
 		assert.ok(point.drawing <= 16, `${point.at} of the way along the corner line: the colour steps by ${point.drawing} of 255 across it in the drawing, ${point.picture} in the picture`);
 	}
+});
+
+// The yellow line along the bottom of the bar of the "e" is as thick on the chamfer at its tip as along the edge (reported, with a red box on the tip: "small issue marked in red box").
+// The ramp of the chamfer began in the yellow of the line, at the middle of its last two stripes, so 1.2 px of pure yellow above the line, brighter than the picture's, stood where the
+// line goes on over the chamfer: a stub twice as thick as the line, with a step where it ends. Rows of bright yellow (red 235 or more, green 215 or more, blue 40 or less: the pale glow above the line, 0xff 0xdf 0x44, is not the line) in the column
+// of pixels at x = 362 to 370 (over the chamfer) against x = 400 (along the edge).
+test('emupedia-logo.svg has the yellow line along the bottom of the bar as thick on the chamfer at its tip as along the edge', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var canvas = document.createElement('canvas');
+
+		canvas.width = canvas.height = 1024;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(await load(folder + 'emupedia-logo.svg'), Number(box[1]), Number(box[2]), 1024, 1024);
+
+		var data = context.getImageData(0, 0, 1024, 1024).data;
+		var rows = function (x) {
+			var count = 0;
+
+			for (var y = 582; y <= 590; y++) {
+				var i = (y * 1024 + x) * 4;
+
+				if (data[i] >= 235 && data[i + 1] >= 215 && data[i + 2] <= 40) { count++; }
+			}
+
+			return count;
+		};
+
+		return { edge: rows(400), chamfer: [362, 364, 366, 368, 370].map(rows) };
+	}())`);
+
+	assert.ok(result.edge >= 1, `${result.edge} rows of bright yellow along the edge`);
+	assert.ok(result.chamfer.every((n) => n <= result.edge), `rows of bright yellow over the chamfer: ${result.chamfer.join(', ')}, along the edge ${result.edge}`);
+});
+
+// The tip of the bar of the "e" again (reported, with two red boxes, one on the tip and one on the foot of its slanted edge: "small issues marked in red"). (1) The bottom edge of the bar lay at
+// y = 602.3, 0.55 px above the picture's (602.85 to 603.0 over its left half, from the coverage of the edge pixels), and the yellow and red lines, measured from the picture's edge, a
+// pixel above the picture's: the red line was on row 587 where the picture has it on row 588. (2) The ramp over the chamfer ended in the colour that the band of the bottom edge was
+// measured to have, 0xe6 0x61 0x00, and the band was blended afterwards to 0xe8 0x64 0x00: the corner line between them, 12 px long, showed down the face of the bar. So the red line is on the
+// picture's row at x = 380, 400 and 450 (the row with the most red against green, rows 583 to 592), and across the corner line, at x = 369 and 375 on rows 592 to 598, no channel steps by more than 2.
+test('emupedia-logo.svg has the red line along the bottom of the bar on the picture\'s row, and no line down its face where the chamfer meets the band', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var raster = async function (src, shift) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1024;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(await load(src), shift[0], shift[1], 1024, 1024);
+
+			return context.getImageData(0, 0, 1024, 1024).data;
+		};
+		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var redRow = function (data, x) {
+			var best = -1;
+			var most = -999;
+
+			for (var y = 583; y <= 592; y++) {
+				var i = (y * 1024 + x) * 4;
+
+				if (data[i] - data[i + 1] > most) { most = data[i] - data[i + 1]; best = y; }
+			}
+
+			return best;
+		};
+		var step = 0;
+
+		for (var y = 592; y <= 598; y++) {
+			for (var c = 0; c < 3; c++) { step = Math.max(step, Math.abs(svg[(y * 1024 + 369) * 4 + c] - svg[(y * 1024 + 375) * 4 + c])); }
+		}
+
+		return { rows: [380, 400, 450].map(function (x) { return [redRow(png, x), redRow(svg, x)]; }), step: step };
+	}())`);
+
+	assert.ok(result.rows.every(([picture, drawing]) => picture === drawing), `the row of the red line (picture, drawing) at x = 380, 400, 450: ${result.rows.map((r) => r.join(' / ')).join(', ')}`);
+	assert.ok(result.step <= 2, `the colour steps by ${result.step} of 255 across the corner line down the face of the bar`);
+});
+
+// The foot of the slanted edge of the bar's tip, where its rim meets the rim of the bottom edge (the second red box of "small issues marked in red"): the stripes of the bottom edge run on
+// over the chamfer, and the band's corner lay over the rim of the chamfer in a needle 0.3 px wide and 1.5 px long, orange between two dark brown rims. The tip is drawn 200 times as large
+// (the part x = 370 to 373, y = 600 to 603), and two points of the rim, at (371.3, 601.6) and (371.25, 601.9), are dark brown (green under 0x50, the needle's orange has 0x61).
+test('emupedia-logo.svg has no needle of the band over the rim of the chamfer where it meets the rim of the bottom edge', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var url = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="600" height="600" viewBox="370 600 3 3"')], { type: 'image/svg+xml' }));
+		var image = await new Promise(function (resolve, reject) {
+			var i = new Image();
+
+			i.onload = function () { resolve(i); };
+			i.onerror = function () { reject(new Error('cannot draw the tip')); };
+			i.src = url;
+		});
+		var canvas = document.createElement('canvas');
+
+		canvas.width = canvas.height = 600;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(image, 0, 0);
+
+		return [[371.3, 601.6], [371.25, 601.9]].map(function (p) { return Array.from(context.getImageData(Math.round((p[0] - 370) * 200), Math.round((p[1] - 600) * 200), 1, 1).data); });
+	}())`);
+
+	for (const [i, [r, g, b]] of result.entries()) { assert.ok(g < 0x50 && r < 0xb0, `the rim of the chamfer at its foot, point ${i + 1}, is rgb(${r}, ${g}, ${b}): an orange needle lies over it`); }
+});
+
+// Three small places where lines meet (reported, with red boxes: "small issue marked in red box", "small issue with lines connecting marked in red box"). (1) The dark red line of the slanted
+// edge of the top right piece ended at its corner with the vertical edge in a tooth 2.7 px long, because the 0.6 px that a stripe is drawn back over the one before it crossed the
+// place where the corner lines bend, and the end of that overlap ran along the shallow line between the two bends: the pixel at (736, 423) was dark red, 0x52 of green, against the
+// band's 0x6c in the picture. (2) The upper edge of the notch of the bottom right piece and the edge below it, two bands 31 apart where the stripes at a corner are moved towards each
+// other from 30 apart, met along a level line with a step of 18 of 255 against 5 in the picture, at x = 770 and 774, 4.4 px over and under the corner line.
+test('emupedia-logo.svg has no tooth at the corner of the dark red line of the top right piece, and no step in the band across the corner line at the notch of the bottom right piece', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var canvas = document.createElement('canvas');
+
+		canvas.width = canvas.height = 1024;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(await load(folder + 'emupedia-logo.svg'), Number(box[1]), Number(box[2]), 1024, 1024);
+
+		var data = context.getImageData(0, 0, 1024, 1024).data;
+		var at = function (x, y) { var i = (y * 1024 + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+		var step = function (x) {
+			var a = at(x, 644);
+			var b = at(x, 649);
+
+			return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+		};
+
+		return { tooth: at(736, 423)[1], steps: [770, 774].map(step) };
+	}())`);
+
+	assert.ok(result.tooth >= 0x60, `the pixel at (736, 423) has ${result.tooth.toString(16)} of green: the dark red line pokes out of its corner in a tooth (the band has 6c)`);
+	assert.ok(result.steps.every((s) => s <= 12), `the band steps by ${result.steps.join(' and ')} of 255 across the corner line at the notch, at x = 770 and 774 (the picture has 5)`);
 });
