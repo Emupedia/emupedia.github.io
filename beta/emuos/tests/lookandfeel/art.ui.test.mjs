@@ -169,7 +169,7 @@ test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the pi
 				image.src = src;
 			});
 		};
-		var draw = function (image) {
+		var draw = function (image, shift) {
 			var canvas = document.createElement('canvas');
 
 			canvas.width = canvas.height = 256;
@@ -178,13 +178,15 @@ test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the pi
 
 			context.fillStyle = '#ffffff';
 			context.fillRect(0, 0, 256, 256);
-			context.drawImage(image, 0, 0, 256, 256);
+			context.drawImage(image, shift[0] / 4, shift[1] / 4, 256, 256);
 
 			return context.getImageData(0, 0, 256, 256).data;
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var svg = draw(await load(folder + 'emupedia-logo.svg'));
-		var png = draw(await load(folder + 'emupeda-2025-logo-v2-optimized.png'));
+		// the drawing is moved to the middle of its canvas by the viewBox (its coordinates are those of the picture): drawn back by as much, it lies on the picture
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var svg = draw(await load(folder + 'emupedia-logo.svg'), [Number(box[1]), Number(box[2])]);
+		var png = draw(await load(folder + 'emupeda-2025-logo-v2-optimized.png'), [0, 0]);
 		var sum = 0;
 		var dark = 0;
 
@@ -201,6 +203,55 @@ test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the pi
 
 	assert.ok(result.difference < 4.5,`Chrome draws emupedia-logo.svg ${result.difference.toFixed(1)} of 255 away from the 2025 logo on average, it is another picture`);
 	assert.ok(result.dark < 20, `${result.dark} dark pixels in emupedia-logo.svg, the outline of the old logo`);
+});
+
+// The logo sits in the middle of its canvas (reported, with a screenshot of the file in a viewer: "center the whole logo inside the canvas"). The drawing keeps the coordinates of the
+// picture it was made from, in which the spike at the top lies 14 px from the edge and the spikes at the bottom 116 px from it, so it hung at the top of the canvas. The margins round
+// the ink, as Chrome draws it on a 1024 canvas (a pixel counts when it is more than 15 percent opaque), are the same on the left and the right and above and below, to 2 px.
+test('emupedia-logo.svg has its ink in the middle of its canvas: the same margin on the left and the right, and above and below', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var image = new Image();
+
+		image.src = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+
+		await image.decode();
+
+		var canvas = document.createElement('canvas');
+
+		canvas.width = canvas.height = 1024;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(image, 0, 0, 1024, 1024);
+
+		var data = context.getImageData(0, 0, 1024, 1024).data;
+		var left = 1024;
+		var right = -1;
+		var top = 1024;
+		var bottom = -1;
+
+		for (var y = 0; y < 1024; y++) {
+			for (var x = 0; x < 1024; x++) {
+				if (data[(y * 1024 + x) * 4 + 3] > 40) {
+					left = Math.min(left, x);
+					right = Math.max(right, x);
+					top = Math.min(top, y);
+					bottom = Math.max(bottom, y);
+				}
+			}
+		}
+
+		return { left: left, right: 1023 - right, top: top, bottom: 1023 - bottom };
+	}())`);
+
+	assert.ok(result.left > 0 && result.top > 0, `the ink touches the edge of the canvas: ${JSON.stringify(result)}`);
+	assert.ok(Math.abs(result.left - result.right) <= 2, `the margin is ${result.left} px on the left and ${result.right} px on the right`);
+	assert.ok(Math.abs(result.top - result.bottom) <= 2, `the margin is ${result.top} px above and ${result.bottom} px below`);
 });
 
 // Under the bevel of every piece lies a base of one orange, so that nothing lets the page through between two facets. Two stripes that meet exactly on the corner line of the bevel (the
@@ -290,20 +341,22 @@ test('emupedia-logo.svg has the bevel profile of the picture across the edges of
 				image.src = src;
 			});
 		};
-		var raster = async function (src) {
+		var raster = async function (src, shift) {
 			var canvas = document.createElement('canvas');
 
 			canvas.width = canvas.height = 1024;
 
 			var context = canvas.getContext('2d');
 
-			context.drawImage(await load(src), 0, 0, 1024, 1024);
+			context.drawImage(await load(src), shift[0], shift[1], 1024, 1024);
 
 			return context.getImageData(0, 0, 1024, 1024).data;
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var png = await raster(folder + 'emupeda-2025-logo-v2.png');
-		var svg = await raster(folder + 'emupedia-logo.svg');
+		// the drawing is moved to the middle of its canvas by the viewBox (its coordinates are those of the picture): drawn back by as much, it lies on the picture
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
 		// name, scan along x or y, direction, first and last row, where to start scanning
 		var probes = [['top right piece, left edge (lit)', 'x', 1, 322, 380, 500], ['top left piece, right edge (away from the light)', 'x', -1, 322, 380, 530], ['bottom right piece, top edge', 'y', 1, 690, 760, 604], ['bottom piece, right edge (away from the light)', 'x', -1, 760, 790, 560]];
 		var alpha = function (data, x, y) { return data[(y * 1024 + x) * 4 + 3]; };
