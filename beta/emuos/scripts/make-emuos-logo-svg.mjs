@@ -775,7 +775,9 @@ const paint = (fill) => {
 
 	return `url(#${id})`;
 };
-const bases = [], shapes = [], outlines = [];
+// (the thin dark line along the outside of every shape, one fifth of OUTLINE, is the rim of each edge tinted once more, `rimTints`: a stroke along the outline went on past the end of a rim
+// that ends on a hip, over the band of the next edge, a wedge a fifth darker beside it. Only an edge with a taper, which has no rim, and the crystals and balls have it as a stroke, `outlines`.)
+const bases = [], shapes = [], outlines = [], rimTints = [];
 const ink = []; // points on the outline of everything that is drawn, to find the middle of the logo
 const shape = (d, points, margin) => `<path d="${d}" fill="${paint(fitFill(pixelsIn(points, margin)))}"/>`;
 
@@ -839,9 +841,9 @@ const insetAt = (edges, depths, u) => {
 // that line moved along the next edge (its polygon of the stripe's own depth), so that it is BLEED px wide, up to 3 px.
 const SHIFT_MIN = 0.4; // the least offset (px) between the picture's edge and the drawn one, in the middle, that moves the stripes
 const TILT_MIN = 0.08; // the least difference of the foot from the middle one, at an end of an edge, as a fraction of it, that gives the edge a taper
-const CHORD_CONTRAST = 30; // how far apart (of 255) the last bands of the two edges must be for a corner to be made straight: where they are one colour the thin lines go round the corner in one line, and it is the bisector
-const CHORD_BEND = 0.6;
-const FOOT_BEND = 1; // the least bend (px) of the corner line of an arc for the colours of the thin lines at the foot, and not only of the bands, to decide that it is made straight // how far (px) the corner line of two edges must bend, at the end of the body, to be made straight
+const CHORD_CONTRAST = 20; // (it was 30, and the bend below 0.6 px: the bar's upper left corner, 21 apart, and the top corner of the left side piece, bending 0.55 px, had their thin lines end on a line with a kink in it: "more issues") how far apart (of 255) the last bands of the two edges must be for a corner to be made straight: where they are one colour the thin lines go round the corner in one line, and it is the bisector
+const CHORD_BEND = 0.25; // how far (px) the corner line of two edges must bend, at the end of the body, to be made straight
+const FOOT_BEND = 1; // the least bend (px) of the corner line of an arc for the colours of the thin lines at the foot, and not only of the bands, to decide that it is made straight
 const LINE_CAP = 11; // a pale line of one pixel is drawn at most this much (of 255) brighter than the picture's own pixel: sharpened twice it was 17 over, white against the arc's pale 233
 const BLEED = 0.6;
 const SLIVER_MAX = 3; // the longest a sliver across a corner line runs along the next edge (px)
@@ -862,25 +864,28 @@ const across = (corner, line, t) => { // the corner moved along t (the next edge
 const turning = (points) => Math.sign(points.reduce((sum, p, i) => sum + cross(p, points[(i + 1) % points.length]), 0));
 // the slivers of the band of edge k between two polygons, as parts of its path: across the end corner line (not on the last edge), across the start corner line (on the first edge) and,
 // when `deeper` (the polygon FACE_BLEED px below the inner one) is given, under the face. Each is turned the way the band turns, so that where they overlap the winding adds up, not cancels.
-const slivers = (outer, inner, k, deeper, runOn = null) => {
+// (`apart`: whether the start and the end of the stripe lie on a hip, a rim that ends on the straight line of two edges whose outlines differ in colour: the rims are drawn after the other
+// stripes of all the edges, so such a sliver, over the band of the next edge, was a tooth of the rim's colour beside the rim's end, 0.6 px wide, a dark triangle on the yellow. Those slivers
+// are returned apart, `early`, with the edge whose stripes they lie under: drawn before them, the next edge's stripes cover them, as they cover the slivers of the other stripes.)
+const slivers = (outer, inner, k, deeper, runOn = null, apart = [false, false]) => {
 	const n = outer.length;
 	const [before, after] = [(k + n - 1) % n, (k + 1) % n];
 	const [oa, ob, ia, ib] = [outer[k].a, outer[k].b, inner[k].a, inner[k].b];
 	const turn = turning([oa, ob, ib, ia]);
-	const parts = [];
+	const [parts, early] = [[], []];
 
 	if (runOn) { // the stripe runs on, along its edge, to the line of `runOn` (the outline of a chamfer, less its rim), over what lies there: the picture's lines run straight to the outline
 		const reach = (p) => meet({ arc: false, p, d: outer[k].d }, runOn, p);
 
-		parts.push([ob, reach(ob), reach(ib), ib]);
-	} else if (k < n - 1) { parts.push([ob, across(ob, sub(ib, ob), tangent(outer[after], false)), across(ib, sub(ob, ib), tangent(inner[after], false)), ib]); }
+		parts.push({ points: [ob, reach(ob), reach(ib), ib] });
+	} else if (k < n - 1) { (apart[1] ? early : parts).push({ edge: after, points: [ob, across(ob, sub(ib, ob), tangent(outer[after], false)), across(ib, sub(ob, ib), tangent(inner[after], false)), ib] }); }
 
-	if (k === 0) { parts.push([oa, across(oa, sub(ia, oa), mul(tangent(outer[before], true), -1)), across(ia, sub(oa, ia), mul(tangent(inner[before], true), -1)), ia]); }
+	if (k === 0) { (apart[0] ? early : parts).push({ edge: before, points: [oa, across(oa, sub(ia, oa), mul(tangent(outer[before], true), -1)), across(ia, sub(oa, ia), mul(tangent(inner[before], true), -1)), ia] }); }
 
-	const sliver = parts.map((p) => 'M' + (turning(p) === turn ? p : [...p].reverse()).map(pt).join('L') + 'Z').join('');
+	const draw = (list) => list.map(({ points }) => 'M' + (turning(points) === turn ? points : [...points].reverse()).map(pt).join('L') + 'Z').join('');
 	const [was, is] = deeper ? [sub(inner[k].b, inner[k].a), sub(deeper[k].b, deeper[k].a)] : [null, null];
 
-	return sliver + (deeper && dot(was, is) > 0 && Math.hypot(...is) > 1 ? band(inner, deeper, k) : '');
+	return { d: draw(parts) + (deeper && dot(was, is) > 0 && Math.hypot(...is) > 1 ? band(inner, deeper, k) : ''), early: early.map((p) => ({ edge: p.edge, d: draw([p]) })) };
 };
 // (runOn: { edge, chamfer }: the stripes of that edge that start 2 px or more in run on, at their end, to the outline of the chamfer, which is drawn before them)
 const drawBevel = (edges, given, runOn = null) => {
@@ -989,7 +994,8 @@ const drawBevel = (edges, given, runOn = null) => {
 	const chords = edges.map((e, k) => {
 		const next = (k + 1) % edges.length;
 
-		if (runOn) { return null; }
+		// (not at the two ends of the bottom edge of the bar, whose stripes run on over the chamfer to its outline: the other corners of the bar, its tip and its upper left corner, have one)
+		if (runOn && (k === runOn.edge || next === runOn.edge)) { return null; }
 
 		const [bandA, bandB] = [bandOf(k), bandOf(next)];
 		// (at the corner of an arc the thin line at the foot of each edge, its last stripe, counts too: where the two lines are two colours, a pale line against an amber one, the colour changes
@@ -1076,9 +1082,12 @@ const drawBevel = (edges, given, runOn = null) => {
 
 	// The outermost stripe of every edge (the rim, 1 px) is drawn after the other stripes of all the edges: the body of one edge, drawn after the rim of its neighbour, lay over that rim at an
 	// acute corner (the tip of the right bottom piece: the orange of the body ran in between the two rims, 1.5 px long, "lines don't meet correctly").
-	const passes = runOn ? [[0, Infinity]] : [[1, Infinity], [0, 0]];
+	const passes = [[1, Infinity], [0, 0]];
+	const [early, firstOf] = [[], []]; // (the slivers of the rims that end on a hip, and where the stripes of each edge begin in `shapes`: see `slivers`)
 
 	passes.forEach(([lowest, highest]) => order.forEach((k) => {
+		if (lowest === 1) { firstOf[k] = shapes.length; }
+
 		const list = stripes[k];
 		const body = depth[k] - ring(depth[k]); // how deep the proportional part ends and the ring begins: the corner lines bend there
 		const straightBody = !!(chords[k] && chords[(k + edges.length - 1) % edges.length]); // (both ends of the edge on a chord: the end lines do not bend there)
@@ -1145,20 +1154,31 @@ const drawBevel = (edges, given, runOn = null) => {
 				// left bottom piece, 0xfc 0x8d, against the 0xe3 0x5f of the band) ran along the corner line for 0.6 px: "seams present". So the two corners of that overlap are drawn back along the
 				// edge by END_BACK, a little more than the rounding.
 				// (not at a corner with an arc: its end line is a chord of the curved corner line, and the stripe drawn back left a hole 0.03 px wide between it and the arc's stripe)
-				if (a > 0 && !edges[k].arc) { const [pulled, pushed] = [edges[(k + edges.length - 1) % edges.length].arc ? 0 : END_BACK, edges[(k + 1) % edges.length].arc ? 0 : END_BACK]; outer = outer.map((m, i) => (i === k ? { ...m, a: add(m.a, mul(edges[k].d, pulled)), b: sub(m.b, mul(edges[k].d, pushed)) } : m)); }
+				// (nor at an end that lies on a hip: its side is straight from the overlap's corner to the stripe's inner corner, and the corner drawn back 0.1 px along the edge left the visible part
+				// of that side up to 0.09 px off the hip, a slit between the stripe and the line where the slivers of the stripes of the other edge showed: the yellow dot at the end of the pale
+				// band, "more issues")
+				if (a > 0 && !edges[k].arc) { const [pulled, pushed] = [straight[0] || edges[(k + edges.length - 1) % edges.length].arc ? 0 : END_BACK, straight[1] || edges[(k + 1) % edges.length].arc ? 0 : END_BACK]; outer = outer.map((m, i) => (i === k ? { ...m, a: add(m.a, mul(edges[k].d, pulled)), b: sub(m.b, mul(edges[k].d, pushed)) } : m)); }
 
 				const bleeding = outer; // (the slivers across the end line are made from the outer level, with its ends on the chord where there is one)
 
 				const foot = j === list.length - 1 && c === cuts.length - 1;
 
-				const drawn = `<path d="${through(outer, inner, k, uOuter, uInner, straight[0], straight[1])}${slivers(bleeding, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k], rimAt(k, depth[k]))) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null)}" fill="${colour}"/>`;
+				const bits = slivers(bleeding, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k], rimAt(k, depth[k]))) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null, [a === 0 && !!chordBefore, a === 0 && !!chordAfter]);
+				const main = through(outer, inner, k, uOuter, uInner, straight[0], straight[1]);
+				const drawn = `<path d="${main}${bits.d}" fill="${colour}"/>`;
 
 				shapes.push(drawn);
+
+				if (a === 0 && j === 0) { rimTints.push(main); } // (the rim, tinted again at the end: see `rimTints`)
+				bits.early.forEach(({ edge, d }) => early.push({ edge, tag: `<path d="${d}" fill="${colour}"/>` }));
 
 				if (runOn && k === runOn.chamfer && j === 0) { again.push(drawn); }
 			}
 		}
 	}));
+
+	// (the slivers of the rims that end on a hip go in before the stripes of the edge that they lie under, last first, so that the places of the ones before do not move)
+	[...early].sort((p, q) => firstOf[q.edge] - firstOf[p.edge]).forEach(({ edge, tag }) => shapes.splice(firstOf[edge], 0, tag));
 
 	// The rim of the chamfer is drawn again over everything: the stripes of the bottom edge run on over the chamfer and, where they end at the foot of its outline, a needle of the band
 	// 0.3 px wide and 1.5 px long lay over the rim at the corner, between the rim of the chamfer and the rim of the bottom edge ("small issues marked in red", the foot of the slanted edge).
@@ -1380,7 +1400,10 @@ for (const piece of PIECES) {
 	const face = drawBevel(edges, blendCorners(edges, meetLines(edges, pinCorners(edges, blendCorners(edges, stripes))), JOIN_LEAST, JOIN_MOST), runOn);
 
 	shapes.push(shape(closed(face), outlinePoints(face), 2.5));
-	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5), false))}"/>`);
+	// (an edge with a taper has no rim: the thin dark line is drawn along it, from corner to corner of the line 0.5 px inside its outline)
+	const ring = inset(edges, edges.map(() => 0.5), false);
+
+	edges.forEach((e, k) => { if (e.taper) { outlines.push(`<path d="M${pt(ring[k].a)}${edgeTo(ring[k], ring[k].b)}"/>`); } });
 }
 
 // The ridge between two faces of a crystal is a pair of thin lines in the picture: a bright yellow one on the side that faces the light and, right beside it (1 to 4 px), a dark red
@@ -1731,7 +1754,7 @@ for (const ball of BALLS) {
 // middle of the box round the ink is the middle of the canvas, and the coordinates of every shape stay those of the picture.
 const [middleX, middleY] = [[0, 1].map((i) => Math.min(...ink.map((p) => p[i]))), [0, 1].map((i) => Math.max(...ink.map((p) => p[i])))].reduce((lo, hi) => lo.map((v, i) => (v + hi[i]) / 2));
 const view = [Math.round(middleX - 512), Math.round(middleY - 512)]; // the viewBox starts here: the drawing lies this far the other way
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="${view[0]} ${view[1]} 1024 1024"><defs>${defs.join('')}</defs><g fill="${BASE}">${bases.join('')}</g>${shapes.join('')}<g fill="none" stroke="${OUTLINE}" stroke-opacity=".2">${outlines.join('')}</g></svg>\n`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="${view[0]} ${view[1]} 1024 1024"><defs>${defs.join('')}</defs><g fill="${BASE}">${bases.join('')}</g>${shapes.join('')}<g fill="${OUTLINE}" fill-opacity=".2">${rimTints.map((d) => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="${OUTLINE}" stroke-opacity=".2">${outlines.join('')}</g></svg>\n`;
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, svg);

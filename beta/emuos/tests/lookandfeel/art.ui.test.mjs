@@ -1375,6 +1375,80 @@ test('emupedia-logo.svg ends the stripes of the straight edge on the line from t
 	for (const { y, x, hip } of result) { assert.ok(x !== null && Math.abs(x - hip) <= 0.1, `row y = ${y}: the arc's band gives way to the vertical edge's stripes at x = ${x === null ? 'nowhere' : x.toFixed(2)}, the straight line from the outer corner to the face corner crosses at ${hip.toFixed(2)}`); }
 });
 
+// "More issues" (reported with red boxes on the corners under the top ball and at the bottom of the hub, where the rim of the vertical edge ends on the hip: a small dark tooth, beside the
+// end of the rim, standing over the band of the arc). Two things made it: the sliver that a stripe has across its end line, 0.6 px wide, was drawn with the rim after all the other stripes,
+// so that it lay over the band of the next edge instead of under it (the colour of the rim, 0x3f to 0x41 of green, in a band of 0xc5 to 0xd3), and the thin dark line along the outline (a
+// stroke 1 px wide at one fifth) went on past the end of the rim over the band, a wedge a fifth darker (0xba against 0xd3). Drawn 100 times as large, a point 0.35 px from the hip on the
+// side of the arc's band, 1.8 px from the outer corner along it, is the band's colour: green above 0xc0 at the corner at (505, 296.02), above 0xb8 at the other three.
+test('emupedia-logo.svg has no tooth and no darker wedge beside the end of a rim that ends on the hip', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+
+		// (the four corners where a rim ends on the hip, and the point 1.8 px along the hip from the outer corner and 0.35 px off it, on the side of the arc's band)
+		return Promise.all([[503.97, 297.54, '505, 296.02'], [516.54, 297.01, '515, 296.02'], [503.52, 732, '505, 730.92'], [516.34, 732.17, '515, 730.92']].map(async function (c) {
+			var image = await new Promise(function (resolve, reject) {
+				var i = new Image();
+
+				i.onload = function () { resolve(i); };
+				i.onerror = function () { reject(new Error('cannot draw the corner')); };
+				i.src = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="1400" height="1400" viewBox="' + (c[0] - 7) + ' ' + (c[1] - 7) + ' 14 14"')], { type: 'image/svg+xml' }));
+			});
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1400;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(image, 0, 0);
+
+			return { corner: c[2], green: context.getImageData(700, 700, 1, 1).data[1], at: c[0] + ', ' + c[1] };
+		}));
+	}())`);
+
+	result.forEach((r, i) => assert.ok(r.green > (i === 0 ? 0xc0 : 0xb8), `the point ${r.at} beside the end of the rim at the corner (${r.corner}) has ${r.green.toString(16)} of green: the dark tooth or the darker wedge is there, not the band`));
+});
+
+// The upper left corner of the bar of the "e" (reported with three red boxes: "more issues"). (1) At the outer corner the top band's overlap, drawn 0.6 px back into the rim, lay over the rim
+// of the slanted edge in a wedge of the band's colour (0xb4 of green, tinted, against the rim's 0x90): the rims of the bar were drawn with the rest of their edge, and not after all the stripes
+// as those of the other pieces are. (2) The stripes of the top edge began 0.1 px off the line from the corner to the face corner at their overlap (drawn back along the edge), and the visible
+// part of the end side of the pale band was up to 0.09 px off it: a slit along its end where the slivers of the slanted edge's stripes showed, a yellow dot at its top (0xb2 of green against
+// the band's 0xe9). Drawn 100 times as large: the point (414.45, 511.65) is in the rim, 0.06 px left of where the rims meet, and (415.6, 517.2) is 0.05 px right of the line, in the pale band.
+test('emupedia-logo.svg has no wedge of the top band over the rim and no slit beside the pale band at the upper left corner of the bar', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+
+		return Promise.all([[414.45, 511.65], [415.6, 517.2]].map(async function (c) {
+			var image = await new Promise(function (resolve, reject) {
+				var i = new Image();
+
+				i.onload = function () { resolve(i); };
+				i.onerror = function () { reject(new Error('cannot draw the corner')); };
+				i.src = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="1400" height="1400" viewBox="' + (c[0] - 7) + ' ' + (c[1] - 7) + ' 14 14"')], { type: 'image/svg+xml' }));
+			});
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1400;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(image, 0, 0);
+
+			return context.getImageData(700, 700, 1, 1).data[1];
+		}));
+	}())`);
+
+	assert.ok(result[0] < 0xa6, `the point (414.45, 511.65) in the rim has ${result[0].toString(16)} of green: the top band lies over the rim there (the rim has 0x90, the band 0xb4 tinted)`);
+	assert.ok(result[1] > 0xe0, `the point (415.6, 517.2) in the pale band has ${result[1].toString(16)} of green: a slit between the band and the line shows the stripes under it (0xb2)`);
+});
+
 // Three small places where lines meet (reported, with red boxes: "small issue marked in red box", "small issue with lines connecting marked in red box"). (1) The dark red line of the slanted
 // edge of the top right piece ended at its corner with the vertical edge in a tooth 2.7 px long, because the 0.6 px that a stripe is drawn back over the one before it crossed the
 // place where the corner lines bend, and the end of that overlap ran along the shallow line between the two bends: the pixel at (736, 423) was dark red, 0x52 of green, against the
