@@ -846,7 +846,7 @@ test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<s
 
 	assert.ok(!/<image\b|data:image\//.test(svg), 'emupedia-logo.svg does not wrap a picture');
 	assert.ok(/<path\b/.test(svg) && /<linearGradient\b/.test(svg), 'emupedia-logo.svg is drawn with shapes that are shaded with gradients');
-	assert.ok(svg.length < 110 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`); // (the corners of the arcs are polylines too: 102 KB, up from 97, and no hairline of a stripe shows at them)
+	assert.ok(svg.length < 110 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`); // (the corners of the arcs are polylines too: 100 KB, up from 97, and no hairline of a stripe shows at them)
 });
 
 // The first vector logo was VectorCraft's trace of the picture: 344 shapes and 24 colours, edges that wobble, corners rounded off, and tone steps where the trace stacked flat
@@ -1668,6 +1668,56 @@ test('emupedia-logo.svg has no hairline hole between the shapes of its bevels', 
 	assert.deepEqual(holes, [], `hairline holes between shapes at: ${[...new Set(holes)].slice(0, 6).join('; ')}`);
 });
 
+// The corners of the vertices of a path's first part (a stripe: lines and arcs; the endpoint of an arc is a corner like any other).
+const cornersOf = (d) => [...d.split('M').filter(Boolean)[0].matchAll(/([LAZ]?)([^LAZ]*)/g)].flatMap(([, command, rest]) => {
+	const numbers = rest.trim().split(/[ ,]+/).filter(Boolean).map(Number);
+
+	return command === 'Z' || numbers.length < 2 ? [] : [numbers.slice(-2)];
+});
+// Where two edges of a piece bend by more than half a pixel and their bands differ in colour (the lower left corner of the left side piece, the corner under the top ball) the thin lines
+// and the bands of both edges end on one straight line from the outer corner V to the corner of the face F, the "hip" (reported with a red line from V to F: "the red line is not followed",
+// "the red line is very thin but it should be followed"). Each such stripe has its end side on the line (0.02 px off it), and the end sides of the four wide bands follow one another from the
+// first band, near the corner, to F, each starting on the line where the one before ends or earlier: no step, no wedge of another colour between them.
+test('emupedia-logo.svg ends the bands of the corners with a bend and two colours on one straight line from the outer corner to the corner of the face', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const shapes = [...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
+
+	for (const [V, F] of [[[368.88, 484.93], [362.02, 472.78]], [[505, 296.02], [499.06, 309.81]]]) {
+		const length = Math.hypot(F[0] - V[0], F[1] - V[1]);
+		const u = [(F[0] - V[0]) / length, (F[1] - V[1]) / length];
+		const along = ([x, y]) => [(x - V[0]) * u[0] + (y - V[1]) * u[1], (x - V[0]) * u[1] - (y - V[1]) * u[0]];
+		// (the end sides: the sides of a stripe with both ends on the line, longer than 3 px)
+		const sides = shapes.flatMap((corners) => corners.map((c, i) => [along(c), along(corners[(i + 1) % corners.length])]).filter(([a, b]) => Math.abs(a[1]) <= 0.02 && Math.abs(b[1]) <= 0.02 && Math.min(a[0], b[0]) > -0.05 && Math.max(a[0], b[0]) < length + 0.05 && Math.abs(a[0] - b[0]) > 3).map(([a, b]) => [Math.min(a[0], b[0]), Math.max(a[0], b[0])])).sort((a, b) => a[0] - b[0]);
+		const label = `the corner at ${V.join(', ')} (to the face corner ${F.join(', ')})`;
+
+		assert.ok(sides.length >= 4, `${label}: ${sides.length} end sides lie on the line from the corner to the face corner, the four wide bands have one each`);
+		assert.ok(sides[0][0] <= 1.2, `${label}: the first band's end side starts ${sides[0][0].toFixed(2)} px from the corner`);
+		assert.ok(Math.max(...sides.map((s) => s[1])) >= length - 0.02, `${label}: the end sides stop ${(length - Math.max(...sides.map((s) => s[1]))).toFixed(2)} px short of the corner of the face`);
+		sides.slice(1).forEach((side, i) => assert.ok(side[0] <= sides[i][1] + 0.02, `${label}: a gap of ${(side[0] - sides[i][1]).toFixed(2)} px on the line, after ${sides[i][1].toFixed(2)} px from the corner`));
+	}
+});
+
+// Where a straight edge meets an arc and the thin lines go round the corner as one (both edges one colour: the outline of the side pieces and the crystals), the first stripes of the two
+// edges, the outline, meet on one line from the outer corner to the inner corner, a single straight side that both have (reported with red boxes on the tips of the side pieces and the
+// crystals: "a darker triangle", "a light triangle inside the tip", "a jag in the inner side of the outline"). The inner corner is the meeting of the two inner lines, and was the end of a
+// bent line for the straight edge and another point for the arc: a triangle of the one colour over the other, 0.2 px2, that a renderer which shows thin shapes draws as a notch.
+test('emupedia-logo.svg has the outline of an arc and a straight edge meet in one line, with one inner corner', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const shapes = [...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
+
+	for (const V of [[360.74, 634.24], [245.15, 709.31], [273.18, 787.51], [364.08, 493.74]]) {
+		const at = shapes.filter((corners) => corners.some((c) => Math.hypot(c[0] - V[0], c[1] - V[1]) < 0.006));
+		const label = `the tip at ${V.join(', ')}`;
+
+		assert.equal(at.length, 2, `${label}: ${at.length} shapes have a corner there, the outline of each edge has one`);
+		at.forEach((corners) => assert.equal(corners.length, 4, `${label}: a stripe of the outline has ${corners.length} corners, its end side is one straight line`));
+
+		const inner = at.map((corners) => corners.filter((c) => Math.hypot(c[0] - V[0], c[1] - V[1]) > 0.006 && Math.hypot(c[0] - V[0], c[1] - V[1]) < 2));
+
+		assert.ok(inner[0].some((a) => inner[1].some((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.006)), `${label}: the two outlines have no inner corner in common (${inner.map((list) => list.map((c) => c.join(',')).join(' ')).join(' | ')})`);
+	}
+});
+
 // The bevel of a piece is mitred: the stripes of one edge run to the corner line that it shares with the next edge, and the stripes of the next edge start on the other side of it, wherever
 // each of them changes colour. Lined up by their number instead (the first of every edge at the first level, the last at the last), a stripe of one edge ended against a stripe of another
 // depth on the next edge, and the two lay over one another in wedges and blobs at the corners (reported, with red boxes on the notch of the top left piece, on the strip along its seam
@@ -1963,8 +2013,10 @@ test('emupedia-logo.svg ends the bevel of the short bottom edge at the tip of th
 // in red box"). The bevel is mitred in proportion to the depth of each edge, and where a deep edge (17 px) meets a shallow one (8) the line along which the two edges' stripes meet
 // runs at a shallow angle to the shallow one: its rim of 1 px was cut into a tip of 2.9 to 4.6 px that stood out over the next edge's stripes at the outline corner, in a spike beyond it.
 // Now the rim is one width on every edge (RIM, RIM_U in the script), so its corners are the bisectors. At the four outline corners where the vertical and the slanted edge of the two top
-// pieces meet (270, 420.7; 368.9, 484.9; 750, 420.7; 651.1, 484.9) no rim stripe ends in a side longer than 2.2 px. (The stripes inside the rim end on the straight line from the corner of the piece to the corner of the
-// face, the line that the user drew over the corners, "the red line is not followed"; the rim, drawn over them, ends along the bisector, so that the two rims make one outline.)
+// pieces meet (270, 420.7; 368.9, 484.9; 750, 420.7; 651.1, 484.9) no rim stripe ends in a side longer than 3.2 px. (The stripes inside the rim end on the straight line from the corner of the piece to the corner of the
+// face, the line that the user drew over the corners, "the red line is not followed"; the rim, drawn over them, ends along the bisector where the two outlines are one colour, so that they
+// make one outline, and on the straight line too where they differ: the vertical edge's outline is mustard and the slanted one's orange at 270, 420.7, a side of 2.9 px that lies on the line,
+// with no spike beyond it. The limit was 2.2 when every rim ended along the bisector.)
 test('emupedia-logo.svg has no rim stripe ending in a long tip at the outline corners of the two top pieces', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const quads = bevelQuadsIn(svg);
@@ -1980,7 +2032,7 @@ test('emupedia-logo.svg has no rim stripe ending in a long tip at the outline co
 
 		for (const q of here) {
 			for (const [a, b] of [[q.p[0], q.p[3]], [q.p[1], q.p[2]]]) { // the two end sides: first to fourth corner, second to third
-				if ((near(a, corner) || near(b, corner)) && Math.hypot(a[0] - b[0], a[1] - b[1]) > 2.2) { tips.push(`${corner.join(', ')}: a side of ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(1)} px on a rim of ${q.thick.toFixed(1)}`); }
+				if ((near(a, corner) || near(b, corner)) && Math.hypot(a[0] - b[0], a[1] - b[1]) > 3.2) { tips.push(`${corner.join(', ')}: a side of ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(1)} px on a rim of ${q.thick.toFixed(1)}`); }
 			}
 		}
 	}

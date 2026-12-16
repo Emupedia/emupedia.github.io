@@ -840,7 +840,8 @@ const insetAt = (edges, depths, u) => {
 const SHIFT_MIN = 0.4; // the least offset (px) between the picture's edge and the drawn one, in the middle, that moves the stripes
 const TILT_MIN = 0.08; // the least difference of the foot from the middle one, at an end of an edge, as a fraction of it, that gives the edge a taper
 const CHORD_CONTRAST = 30; // how far apart (of 255) the last bands of the two edges must be for a corner to be made straight: where they are one colour the thin lines go round the corner in one line, and it is the bisector
-const CHORD_BEND = 0.6; // how far (px) the corner line of two edges must bend, at the end of the body, to be made straight
+const CHORD_BEND = 0.6;
+const FOOT_BEND = 1; // the least bend (px) of the corner line of an arc for the colours of the thin lines at the foot, and not only of the bands, to decide that it is made straight // how far (px) the corner line of two edges must bend, at the end of the body, to be made straight
 const LINE_CAP = 11; // a pale line of one pixel is drawn at most this much (of 255) brighter than the picture's own pixel: sharpened twice it was 17 over, white against the arc's pale 233
 const BLEED = 0.6;
 const SLIVER_MAX = 3; // the longest a sliver across a corner line runs along the next edge (px)
@@ -991,21 +992,30 @@ const drawBevel = (edges, given, runOn = null) => {
 		if (runOn) { return null; }
 
 		const [bandA, bandB] = [bandOf(k), bandOf(next)];
-
-		if (!bandA || !bandB || Math.max(...bandA.map((v, c) => Math.abs(v - bandB[c]))) < CHORD_CONTRAST) { return null; }
-
+		// (at the corner of an arc the thin line at the foot of each edge, its last stripe, counts too: where the two lines are two colours, a pale line against an amber one, the colour changes
+		// along the corner line even if the bands are one colour, and a line that ends on the bisector overshoots it in a tip, the wedge at the lower right of the left side piece)
+		const footOf = (i) => { const f = stripes[i][stripes[i].length - 1].fill; return !f || typeof f === 'function' ? null : (f.flat ? [f.flat] : [f.c0, f.c1]).map((h) => [1, 3, 5].map((c) => parseInt(h.slice(c, c + 2), 16))).reduce((sum, rgb) => sum.map((v, c) => v + rgb[c] / (f.flat ? 1 : 2)), [0, 0, 0]); };
+		const [footA, footB] = [footOf(k), footOf(next)];
 		const [corner, body, face] = [0, BODY, 1].map((u) => polygonAt(u)[k].b);
 		const length = Math.hypot(...sub(face, corner));
+		const bend = length > 1e-6 ? Math.abs(cross(sub(face, corner), sub(corner, body))) / length : 0;
+		// (only where the corner line bends FOOT_BEND or more: the overshoot of a line that ends on the bisector is a tip of that size, and a line at a shallow angle to the arc made tips 12 px long)
+		const apart = Math.max(bandA && bandB ? Math.max(...bandA.map((v, c) => Math.abs(v - bandB[c]))) : 0, footA && footB && (e.arc || edges[next].arc) && bend >= FOOT_BEND ? Math.max(...footA.map((v, c) => Math.abs(v - footB[c]))) : 0);
 
-		if (!(length > 1e-6 && Math.abs(cross(sub(face, corner), sub(corner, body))) / length >= CHORD_BEND)) { return null; }
+		if (apart < CHORD_CONTRAST || bend < CHORD_BEND) { return null; }
 
 		// (the line runs from the outer corner of the piece, as the one drawn over the corners: where it lies at a shallow angle to an edge, the end of a stripe of the rim, 1 px wide, is a tip
 		// of up to 3 px, and the thin lines of both edges end on it all the same, with no corner line of their own to bend off it)
-		return { arc: false, p: corner, d: unit(sub(face, corner)) };
+		// (and whether the outlines of the two edges, their outermost stripes, differ in colour: then the colour changes along the line, and the outlines end on it like the rest; where they are
+		// one colour they go round the corner as one outline, and meet along the bisector)
+		const outline = (i) => { const f = stripes[i][0].fill; return !f || typeof f === 'function' ? null : (f.flat ? [f.flat] : [f.c0, f.c1]).map((h) => [1, 3, 5].map((c) => parseInt(h.slice(c, c + 2), 16))).reduce((sum, rgb) => sum.map((v, c) => v + rgb[c] / (f.flat ? 1 : 2)), [0, 0, 0]); };
+		const [rimA, rimB] = [outline(k), outline(next)];
+
+		return { arc: false, p: corner, d: unit(sub(face, corner)), rimsDiffer: !!(rimA && rimB && Math.max(...rimA.map((v, c) => Math.abs(v - rimB[c]))) >= CHORD_CONTRAST) };
 	});
 	const liveChord = (c) => c;
-	const alongChords = (polygon, k, u) => { // the polygon's edge k with its two ends on the chords of its corners
-		const [start, end] = [liveChord(chords[(k + edges.length - 1) % edges.length], u), liveChord(chords[k], u)];
+	const alongChords = (polygon, k, u, pick) => { // the polygon's edge k with its two ends on the chords of its corners (`pick`: the two that this stripe uses)
+		const [start, end] = pick;
 
 		if (!start && !end) { return polygon; }
 
@@ -1109,17 +1119,19 @@ const drawBevel = (edges, given, runOn = null) => {
 				// (the outermost stripe, the rim, 1 px, does not: its two edges' rims are one dark outline that goes round the corner, and a line along the straight line to the corner of the face, at a
 				// shallow angle to one of the edges, gave its inner side a step 0.8 px high where the two rims meet. The rim meets the next edge's along the bisector, over the other stripes
 				// that end on the straight line, which is seen from the inner side of the rim on, along the line that was drawn over the corner)
-				if (a > 0) { [outer, inner] = [alongChords(outer, k, uOuter), alongChords(inner, k, uInner)]; straight[0] = !!liveChord(chords[(k + edges.length - 1) % edges.length], uInner); straight[1] = !!liveChord(chords[k], uInner); }
+				const [chordBefore, chordAfter] = [chords[(k + edges.length - 1) % edges.length], chords[k]].map((c) => (c && (a > 0 || c.rimsDiffer) ? c : null));
+
+				if (chordBefore || chordAfter) { [outer, inner] = [alongChords(outer, k, uOuter, [chordBefore, chordAfter]), alongChords(inner, k, uInner, [chordBefore, chordAfter])]; straight[0] = !!chordBefore; straight[1] = !!chordAfter; }
 
 				// The outermost stripe of each of two edges that meet in a corner is about 1 px wide, but the same part of the way to the foot (the same level) on neither of them where one has a taper
 				// (it has no rim) or the two are of different depths: the corners of two polygons at one level are not the ends of those two stripes, and the end lines of the two stripes, from the
 				// corner of the piece to where each one's inner line ends, were two lines a wedge apart, with the body showing in it (the tip of the right bottom piece: "fix seam", "lines don't
 				// meet correctly"). So the inner corner of the two stripes is the point where their inner lines meet, and both end on the line from the corner of the piece to it.
-				if (a === 0 && Math.abs(b - stripes[k][0].to) < 1e-9 && !runOn && !edges[k].arc) {
+				if (a === 0 && Math.abs(b - stripes[k][0].to) < 1e-9 && !runOn) {
 					const [before, after] = [(k + edges.length - 1) % edges.length, (k + 1) % edges.length];
 					const levelOf = (i) => fractionOf(stripes[i][0].to, depth[i], rimAt(i, depth[i]));
-					const meetAt = (i, j, was) => (edges[i].arc || edges[j].arc ? null : meet(lineAt(i, levelOf(i)), lineAt(j, levelOf(j)), was));
-					const [na, nb] = [meetAt(before, k, inner[k].a), meetAt(k, after, inner[k].b)];
+					const meetAt = (i, j, was) => (edges[i].arc && edges[j].arc ? null : meet(lineAt(i, levelOf(i)), lineAt(j, levelOf(j)), was));
+					const [na, nb] = [chordBefore ? null : meetAt(before, k, inner[k].a), chordAfter ? null : meetAt(k, after, inner[k].b)];
 
 					if (na || nb) { inner = inner.map((m, i) => (i === k ? { ...m, a: na || m.a, b: nb || m.b } : m)); }
 
