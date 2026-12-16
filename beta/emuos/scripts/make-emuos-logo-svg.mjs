@@ -459,7 +459,9 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 
 	// The foot of the bevel (where it meets the face): the picture has a thin dark red line there, one pixel, and then a bright line that fades into the face. The cut into stripes
 	// merged the dark line into the band above it and made the bright one 3 px or more, so one edge ended its bright line in a block, 3 px thick, against the thin line of the next
-	// (a spike at the corner, reported with a red square). So the dark line gets a stripe of its own, and the last stripe, when it is thicker than 2.5 px, is drawn 1.6 px thick.
+	// (a spike at the corner, reported with a red square). So the dark line gets a stripe of its own, and the last stripe, when it is thicker than 2.5 px, is drawn 1.6 px thick. A dark
+	// line counts when its darkest pixel is 3 of 255 below the band (it was 5): the band along the bottom of the bottom left piece has a foot line only 5 of 255 darker than itself, which
+	// stayed in the band, and the dark red line of the strip along its seam edge ended against it at the corner ("that seems to not connect properly inside the red square").
 	const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 	let parts = fitted.stripes.map((stripe) => ({ from: stripe.from, to: stripe.to, drawTo: stripe.to }));
 
@@ -471,7 +473,7 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 		const body = dark > 3 ? (lum(all[dark - 4]) + lum(all[dark - 3]) + lum(all[dark - 2])) / 3 : Infinity;
 		const holder = parts.findIndex((p) => p.from <= dark && dark < p.to);
 
-		if (dark > 3 && lum(all[dark]) <= body - 5 && holder >= 0 && parts[holder].to - parts[holder].from > 1) {
+		if (dark > 3 && lum(all[dark]) <= body - 3 && holder >= 0 && parts[holder].to - parts[holder].from > 1) {
 			const p = parts[holder];
 			const split = [{ from: p.from, to: dark }, { from: dark, to: dark + 1 }, { from: dark + 1, to: p.to }].filter((q) => q.to > q.from).map((q) => ({ ...q, drawTo: q.to }));
 

@@ -1607,14 +1607,10 @@ test('emupedia-logo.svg lays the stripes of neighbouring edges side by side at t
 	assert.ok(worst.area < 2.5, `two stripes of different edges overlap by ${worst.area.toFixed(1)} px2: ${worst.p} and ${worst.q}`);
 });
 
-// Where the bevel of a piece meets its face, the picture has two thin lines: a dark red one, a pixel, and a bright one beside it that fades into the face. They run round the piece, so at a
-// corner the thin last stripes of two neighbouring edges meet and must look like one line bending, of about the same thickness. The cut into stripes had merged the dark line into the band
-// above it and made the bright line 3 px or more on one edge and 1 px on the next, and the thick one began as a block that stuck out past the thin one (reported, with red squares on the
-// corner of the notch of the bottom left piece and on the foot of the strip along its seam edge: "some more problems in red squares"; the other square was a long thin wedge of the strip's
-// pale lines against the dark band, because the thin lines were moved inward by a fraction of the depth of their own edge, 10 px against 18, and ended on a long skew line: the last
-// 3 px of every edge are now a ring of one width round the piece). The old drawing had pairs of thin last stripes that differed by 2.0 px in thickness.
-test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one line round a corner: neighbouring last stripes are about as thick', () => {
-	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+// The stripes of the bevels as four-cornered shapes, with the corners and the thickness (area over the mean length of the long sides), in the order they are drawn: the first part of every
+// path that is not a ridge line. A stripe that crosses the end of the body of the bevel, where the corner lines bend, is drawn as two pieces of one colour, the ring piece (the foot) first
+// and the body piece right after it: that is one stripe here, as thick as the two together less the 0.6 px that the second starts before its own start.
+const bevelQuadsIn = (svg) => {
 	const ridgeIds = new Set(ridgeLinesIn(svg).map((line) => line.points.join('L')));
 	const quads = [...svg.matchAll(/<path d="M([\d.\- L]+)Z(?:M[\d.\- L]+Z)*" fill="([^"]*)"\/>/g)].flatMap(([, d, fill]) => {
 		if (ridgeIds.has(d.split('L').map((p) => p.trim()).join('L'))) { return []; }
@@ -1630,8 +1626,6 @@ test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one lin
 	});
 	const along = (q) => Math.atan2(q.p[0][1] - q.p[1][1], q.p[0][0] - q.p[1][0]);
 
-	// a stripe that crosses the end of the body of the bevel, where the corner lines bend, is drawn as two pieces of one colour, the ring piece (the foot) first and the body piece right
-	// after it: one stripe, as thick as the two together less the 0.6 px that the second starts before its own start
 	for (let i = quads.length - 2; i >= 0; i--) {
 		const turn = Math.abs(along(quads[i]) - along(quads[i + 1])) % Math.PI;
 
@@ -1640,6 +1634,19 @@ test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one lin
 			quads.splice(i + 1, 1);
 		}
 	}
+
+	return quads;
+};
+
+// Where the bevel of a piece meets its face, the picture has two thin lines: a dark red one, a pixel, and a bright one beside it that fades into the face. They run round the piece, so at a
+// corner the thin last stripes of two neighbouring edges meet and must look like one line bending, of about the same thickness. The cut into stripes had merged the dark line into the band
+// above it and made the bright line 3 px or more on one edge and 1 px on the next, and the thick one began as a block that stuck out past the thin one (reported, with red squares on the
+// corner of the notch of the bottom left piece and on the foot of the strip along its seam edge: "some more problems in red squares"; the other square was a long thin wedge of the strip's
+// pale lines against the dark band, because the thin lines were moved inward by a fraction of the depth of their own edge, 10 px against 18, and ended on a long skew line: the last
+// 3 px of every edge are now a ring of one width round the piece). The old drawing had pairs of thin last stripes that differed by 2.0 px in thickness.
+test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one line round a corner: neighbouring last stripes are about as thick', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const quads = bevelQuadsIn(svg);
 
 	const pairs = [];
 
@@ -1654,6 +1661,42 @@ test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one lin
 
 	assert.ok(pairs.length >= 30, `${pairs.length} corners where two thin last stripes meet`);
 	assert.ok(pairs[0].diff <= 1.2, `two thin stripes meet at a corner of the face and differ by ${pairs[0].diff.toFixed(1)} px in thickness (${pairs[0].a.thick.toFixed(1)} and ${pairs[0].b.thick.toFixed(1)}): M${pairs[0].a.d} and M${pairs[0].b.d}`);
+});
+
+// A dark line at the foot of the bevel does not stop at a corner of the face: it goes on round it, on the next edge, as a thin line too (reported, with a red square on the corner where the
+// strip along the seam edge of the bottom left piece meets the band below it: "that seems to not connect properly inside the red square"). The strip has a dark red line there, and the band's
+// own foot line, a pixel that is 5 of 255 darker than the band, was just under what the cut into stripes took for a line, so the red line ended against the band. At each end of every
+// thin dark stripe in the ring (dark red or orange, 4.5 px or less) the stripe at the same corner of the face on the next edge is thin as well. The old drawing had such a line stop
+// against a thick stripe at 2 corners.
+test('emupedia-logo.svg lets the dark lines at the foot of the bevel go on round the corners of the face: a thin dark stripe never ends against a thick one', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const quads = bevelQuadsIn(svg);
+	const colourOf = (fill) => {
+		const hexes = fill.startsWith('url(') ? [...(svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0].matchAll(/stop-color="#([0-9a-f]{6})"/g)].map((m) => m[1]) : [fill.slice(1)];
+
+		return [0, 2, 4].map((i) => hexes.reduce((sum, h) => sum + parseInt(h.slice(i, i + 2), 16), 0) / hexes.length);
+	};
+	const close = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= 2; // the foot lines of two edges lie up to 2 px apart (the cut into stripes keeps a pixel more or less of the face on one edge)
+	const direction = (q) => { const d = Math.atan2(q.p[0][1] - q.p[1][1], q.p[0][0] - q.p[1][0]) % Math.PI; return d < 0 ? d + Math.PI : d; };
+	const dark = quads.filter((q) => { const [r, g, b] = colourOf(q.fill); return q.thick <= 4.5 && r >= 200 && g <= 0x58 && b <= 0x20; });
+	const cut = [];
+	let ends = 0;
+
+	for (const a of dark) {
+		for (const end of [a.p[2], a.p[3]]) { // the inner ends of the stripe: the corners of the face, one each side
+			const others = quads.filter((b) => b !== a && Math.min(Math.abs(direction(a) - direction(b)), Math.PI - Math.abs(direction(a) - direction(b))) > 0.05 && b.p.some((p) => close(p, end))); // the stripes of the other edges that reach it
+
+			if (!others.length) { continue; } // the end of the piece's edge, no other edge here (the first edge)
+
+			ends++;
+
+			if (!others.some((b) => b.thick <= 4.5)) { cut.push(`${end.join(' ')}: a dark line ${a.thick.toFixed(1)} px thick, and only thick stripes (${others.map((b) => b.thick.toFixed(1)).join(', ')} px) of the next edge reach its end`); }
+		}
+	}
+
+	assert.ok(dark.length >= 8, `${dark.length} thin dark stripes at the foot of the bevels`);
+	assert.ok(ends >= 8, `${ends} ends of a thin dark stripe that meet another edge at a corner of the face`);
+	assert.equal(cut.length, 0, `${cut.length} dark foot lines end against thick stripes at a corner of the face: ${cut.slice(0, 3).join('; ')}`);
 });
 
 // The bright ring on the disc of each ball has a dark line against its inner edge, its shadow (reported: "the circle highlight doesn't has a shadow"). Measured on the picture every
