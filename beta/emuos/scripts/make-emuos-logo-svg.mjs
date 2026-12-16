@@ -515,6 +515,7 @@ const paint = (fill) => {
 	return `url(#${id})`;
 };
 const bases = [], shapes = [], outlines = [];
+const ink = []; // points on the outline of everything that is drawn, to find the middle of the logo
 const shape = (d, points, margin) => `<path d="${d}" fill="${paint(fitFill(pixelsIn(points, margin)))}"/>`;
 
 // The stripes along the edges of a polygon, [{ to, fill }] for each edge (`fill` is a fill, or a function of the polygon outside the stripe, the polygon inside it and the edge that
@@ -639,6 +640,8 @@ const drawBevel = (edges, given) => {
 // more) where it faces the light, one band (13 px) where it faces away, a narrow one (8 px) between.
 for (const piece of PIECES) {
 	const edges = edgesOf(piece.corners, piece.arcs);
+
+	ink.push(...outlinePoints(edges));
 	const fallback = (e) => { const lit = dot(mul(e.nIn, -1), unit(LIGHT)); return (lit > 0.35 ? [6, 16] : lit < -0.35 ? [13] : [8]).map((to) => ({ to, fill: (outer, inner, k) => fitFill(pixelsIn(bandPoints(outer, inner, k), 1.4)) })); };
 
 	bases.push(`<path d="${closed(edges)}"/>`);
@@ -746,6 +749,8 @@ const seamed = (lo, hi, side) => [lo + SEAM / 2 - (side > 0 ? UNDER : 0), hi - S
 // a crystal: its faces, each filled from the picture, and its ridges
 for (const crystal of CRYSTALS) {
 	const edges = edgesOf(crystal.corners, crystal.arcs);
+
+	ink.push(...outlinePoints(edges));
 	const corner = (i) => (i === 'J' ? crystal.junction : crystal.corners[i]);
 	const arcEdge = edges.find((e) => e.arc);
 	const J = crystal.junction;
@@ -967,6 +972,7 @@ for (const crystal of CRYSTALS) {
 // darker than the disc on the lit side and much darker (a red orange) on the other. (The drawing had the ring at 0.812 on all three before: where the top ball's dark line is.)
 const RING_SHADOW = 1.4; // the width of the ring's shadow; the ring itself is 2 wide
 for (const ball of BALLS) {
+	ink.push([ball.cx - ball.r, ball.cy], [ball.cx + ball.r, ball.cy], [ball.cx, ball.cy - ball.r], [ball.cx, ball.cy + ball.r]);
 	const ring = ball.r * ball.ring;
 	const around = (from, to) => { // the pixels of the picture between two distances from the centre of the ball (the picture's ball is scaled to the drawing's), solid ones only: the soft edge reads as white
 		const points = [];
@@ -1004,7 +1010,12 @@ for (const ball of BALLS) {
 	outlines.push(`<circle cx="${cx}" cy="${cy}" r="${num(ball.r - 0.5)}"/>`);
 }
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>${defs.join('')}</defs><g fill="${BASE}">${bases.join('')}</g>${shapes.join('')}<g fill="none" stroke="${OUTLINE}" stroke-opacity=".2">${outlines.join('')}</g></svg>\n`;
+// The logo is in the middle of its canvas (reported, with a screenshot of the file in a viewer: "center the whole logo inside the canvas"). The drawing keeps the coordinates of the picture
+// it was made from, where the ink lies 14 px from the top edge and 116 px from the bottom one (and 44 from the left, 48 from the right), so the viewBox is moved by whole pixels until the
+// middle of the box round the ink is the middle of the canvas, and the coordinates of every shape stay those of the picture.
+const [middleX, middleY] = [[0, 1].map((i) => Math.min(...ink.map((p) => p[i]))), [0, 1].map((i) => Math.max(...ink.map((p) => p[i])))].reduce((lo, hi) => lo.map((v, i) => (v + hi[i]) / 2));
+const view = [Math.round(middleX - 512), Math.round(middleY - 512)]; // the viewBox starts here: the drawing lies this far the other way
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="${view[0]} ${view[1]} 1024 1024"><defs>${defs.join('')}</defs><g fill="${BASE}">${bases.join('')}</g>${shapes.join('')}<g fill="none" stroke="${OUTLINE}" stroke-opacity=".2">${outlines.join('')}</g></svg>\n`;
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, svg);
