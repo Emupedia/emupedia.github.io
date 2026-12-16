@@ -757,3 +757,59 @@ test('emupedia-logo.svg has the pale line along the foot of the slanted edge in 
 	assert.ok(mean(result.picture) >= 8, `the picture has a pale line of ${mean(result.picture).toFixed(1)} of 255 on average along this edge`);
 	assert.ok(mean(result.drawing) >= mean(result.picture) * 0.5, `the pale line along the foot of the slanted edge is ${result.drawing.map((v) => v.toFixed(0)).join(', ')} over the face in the drawing, ${result.picture.map((v) => v.toFixed(0)).join(', ')} in the picture`);
 });
+
+// Where the bevel of the upper edge of the notch of the left side piece meets the bevel of the edge below it there is no line in the picture: the orange band goes on as a soft yellow
+// one (reported, with a red box on the notch: "we should fix the areas marked in red"). The two bands met along the corner line with a step of 23 of 255, each in the colour that it has
+// over its whole edge, 33 apart at the notch (more than the 30 that the stripes at a corner are moved towards each other from), against 7 in the picture. Now the end of a band is read from
+// the picture, 1.5 px in from the corner line. Three points of the corner line, and the pixels 2.2 px to either side of each.
+test('emupedia-logo.svg has no step in colour across the corner line at the notch of the left side piece, where the picture has none', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var raster = async function (src, shift) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1024;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(await load(src), shift[0], shift[1], 1024, 1024);
+
+			return context.getImageData(0, 0, 1024, 1024).data;
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		// the corner line runs from (241.8, 647.1) towards (256.3, 643); its unit normal is (0.27, 0.96), towards the lower band
+		var jump = function (data, f) {
+			var p = [241.8 + 14.5 * f, 647.1 - 4.1 * f];
+			var read = function (k) {
+				var i = (Math.round(p[1] + 0.96 * k - 0.5) * 1024 + Math.round(p[0] + 0.27 * k - 0.5)) * 4;
+
+				return [data[i], data[i + 1], data[i + 2]];
+			};
+			var a = read(-2.2);
+			var b = read(2.2);
+
+			return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+		};
+
+		return [0.3, 0.5, 0.7].map(function (f) { return { at: f, picture: jump(png, f), drawing: jump(svg, f) }; });
+	}())`);
+
+	for (const point of result) {
+		assert.ok(point.drawing <= 16, `${point.at} of the way along the corner line: the colour steps by ${point.drawing} of 255 across it in the drawing, ${point.picture} in the picture`);
+	}
+});

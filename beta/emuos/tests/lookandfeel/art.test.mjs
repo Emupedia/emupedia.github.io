@@ -1793,6 +1793,30 @@ test('emupedia-logo.svg has the dark foot lines of two edges that meet at the bo
 	}
 });
 
+// The bevel ends where the face begins (reported, with two red boxes on the notch and on the tip of the left side piece: "we should fix the areas marked in red"). The short edge at the
+// tip, an arc 35 px long along the bottom, was cut 19 px deep: the profile of the picture changes again beyond 19 px (the ring of the ball under the tip), so the cut took the whole face,
+// 12 px of it, as one more stripe, with a ramp of colour of its own along it, and it showed as a pale block with edges against the face fill where the picture has the face. The picture
+// has a dark band of 6 to 8 px there and then the face. The stripes of that edge (paths of 3 to 6 corners that lie wholly at the tip, arcs included: the corners are the ends of the
+// lines and the arcs) reach 22 px from the outline in the old drawing, 11 in the new.
+test('emupedia-logo.svg ends the bevel of the short bottom edge at the tip of the left side piece where the picture has the face', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const [a, b] = [[212.9, 698.2], [245.1, 709.3]];
+	const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+	const d = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+	const depthOf = (p) => (p[0] - a[0]) * d[1] - (p[1] - a[1]) * d[0]; // into the piece (up)
+	const alongOf = (p) => (p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1];
+	const depths = [];
+
+	for (const [, data] of svg.matchAll(/<path d="([^"]*)" fill="[^"]*"\/>/g)) {
+		const corners = [...data.split('Z')[0].matchAll(/(?:[ML]|A[\d.]+ [\d.]+ 0 0 [01] )(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+
+		if (corners.length >= 3 && corners.length <= 6 && corners.every((p) => alongOf(p) > -12 && alongOf(p) < length + 12 && depthOf(p) > -2 && depthOf(p) < 40 && p[0] > 205 && p[0] < 262 && p[1] > 668 && p[1] < 726)) { depths.push(Math.max(...corners.map(depthOf))); }
+	}
+
+	assert.ok(depths.length >= 3, `${depths.length} stripes along the bottom edge of the tip`);
+	assert.ok(Math.max(...depths) <= 14, `a stripe along the bottom edge of the tip reaches ${Math.max(...depths).toFixed(1)} px from the outline, the picture's bevel there is 6 to 8 px deep and then the face`);
+});
+
 // The bright ring on the disc of each ball has a dark line against its inner edge, its shadow (reported: "the circle highlight doesn't has a shadow"). Measured on the picture every
 // 15 degrees round the left ball: the ring's brightest line lies at 0.860 of the ball's radius (48.7 of 56.6 px; an earlier drawing had it at 0.812 on all three, which is where
 // the dark line of the top ball is), the dark line at 0.820, 2.3 px inside it, 1 to 1.5 px wide (the top ball, which is bigger in the picture, has them at 0.823 and 0.788); on the lit side it is a shade darker than the disc (255 186 0 against 255 196 0) and on the other side a dark red
