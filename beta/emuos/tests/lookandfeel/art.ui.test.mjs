@@ -983,7 +983,7 @@ test('emupedia-logo.svg has no needle of the band over the rim of the chamfer wh
 // The bands of two edges of very different depths meet along one straight line at a corner (reported, with three red boxes and a red line drawn from the corner of a piece to where its thin
 // lines begin: "this doesn't seems fixed, follow the red line slope example"; and then, when the thin lines of the shallow edge began 7 px back along that line, in a tip that stood out past
 // the lines of the deep one: "problem meeting lines, 1 of them exceeds the size"). The lower left corner of the top left piece, where the vertical edge (18 px deep) meets the slanted one
-// (7): the gold band of the vertical edge ended in a wedge 2.3 px below the straight line from the end of the rim (271, 420.2) to the corner of the face (288.5, 425.1), into the band of
+// (7): the gold band of the vertical edge ended in a wedge 2.3 px below the straight line from the corner of the piece (270, 420.72) to the corner of the face (288.54, 425.06): the line that the user drew over the corners, "the red line is not followed", into the band of
 // the slanted one, which the picture has up to that line; the thin lines of both edges meet one to one on the ring. The corner is drawn 40 times as large (x = 270 to 290, y = 418 to 428):
 // 0.45 px under the line, from x = 274 to 283, the pixels are the orange band (green under 0xa8: the sliver that the gold band lays 0.6 px across its end line stood out over the triangle at the foot of the corner, a step of 0.6 px in the line), 0.8 px over it the gold of the vertical edge (green over 0xc0).
 test('emupedia-logo.svg has the gold band of the vertical edge end on the straight line to the face corner at the lower left of the top left piece, not below it', async (t) => {
@@ -1011,7 +1011,7 @@ test('emupedia-logo.svg has the gold band of the vertical edge end on the straig
 		context.drawImage(image, 0, 0);
 
 		return [274, 277, 280, 283].map(function (x) {
-			var line = 420.2 + (x - 271) * (425.1 - 420.2) / (288.5 - 271);
+			var line = 420.72 + (x - 270) * (425.06 - 420.72) / (288.54 - 270);
 			var green = function (y) { return context.getImageData(Math.round((x - 270) * 40), Math.round((y - 418) * 40), 1, 1).data[1]; };
 
 			return { x: x, under: green(line + 0.45), over: green(line - 0.8) };
@@ -1261,6 +1261,9 @@ test('emupedia-logo.svg has no wedge at the inner corner of the bottom right pie
 // 0xb5 0x46; 0xeb 0x69 against 0xe8 0x65): a line up the middle of the tip. Where two flat colours lie against each other at a corner, a few levels apart, they are one colour: the flat
 // colours of the stripes that have a corner within 1 px of a tip are one dark and one light colour. (3) The outermost stripes of the two edges at the tip of the right piece ended on two lines a
 // wedge apart, and the orange of the body ran down between them in a spike 0.1 px wide and 1 px long: below y = 906.3, in the box x = 608 to 609.2 drawn 400 times as large, no pixel is orange.
+// (4) At the corner of the right side piece against its ball ("that marked in red box should not exist") the dark band of the arc lay over the band of the straight edge in a thin wedge, 0.3 px
+// thick and 3 px long, because the end sides of the stripes of the two edges were chords of a corner line that is a curve (an arc against a straight edge), two chords 0.27 px apart: the corner
+// lines of arcs are polylines now too, like those of tapered edges, and five points in the wedge have the green of the band (0x65), not of the dark line (0x5f).
 test('emupedia-logo.svg has no hairline in the ring corner of the left bottom piece, one colour either side of the tip of each lower piece, and no spike of the body in the tip of the right one', async (t) => {
 	const page = await startPage();
 
@@ -1313,11 +1316,16 @@ test('emupedia-logo.svg has no hairline in the ring corner of the left bottom pi
 			return fills.map(function (f) { return [0, 2, 4].map(function (c) { return parseInt(f.slice(c, c + 2), 16); }); });
 		});
 
-		return { leak: leak, spike: spike, tips: tips };
+		// the corner of the right side piece against its ball, 200 times as large: the points where the dark band of the arc lay over the body of the straight edge in a wedge 0.3 px thick
+		var corner = await draw([790, 695.5, 6, 6], 1200, 1200);
+		var wedge = [[792.4, 696.62], [793, 696.8], [793.4, 696.88], [793.8, 696.95], [792, 696.7]].map(function (p) { return corner[(Math.round((p[1] - 695.5) * 200) * 1200 + Math.round((p[0] - 790) * 200)) * 4 + 1]; });
+
+		return { leak: leak, spike: spike, tips: tips, wedge: wedge };
 	}())`);
 
 	assert.equal(result.leak, 0, `${result.leak} pixels of the bright line show in the band at the ring corner of the left bottom piece`);
 	assert.equal(result.spike, 0, `${result.spike} pixels of the body show in the tip of the right bottom piece, below its rim stripes`);
+	result.wedge.forEach((green, i) => assert.ok(green >= 0x63, `point ${i} in the band of the straight edge at the corner of the right side piece, over its ball, has ${green.toString(16)} of green: the dark band of the arc lies over it (0x5f; the band has 0x65)`));
 
 	for (const fills of result.tips) {
 		for (const group of [fills.filter(([r]) => r < 0xc0), fills.filter(([r]) => r >= 0xe0)]) {
@@ -1325,6 +1333,46 @@ test('emupedia-logo.svg has no hairline in the ring corner of the left bottom pi
 			assert.ok(group.every((c) => c.every((v, ch) => Math.abs(v - group[0][ch]) <= 1)), `two colours a few levels apart lie against each other at a tip: ${group.map((c) => c.join(' ')).join(' | ')}`);
 		}
 	}
+});
+
+// "The red line is not followed" (reported with a thin red line drawn over each of five corners, from the outer corner of the piece to the corner of the face where the thin lines begin; the
+// corners of a straight edge against an arc were left out of the rule that makes every stripe of both edges end on that line, and at the lower left of the top left piece the line began at the
+// end of the rim, not at the corner). At the corner of the top left piece where its arc round the top ball meets the vertical edge at the seam (505, 296.02 to 499.06, 309.81), drawn 100 times
+// as large: on the rows y = 300, 302 and 304 the bright yellow of the arc's band (0xd3 of green) gives way to the orange of the vertical edge's stripes within 0.1 px of that line.
+test('emupedia-logo.svg ends the stripes of the straight edge on the line from the outer corner to the face corner, at the corner of an arc, as drawn over it', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var image = await new Promise(function (resolve, reject) {
+			var i = new Image();
+
+			i.onload = function () { resolve(i); };
+			i.onerror = function () { reject(new Error('cannot draw the corner')); };
+			i.src = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="1400" height="1400" viewBox="494 292 14 14"')], { type: 'image/svg+xml' }));
+		});
+		var canvas = document.createElement('canvas');
+
+		canvas.width = canvas.height = 1400;
+
+		var context = canvas.getContext('2d');
+
+		context.drawImage(image, 0, 0);
+
+		return [300, 302, 304].map(function (y) {
+			var hip = 505 - (y - 296.02) * (505 - 499.06) / (309.81 - 296.02);
+
+			for (var x = hip - 0.6; x < hip + 0.6; x += 0.01) {
+				if (context.getImageData(Math.round((x - 494) * 100), Math.round((y - 292) * 100), 1, 1).data[1] < 0xb0) { return { y: y, x: x, hip: hip }; }
+			}
+
+			return { y: y, x: null, hip: hip };
+		});
+	}())`);
+
+	for (const { y, x, hip } of result) { assert.ok(x !== null && Math.abs(x - hip) <= 0.1, `row y = ${y}: the arc's band gives way to the vertical edge's stripes at x = ${x === null ? 'nowhere' : x.toFixed(2)}, the straight line from the outer corner to the face corner crosses at ${hip.toFixed(2)}`); }
 });
 
 // Three small places where lines meet (reported, with red boxes: "small issue marked in red box", "small issue with lines connecting marked in red box"). (1) The dark red line of the slanted
