@@ -33,6 +33,9 @@ const OUT = path.resolve(process.argv[2] || path.join(emuos, 'assets/images/logo
 
 const LIGHT = [-0.5, -0.87]; // unit vector to the light: up and to the left
 const BASE = '#ee8300'; // under the bevel, so that no seam between two facets lets the page through
+const HL_DEV = 9; // a pixel at the foot of the bevel that is this far (of 255) from the mean of its stripe gets a stripe of its own
+const HL_MAX = 2; // ... twice along an edge at most
+const HL_BOOST = 0.6; // and is pushed that much further from its neighbours (a line of 1 px is blurred when it is drawn)
 const PROFILE_GAIN = 0.7; // how much a line in a measured profile (a pixel above or below both its neighbours) is pushed away from their mean
 const OUTLINE = '#b85600'; // the thin dark line along the outside of every shape
 
@@ -109,7 +112,19 @@ const along = (e, steps) => { // the points of an edge from a up to, not includi
 const outlinePoints = (edges) => edges.flatMap((e) => along(e, 16));
 
 // where two edges (pushed inward by some distance) meet, the one of the candidates that is nearest to `hint`
-const offsetOf = (e, distance) => (e.arc ? { arc: true, c: e.c, r: e.r + e.away * distance } : { arc: false, p: add(e.a, mul(e.nIn, distance)), d: e.d });
+// (an edge with a `taper` is moved by a different fraction of the distance at each end: its bevel is not as wide along all of it, so the line it makes is not parallel to the edge; `fixed`
+// of the distance, the thin lines at the foot of the bevel, is not scaled, they are as thick at the narrow end as at the wide one)
+const offsetOf = (e, distance, tapered = true, fixed = 0) => {
+	if (e.arc) { return { arc: true, c: e.c, r: e.r + e.away * distance }; }
+
+	if (tapered && e.taper) {
+		const [p, q] = [add(e.a, mul(e.nIn, (distance - fixed) * e.taper[0] + fixed)), add(e.b, mul(e.nIn, (distance - fixed) * e.taper[1] + fixed))];
+
+		return { arc: false, p, d: unit(sub(q, p)) };
+	}
+
+	return { arc: false, p: add(e.a, mul(e.nIn, distance)), d: e.d };
+};
 const meet = (p, q, hint) => {
 	let found = [];
 
@@ -142,9 +157,9 @@ const meet = (p, q, hint) => {
 };
 
 // the polygon with edge k moved inward by distances[k]: the same edges with new corners
-const inset = (edges, distances) => {
+const inset = (edges, distances, tapered = true, fixed = []) => {
 	const n = edges.length;
-	const offsets = edges.map((e, k) => offsetOf(e, distances[k]));
+	const offsets = edges.map((e, k) => offsetOf(e, distances[k], tapered, fixed[k] || 0));
 	const corners = edges.map((e, k) => {
 		const next = (k + 1) % n;
 		const hint = add(e.b, mul(unit(add(e.nIn, edges[next].nIn)), (distances[k] + distances[next]) / 2));
@@ -154,6 +169,8 @@ const inset = (edges, distances) => {
 
 	return edges.map((e, k) => {
 		const moved = { ...e, a: corners[(k + n - 1) % n], b: corners[k] };
+
+		if (!e.arc && tapered && e.taper && Math.hypot(...sub(moved.b, moved.a)) > 1e-6) { moved.d = unit(sub(moved.b, moved.a)); }
 
 		if (e.arc) {
 			let turn = Math.atan2(moved.b[1] - e.c[1], moved.b[0] - e.c[0]) - Math.atan2(moved.a[1] - e.c[1], moved.a[0] - e.c[0]);
@@ -459,7 +476,53 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 
 	if (rows.length < 12) { return null; }
 
-	for (const r of rows) { r.colours = [...Array(BEVEL_DEPTH).keys()].map((j) => colourSoft(add(r.p, mul(r.n, r.start + j + 0.5)))); }
+	const coloursOf = (r, scale) => [...Array(BEVEL_DEPTH).keys()].map((j) => colourSoft(add(r.p, mul(r.n, r.start + (j + 0.5) * scale))));
+
+	for (const r of rows) { r.colours = coloursOf(r, 1); }
+
+	// The bevel is not always as wide along all of its edge: the upper edge of the notch of the bottom right piece is 0 px wide at one end and 15 at the other (the face and the outline are
+	// not parallel there), and constant bands with a ramp of colour along them drew a wedge of the face's colour in the bevel and lines that did not meet the neighbour's ("we should fix
+	// where the lines meet"). On each row of a straight edge the foot of the bevel is where the luminance rises most going in; when those feet lie on a line (inliers within 1.5 px of it
+	// are at least 70 percent of the rows that have a foot, 0.8 px of fit, and the line runs 4 px or more across the edge) the edge gets a taper, the width at its two ends as a fraction
+	// of the width in the middle, and the rows are read at that scale (so that the profile of every row has its feet at one depth). An edge whose feet lie within 4 px, or not on a
+	// line, has none.
+	const taper = (() => {
+		if (rim || e.arc) { return null; }
+
+		const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+		const feet = rows.map((r) => {
+			const l = r.colours.map(lum);
+			let best = null;
+
+			for (let j = 2; j < 19; j++) { if (!best || l[j + 1] - l[j] > best.rise) { best = { t: r.t, foot: j + 0.5, rise: l[j + 1] - l[j] }; } }
+
+			return best;
+		}).filter((p) => p.rise >= 25);
+		const fit = (set) => {
+			const [mt, mf] = [set.reduce((s, p) => s + p.t, 0) / set.length, set.reduce((s, p) => s + p.foot, 0) / set.length];
+			const slope = set.reduce((s, p) => s + (p.t - mt) * (p.foot - mf), 0) / Math.max(1e-9, set.reduce((s, p) => s + (p.t - mt) ** 2, 0));
+
+			return { at0: mf - slope * mt, slope };
+		};
+		const near = (line, set) => set.filter((p) => Math.abs(p.foot - (line.at0 + line.slope * p.t)) <= 1.5);
+
+		if (feet.length < 12) { return null; }
+
+		let line = fit(feet);
+
+		for (let pass = 0; pass < 3 && near(line, feet).length >= 8; pass++) { line = fit(near(line, feet)); }
+
+		const inliers = near(line, feet);
+		const rms = Math.sqrt(inliers.reduce((s, p) => s + (p.foot - line.at0 - line.slope * p.t) ** 2, 0) / Math.max(1, inliers.length));
+		const middle = line.at0 + line.slope / 2;
+
+		if (inliers.length < 12 || inliers.length < 0.7 * feet.length || rms > 0.8 || Math.abs(line.slope) < 4 || middle < 3) { return null; }
+
+		return [line.at0, line.at0 + line.slope].map((foot) => Math.min(3, Math.max(0.12, foot / middle)));
+	})();
+	const scaleAt = (t) => (taper ? taper[0] + (taper[1] - taper[0]) * t : 1);
+
+	if (taper) { for (const r of rows) { r.colours = coloursOf(r, scaleAt(r.t)); } }
 
 	const mean = (set) => (set.length ? set[0].colours.map((_, j) => [0, 1, 2].map((ch) => set.reduce((s, r) => s + r.colours[j][ch], 0) / set.length)) : null);
 	// A line of a pixel or two is blurred twice before it is seen again: once in the picture, which was drawn at its own place on the pixels, and once when Chrome draws a stripe of 1 px
@@ -483,6 +546,22 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 
 	if (end < (rim ? 1 : 3)) { return null; }
 
+	// The foot lies 3 px after the dark line (the picture's bevel has one profile on every edge: the dark line, a pixel of the band, a pixel of highlight, then the face). Where the cut
+	// ended an edge a pixel late, with the pixel of the face that follows the highlight as a margin, its dark line lay 4 px from the foot against 3 on the next edge, and the two lines
+	// did not meet at the corner between them (the vertical edge and the slanted one at the bottom of the bottom left piece: "make sure the lines meet properly"). The rule holds where
+	// the dark line is clear (the same test as the one that gives it a stripe of its own, below) and the cut ended 4 px after it (a cut that ended earlier, with the dark line 1 or 2 px from it, is not
+	// moved: it would take a pixel of the face in).
+	if (!rim) {
+		const light = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+		let dark = -1;
+
+		for (let j = Math.max(3, end - 6); j < end; j++) { if (dark < 0 || light(all[j]) < light(all[dark])) { dark = j; } }
+
+		const level = dark > 3 ? (light(all[dark - 4]) + light(all[dark - 3]) + light(all[dark - 2])) / 3 : Infinity;
+
+		if (dark > 3 && light(all[dark]) <= level - 3 && end - dark === 3) { end -= 1; }
+	}
+
 	const used = all.slice(0, end + 1);
 	let fitted = stripesOf(used, Math.min(2, used.length));
 
@@ -495,6 +574,7 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 	// stayed in the band, and the dark red line of the strip along its seam edge ended against it at the corner ("that seems to not connect properly inside the red square").
 	const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 	let parts = fitted.stripes.map((stripe) => ({ from: stripe.from, to: stripe.to, drawTo: stripe.to }));
+	const isolated = new Set(); // the depths of the pixels that were given a stripe of their own
 
 	if (!rim) {
 		let dark = -1;
@@ -511,6 +591,32 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 			parts = [...parts.slice(0, holder), ...split, ...parts.slice(holder + 1)];
 		}
 
+		// The thin highlight at the foot, which the cut averaged into the stripe that holds it (a stripe of 2 or 3 px with one pixel that is 9 or more of 255 off its mean: the pale line along
+		// the face of the bottom piece was 13 of 255 over the face and the cut made it one stripe with the face's first pixels), gets a stripe of its own, a pixel, twice along an edge at most.
+		for (let n = 0; n < HL_MAX; n++) {
+			let worst = null;
+
+			parts.forEach((p, i) => {
+				if (p.from < end - 6 || p.to - p.from < 2) { return; }
+
+				const m = [0, 1, 2].map((ch) => all.slice(p.from, p.to).reduce((s, v) => s + v[ch], 0) / (p.to - p.from));
+
+				for (let j = p.from; j < p.to; j++) {
+					const dev = Math.max(...[0, 1, 2].map((ch) => Math.abs(all[j][ch] - m[ch])));
+
+					if (!worst || dev > worst.dev) { worst = { i, j, dev }; }
+				}
+			});
+
+			if (!worst || worst.dev < HL_DEV) { break; }
+
+			const p = parts[worst.i];
+			const split = [{ from: p.from, to: worst.j }, { from: worst.j, to: worst.j + 1 }, { from: worst.j + 1, to: p.to }].filter((q) => q.to > q.from).map((q) => ({ ...q, drawTo: q.to }));
+
+			parts = [...parts.slice(0, worst.i), ...split, ...parts.slice(worst.i + 1)];
+			isolated.add(worst.j);
+		}
+
 		for (let i = parts.length - 1; i >= Math.max(2, parts.length - 2); i--) { // the last two stripes: a thick one among them is the bright line (the last may be the face's first pixel)
 			const thick = parts[i].drawTo - parts[i - 1].drawTo;
 
@@ -520,17 +626,23 @@ const bevelStripes = (e, rim = 0) => { // rim: the number of px to measure, for 
 
 	const [from, to] = [edgeAt(e, 0.26), edgeAt(e, 0.74)];
 
-	return parts.map((stripe) => {
-		const range = (m) => [0, 1, 2].map((ch) => m.slice(stripe.from, stripe.to).reduce((s, v) => s + v[ch], 0) / (stripe.to - stripe.from));
+	const result = parts.map((stripe) => {
+		// (a pixel of its own is a line of 1 px, which Chrome draws between two pixels, and is blurred again: it is pushed away from its neighbours once more, as the whole profile was)
+		const lone = stripe.to - stripe.from === 1 && isolated.has(stripe.from);
+		const range = (m) => [0, 1, 2].map((ch) => (lone ? Math.max(0, Math.min(255, m[stripe.from][ch] + HL_BOOST * (m[stripe.from][ch] - (m[stripe.from - 1][ch] + m[stripe.from + 1][ch]) / 2))) : m.slice(stripe.from, stripe.to).reduce((s, v) => s + v[ch], 0) / (stripe.to - stripe.from)));
 		const [c0, c1] = [range(startMean), range(endMean)];
 		const depth = (stripe.from + stripe.to) / 2;
 
-		if (Math.max(...c0.map((v, ch) => Math.abs(v - c1[ch]))) < 10) { return { to: stripe.drawTo, fill: { flat: hex(range(all)) } }; }
+		const [a, b] = [add(from.p, mul(from.n, depth * scaleAt(0.26))), add(to.p, mul(to.n, depth * scaleAt(0.74)))];
 
-		const [a, b] = [add(from.p, mul(from.n, depth)), add(to.p, mul(to.n, depth))];
+		if (Math.max(...c0.map((v, ch) => Math.abs(v - c1[ch]))) < 10) { return { to: stripe.drawTo, fill: { flat: hex(range(all)) } }; }
 
 		return { to: stripe.drawTo, fill: { x1: a[0], y1: a[1], x2: b[0], y2: b[1], c0: hex(c0), c1: hex(c1) } };
 	});
+
+	result.taper = taper; // (null, or how wide the bevel is at the start and at the end of the edge, as a fraction of its width in the middle)
+
+	return result;
 };
 
 // ---- the file -------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -564,6 +676,8 @@ const shape = (d, points, margin) => `<path d="${d}" fill="${paint(fitFill(pixel
 // bar of the "e" is a chamfer of 23 px), the stripes of that edge and the two next to it are made thinner (15 percent at a time) until every polygon is a proper one.
 const FOOT = 3; // the width of the ring at the foot of the bevel
 const BODY = 0.8; // the part of the way (0 to 1) that is proportional, before the ring
+const ringOf = (d) => Math.min(FOOT, d / 2); // the width of the ring of an edge of depth d
+const fractionOf = (d, foot) => (d <= foot - ringOf(foot) ? (BODY * d) / (foot - ringOf(foot)) : BODY + ((1 - BODY) * (d - foot + ringOf(foot))) / ringOf(foot)); // the u (0 to 1, from the corner of the piece to the corner of its face) at which an edge of depth foot is d deep
 // Where two neighbouring stripes meet exactly on a line (the corner line of two edges, or the foot of the stripes, where the face starts), both are anti-aliased there and each lets some
 // of the base through: a hairline of the orange base along every corner of the bevel and round every face (reported, with three red boxes on the notch of the top left piece: "close small
 // gaps and seams"; 4230 pixels inside the pieces were not the colour of a stripe). So a stripe has a few slivers more, parts of the same path (one element is anti-aliased as a whole, the
@@ -612,14 +726,20 @@ const slivers = (outer, inner, k, deeper, runOn = null) => {
 const drawBevel = (edges, given, runOn = null) => {
 	let stripes = given;
 	const feet = () => stripes.map((list) => list[list.length - 1].to);
-	const ring = (d) => Math.min(FOOT, d / 2); // the width of the ring of an edge of depth d
+	const ring = ringOf;
 	const polygons = new Map();
 	const depthAt = (u, foot) => (u <= BODY ? (u / BODY) * (foot - ring(foot)) : foot - ring(foot) + ((u - BODY) / (1 - BODY)) * ring(foot)); // how deep an edge of depth foot is moved at u
-	const fractionOf = (d, foot) => (d <= foot - ring(foot) ? (BODY * d) / (foot - ring(foot)) : BODY + ((1 - BODY) * (d - foot + ring(foot))) / ring(foot)); // and the u at which it is d deep
 	const polygonAt = (u) => {
 		const key = Math.round(u * 1e6);
 
-		if (!polygons.has(key)) { polygons.set(key, u <= 0 ? edges : inset(edges, feet().map((foot) => depthAt(u, foot)))); }
+		if (!polygons.has(key)) {
+			const depths = feet();
+			// a taper is the width of the whole bevel at an end of the edge as a fraction of its width in the middle; the ring at the foot keeps its width, so what is scaled is the body
+			const scaled = edges.map((e, k) => (e.taper ? { ...e, taper: e.taper.map((s) => Math.max(0, (depths[k] * s - ring(depths[k])) / (depths[k] - ring(depths[k])))) } : e));
+			const fixed = depths.map((foot) => (u > BODY ? ((u - BODY) / (1 - BODY)) * ring(foot) : 0));
+
+			polygons.set(key, u <= 0 ? edges : inset(scaled, depths.map((foot) => depthAt(u, foot)), true, fixed));
+		}
 
 		return polygons.get(key);
 	};
@@ -647,6 +767,20 @@ const drawBevel = (edges, given, runOn = null) => {
 	}
 
 	const depth = feet();
+	// The levels at which any stripe of any edge begins or ends. The corner of two polygons moves in a straight line from level to level, unless one of the two edges has a taper: then
+	// it is a slight curve (1.9 px off the chord at the most, at the notch), and two stripes that are cut along different chords of it do not meet. So where an edge or one of its
+	// neighbours has a taper, the end sides of a stripe go through the corners of every level between its own two, and the stripes of both edges follow one line.
+	const levels = [...new Set([BODY, 1, ...stripes.flatMap((list, k) => list.map((s) => fractionOf(s.to, depth[k])))])].sort((p, q) => p - q);
+	const bent = (k) => [k - 1, k, k + 1].some((i) => edges[(i + edges.length) % edges.length].taper);
+	const sag = (from, to, p) => Math.abs(cross(sub(to, from), sub(p, from))) / Math.max(1e-9, Math.hypot(...sub(to, from))); // how far p is off the line from `from` to `to`
+	const through = (outer, inner, k, uOuter, uInner) => { // the band of edge k with the end sides through the corners of the levels between the two polygons
+		let mids = bent(k) ? levels.filter((u) => u > uOuter + 1e-6 && u < uInner - 1e-6).map((u) => polygonAt(u)) : [];
+
+		// (only where a corner is off its chord by half a pixel or more: every point is bytes in the file)
+		if (!mids.some((m) => sag(outer[k].b, inner[k].b, m[k].b) >= 0.5 || sag(outer[k].a, inner[k].a, m[k].a) >= 0.5)) { mids = []; }
+
+		return mids.length ? 'M' + pt(outer[k].a) + edgeTo(outer[k], outer[k].b) + mids.map((m) => 'L' + pt(m[k].b)).join('') + 'L' + pt(inner[k].b) + edgeTo(inner[k], inner[k].a) + [...mids].reverse().map((m) => 'L' + pt(m[k].a)).join('') + 'Z' : band(outer, inner, k);
+	};
 
 	polygons.clear();
 	const order = [...stripes.keys()].sort((p, q) => (runOn && q === runOn.chamfer ? 1 : 0) - (runOn && p === runOn.chamfer ? 1 : 0)); // the chamfer first, so that the stripes that run on to it lie over it
@@ -664,10 +798,11 @@ const drawBevel = (edges, given, runOn = null) => {
 
 			for (let c = cuts.length - 1; c >= 0; c--) {
 				const [a, b] = cuts[c];
-				const [outer, inner] = [polygonAt(a > 0 ? fractionOf(Math.max(0, a - 0.6), depth[k]) : 0), polygonAt(fractionOf(b, depth[k]))];
+				const [uOuter, uInner] = [a > 0 ? fractionOf(Math.max(0, a - 0.6), depth[k]) : 0, fractionOf(b, depth[k])];
+				const [outer, inner] = [polygonAt(uOuter), polygonAt(uInner)];
 				const foot = j === list.length - 1 && c === cuts.length - 1;
 
-				shapes.push(`<path d="${band(outer, inner, k)}${slivers(outer, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k])) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null)}" fill="${colour}"/>`);
+				shapes.push(`<path d="${through(outer, inner, k, uOuter, uInner)}${slivers(outer, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k])) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null)}" fill="${colour}"/>`);
 			}
 		}
 	});
@@ -676,6 +811,47 @@ const drawBevel = (edges, given, runOn = null) => {
 };
 
 const CHAMFER = 4; // the least depth of the bevel of a chamfer (an edge shorter than 30 px)
+
+// Where two bevels meet in a corner, the stripes of the two edges that lie against each other (the same part of the way from the corner of the piece to the corner of its face) end in
+// the colours that each edge has over its whole length. Where the picture has one band running round the corner, the two colours differ a little (a pale band 24 of 255 apart, the top
+// left corner of the bottom right piece: "we should fix where the lines meet") and the corner line shows. So the two ends that lie against each other are moved halfway towards one
+// another, when they are 4 to 30 apart: that is a band that goes on round the corner (further apart is a bevel that is lit on one edge and not on the next: the picture has the step).
+// A stripe that is one colour along its edge takes the new colour whole (a move is 15 of 255 at the most, and a ramp is a gradient more in the file: 105 KB with them, 91 without), a ramp
+// has the colour moved at its end. (An edge of 30 px or less, a chamfer, and fills that are fitted to the picture later are left alone.)
+const blendCorners = (edges, stripes) => {
+	const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+	const plain = (list) => list && list.every((s) => typeof s.fill !== 'function' && (s.fill.flat || s.fill.c0));
+	const ends = (fill, atEnd) => rgb(fill.flat || (atEnd ? fill.c1 : fill.c0));
+	const ranges = (list) => { const foot = list[list.length - 1].to; return list.map((s, i) => [fractionOf(i ? list[i - 1].to : 0, foot), fractionOf(s.to, foot)]); };
+	const moved = stripes.map((list) => (plain(list) ? list.map((s) => ({ ...s, fill: { ...s.fill } })) : list));
+	const set = (s, atEnd, colour) => { s.fill = s.fill.flat ? { flat: hex(colour) } : { ...s.fill, [atEnd ? 'c1' : 'c0']: hex(colour) }; };
+
+	edges.forEach((e, k) => {
+		const next = (k + 1) % edges.length;
+		const [A, B] = [moved[k], moved[next]];
+
+		if (!plain(stripes[k]) || !plain(stripes[next]) || edgeLength(e) < 30 || edgeLength(edges[next]) < 30) { return; }
+
+		const [ra, rb] = [ranges(A), ranges(B)];
+		const [forA, forB] = [A.map(() => []), B.map(() => [])];
+
+		A.forEach((sa, i) => B.forEach((sb, j) => {
+			const overlap = Math.min(ra[i][1], rb[j][1]) - Math.max(ra[i][0], rb[j][0]);
+			const [ca, cb] = [ends(sa.fill, true), ends(sb.fill, false)];
+			const apart = Math.max(...ca.map((v, ch) => Math.abs(v - cb[ch])));
+
+			if (overlap > 0.02 && apart >= 4 && apart <= 30) { forA[i].push({ w: overlap, c: cb }); forB[j].push({ w: overlap, c: ca }); }
+		}));
+
+		const towards = (own, others) => { const w = others.reduce((s, o) => s + o.w, 0); return own.map((v, ch) => (v + others.reduce((s, o) => s + o.w * o.c[ch], 0) / w) / 2); };
+		const [endsA, startsB] = [A.map((s) => ends(s.fill, true)), B.map((s) => ends(s.fill, false))]; // (before any of them is moved: both sides of the corner meet the same colours)
+
+		A.forEach((s, i) => { if (forA[i].length) { set(s, true, towards(endsA[i], forA[i])); } });
+		B.forEach((s, j) => { if (forB[j].length) { set(s, false, towards(startsB[j], forB[j])); } });
+	});
+
+	return moved;
+};
 
 // a gear piece: the bevel of each edge is the stripes measured on the picture (bevelStripes); an edge too short to measure has the old rule, a lit band of two tones (6 px, then 10
 // more) where it faces the light, one band (13 px) where it faces away, a narrow one (8 px) between.
@@ -688,6 +864,8 @@ for (const piece of PIECES) {
 	bases.push(`<path d="${closed(edges)}"/>`);
 
 	const measured = edges.map((e) => bevelStripes(e));
+
+	edges.forEach((e, k) => { if (measured[k] && measured[k].taper && edgeLength(e) >= 30) { e.taper = measured[k].taper; } }); // (not a chamfer: it takes the stripes of its neighbour)
 	let runOn = null; // the edge whose stripes run on to a chamfer, and the chamfer
 	const flat = (fill) => (fill.flat ? fill : { flat: hex([1, 3, 5].map((i) => (parseInt(fill.c0.slice(i, i + 2), 16) + parseInt(fill.c1.slice(i, i + 2), 16)) / 2)) });
 	const stripes = edges.map((e, k) => {
@@ -731,10 +909,10 @@ for (const piece of PIECES) {
 
 		return measured[k] || fallback(e);
 	});
-	const face = drawBevel(edges, stripes, runOn);
+	const face = drawBevel(edges, blendCorners(edges, stripes), runOn);
 
 	shapes.push(shape(closed(face), outlinePoints(face), 2.5));
-	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
+	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5), false))}"/>`);
 }
 
 // The ridge between two faces of a crystal is a pair of thin lines in the picture: a bright yellow one on the side that faces the light and, right beside it (1 to 4 px), a dark red

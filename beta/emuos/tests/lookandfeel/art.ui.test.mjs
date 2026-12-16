@@ -574,3 +574,186 @@ test('emupedia-logo.svg has the thin lines along the foot of its bevels as stron
 	assert.ok(weak.length <= 56, `${summary}; ${weak.length} stand out less than 75 percent of the picture's (56 at most):\n${weak.join('\n')}`);
 	assert.ok(strong.length <= 18, `${summary}; ${strong.length} stand out more than 125 percent of the picture's (18 at most):\n${strong.join('\n')}`);
 });
+
+// The bevel of an edge is not always as wide along all of it: the upper edge of the notch on the right of the bottom right piece is 0 px wide where it leaves the top edge and 15 px
+// wide at the notch (the face and the outline are not parallel there), and the drawing gave it the same width all along, so the lines of the two edges that meet in the notch did not
+// meet ("we should fix where the lines meet marked in red boxes"). On four rows across that edge the foot of the bevel (where the colour steps up most, going in from the outline)
+// lies as deep in the drawing as in the picture, to 2 px.
+test('emupedia-logo.svg has the bevel of the upper notch edge of the bottom right piece as wide as the picture has it along the whole edge', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var raster = async function (src, shift) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1024;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(await load(src), shift[0], shift[1], 1024, 1024);
+
+			return context.getImageData(0, 0, 1024, 1024).data;
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		// going left from the clear ground at the right of the notch, the depth (from the first opaque pixel) where the luminance rises most between two pixels, 2 to 19 px in
+		var foot = function (data, y) {
+			var lum = function (x) { var i = (y * 1024 + x) * 4; return 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]; };
+			var opaque = function (x) { return data[(y * 1024 + x) * 4 + 3] >= 200; };
+			var x = 830;
+
+			while (x > 700 && !opaque(x)) { x--; }
+
+			var best = null;
+
+			for (var j = 2; j < 19; j++) {
+				var rise = lum(x - j - 1) - lum(x - j);
+
+				if (!best || rise > best.rise) { best = { depth: j + 0.5, rise: rise }; }
+			}
+
+			return best.depth;
+		};
+
+		return [622, 628, 634, 640].map(function (y) { return { y: y, picture: foot(png, y), drawing: foot(svg, y) }; });
+	}())`);
+
+	for (const row of result) {
+		assert.ok(Math.abs(row.picture - row.drawing) <= 2, `row ${row.y}: the foot of the bevel lies ${row.drawing} px in from the outline in the drawing, ${row.picture} in the picture`);
+	}
+});
+
+// Where two bevels meet in a corner and the picture has no step in colour across the line between them, the drawing has none either (reported, with a red box on the top left corner of
+// the bottom right piece: "we should fix where the lines meet"). The pale band along the top edge and the one along the arc next to it are one pale L in the picture (they differ by
+// 12 of 255 across the corner line at most), and the drawing had each in the mean colour of its own edge, 24 apart, so the corner line showed. Three points of the corner line, and
+// the pixels 2.2 px to either side of each (the drawing's corner line lies a little off the picture's).
+test('emupedia-logo.svg has no step in colour across the corner line where the pale bands of the top edge and the arc of the bottom right piece meet', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var raster = async function (src, shift) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1024;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(await load(src), shift[0], shift[1], 1024, 1024);
+
+			return context.getImageData(0, 0, 1024, 1024).data;
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		// the corner line runs from (670.9, 617.8) towards (675.5, 625.4); its unit normal is (0.86, -0.52)
+		var jump = function (data, f) {
+			var p = [670.9 + 4.6 * f, 617.8 + 7.6 * f];
+			var read = function (k) {
+				var x = Math.round(p[0] + 0.86 * k - 0.5);
+				var y = Math.round(p[1] - 0.52 * k - 0.5);
+				var i = (y * 1024 + x) * 4;
+
+				return [data[i], data[i + 1], data[i + 2]];
+			};
+			var a = read(-2.2);
+			var b = read(2.2);
+
+			return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+		};
+
+		return [0.55, 0.7, 0.85].map(function (f) { return { at: f, picture: jump(png, f), drawing: jump(svg, f) }; });
+	}())`);
+
+	for (const point of result) {
+		assert.ok(point.drawing <= 16, `${point.at} of the way along the corner line: the colour steps by ${point.drawing} of 255 across it in the drawing, ${point.picture} in the picture`);
+	}
+});
+
+// The pale line along the foot of a bevel is on every edge of a piece that has one in the picture (reported, with a red box on the slanted edge in the zigzag at the bottom of the bottom
+// right piece, picture beside it: "missing border highlight, make sure lines meet properly"). On this edge the picture has a pixel of pale line, 10 to 20 of 255 over the face, and the
+// cut into stripes had made it one stripe with the pixels of the face on either side of it, so the drawing had none. Five points along the edge, the profile going in from the outline:
+// the strongest pixel in the last 10 px over the mean of the 4 px that end the profile (the face), the mean over the five points in the drawing at least half of the picture's.
+test('emupedia-logo.svg has the pale line along the foot of the slanted edge in the zigzag of the bottom right piece, as the picture has it', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var raster = async function (src, shift) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = 1024;
+
+			var context = canvas.getContext('2d');
+
+			context.drawImage(await load(src), shift[0], shift[1], 1024, 1024);
+
+			return context.getImageData(0, 0, 1024, 1024).data;
+		};
+		var folder = 'assets/images/logos/emupedia/';
+		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var at = function (data, x, y) { return (Math.round(y) * 1024 + Math.round(x)) * 4; };
+		// the outline edge runs from (645, 805) to (686.7, 773.3); going in from it, towards the face, is (-0.605, -0.796)
+		var pale = function (data, f) {
+			var p = [645 + 41.7 * f, 805 - 31.7 * f];
+			var k0 = -4;
+
+			while (k0 < 10 && data[at(data, p[0] - 0.605 * k0, p[1] - 0.796 * k0) + 3] < 200) { k0++; }
+
+			var lum = [];
+
+			for (var k = 0; k < 24; k++) {
+				var i = at(data, p[0] - 0.605 * (k0 + k), p[1] - 0.796 * (k0 + k));
+
+				lum.push(0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]);
+			}
+
+			var face = (lum[20] + lum[21] + lum[22] + lum[23]) / 4;
+
+			return Math.max.apply(null, lum.slice(12, 22)) - face;
+		};
+		var points = [0.2, 0.35, 0.5, 0.65, 0.8];
+
+		return { picture: points.map(function (f) { return pale(png, f); }), drawing: points.map(function (f) { return pale(svg, f); }) };
+	}())`);
+	const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
+
+	assert.ok(mean(result.picture) >= 8, `the picture has a pale line of ${mean(result.picture).toFixed(1)} of 255 on average along this edge`);
+	assert.ok(mean(result.drawing) >= mean(result.picture) * 0.5, `the pale line along the foot of the slanted edge is ${result.drawing.map((v) => v.toFixed(0)).join(', ')} over the face in the drawing, ${result.picture.map((v) => v.toFixed(0)).join(', ')} in the picture`);
+});
