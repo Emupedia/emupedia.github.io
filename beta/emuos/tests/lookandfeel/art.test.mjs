@@ -846,7 +846,7 @@ test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<s
 
 	assert.ok(!/<image\b|data:image\//.test(svg), 'emupedia-logo.svg does not wrap a picture');
 	assert.ok(/<path\b/.test(svg) && /<linearGradient\b/.test(svg), 'emupedia-logo.svg is drawn with shapes that are shaded with gradients');
-	assert.ok(svg.length < 100 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`);
+	assert.ok(svg.length < 110 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`); // (the corners of the arcs are polylines too: 102 KB, up from 97, and no hairline of a stripe shows at them)
 });
 
 // The first vector logo was VectorCraft's trace of the picture: 344 shapes and 24 colours, edges that wobble, corners rounded off, and tone steps where the trace stacked flat
@@ -1571,9 +1571,51 @@ const simplified = (points) => {
 // the logo has none (nothing is covered beyond it), the old drawing had 4 places of them.
 test('emupedia-logo.svg has no hairline hole between the shapes of its bevels', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
-	const ridge = (fill) => fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0]);
-	const shapes =[...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].filter(([, , fill]) => !ridge(fill)).map(([, d]) => {
-		const polys = d.split('Z').filter(Boolean).map((part) => [...part.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((q) => [Number(q[1]), Number(q[2])]));
+	const ridge = (fill) => fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\s\S]*?</linearGradient>`)) || [''])[0]);
+	// (the arcs are flattened into chords of 1 px, 0.002 px off the circle: a path is lines and arcs, and the numbers of an arc are not corners)
+	const flatten = (d) => {
+		const polys = [];
+		let current = null;
+
+		for (const [, command, rest] of d.matchAll(/([MLAZ])([^MLAZ]*)/g)) {
+			const numbers = rest.trim().split(/[ ,]+/).filter(Boolean).map(Number);
+
+			if (command === 'M') {
+				current = [[numbers[0], numbers[1]]];
+				polys.push(current);
+			} else if (command === 'L') {
+				current.push([numbers[0], numbers[1]]);
+			} else if (command === 'A') {
+				const [radius, , , large, sweep, x, y] = numbers;
+				const [x0, y0] = current[current.length - 1];
+				const chord = Math.hypot(x - x0, y - y0);
+				const height = Math.sqrt(Math.max(0, radius * radius - (chord / 2) ** 2));
+				let pick = null;
+
+				for (const side of [1, -1]) { // (of the two circles through both ends, the one whose arc on the sweep side is large or small, as the flag says)
+					const [cx, cy] = [(x0 + x) / 2 + side * height * (-(y - y0) / chord), (y0 + y) / 2 + side * height * ((x - x0) / chord)];
+					const start = Math.atan2(y0 - cy, x0 - cx);
+					let end = Math.atan2(y - cy, x - cx);
+
+					if (sweep && end < start) { end += 2 * Math.PI; } else if (!sweep && end > start) { end -= 2 * Math.PI; }
+
+					if ((Math.abs(end - start) > Math.PI) === Boolean(large)) { pick = { cx, cy, start, end }; }
+				}
+
+				const steps = Math.max(2, Math.ceil(Math.abs(pick.end - pick.start) * radius));
+
+				for (let i = 1; i <= steps; i++) {
+					const angle = pick.start + (pick.end - pick.start) * i / steps;
+
+					current.push([pick.cx + radius * Math.cos(angle), pick.cy + radius * Math.sin(angle)]);
+				}
+			}
+		}
+
+		return polys;
+	};
+	const shapes = [...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].filter(([, , fill]) => !ridge(fill)).map(([, d]) => {
+		const polys = flatten(d);
 		const all = polys.flat();
 
 		return { polys, box: [Math.min(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[0])), Math.max(...all.map((q) => q[1]))] };
@@ -1590,7 +1632,16 @@ test('emupedia-logo.svg has no hairline hole between the shapes of its bevels', 
 
 		return w;
 	};
-	const covered = (x, y) => shapes.some((shape) => x >= shape.box[0] && x <= shape.box[2] && y >= shape.box[1] && y <= shape.box[3] && shape.polys.reduce((w, poly) => w + winding(poly, x, y), 0) !== 0);
+	// (the shapes by the squares of 8 px that their boxes touch, so that a point is tried against the few shapes near it)
+	const cells = new Map();
+
+	for (const shape of shapes) {
+		for (let i = Math.floor(shape.box[0] / 8); i <= Math.floor(shape.box[2] / 8); i++) {
+			for (let j = Math.floor(shape.box[1] / 8); j <= Math.floor(shape.box[3] / 8); j++) { cells.set(i * 4096 + j, [...(cells.get(i * 4096 + j) || []), shape]); }
+		}
+	}
+
+	const covered = (x, y) => (cells.get(Math.floor(x / 8) * 4096 + Math.floor(y / 8)) || []).some((shape) => x >= shape.box[0] && x <= shape.box[2] && y >= shape.box[1] && y <= shape.box[3] && shape.polys.reduce((w, poly) => w + winding(poly, x, y), 0) !== 0);
 	const holes = [];
 
 	for (const shape of shapes) {
@@ -1603,7 +1654,7 @@ test('emupedia-logo.svg has no hairline hole between the shapes of its bevels', 
 
 				const normal = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
 
-				for (const t of [0.25, 0.5, 0.75]) {
+				for (const t of length < 2 ? [0.5] : [0.25, 0.5, 0.75]) {
 					const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 					for (const side of [1, -1]) {
@@ -1912,7 +1963,8 @@ test('emupedia-logo.svg ends the bevel of the short bottom edge at the tip of th
 // in red box"). The bevel is mitred in proportion to the depth of each edge, and where a deep edge (17 px) meets a shallow one (8) the line along which the two edges' stripes meet
 // runs at a shallow angle to the shallow one: its rim of 1 px was cut into a tip of 2.9 to 4.6 px that stood out over the next edge's stripes at the outline corner, in a spike beyond it.
 // Now the rim is one width on every edge (RIM, RIM_U in the script), so its corners are the bisectors. At the four outline corners where the vertical and the slanted edge of the two top
-// pieces meet (270, 420.7; 368.9, 484.9; 750, 420.7; 651.1, 484.9) no rim stripe ends in a side longer than 2.2 px.
+// pieces meet (270, 420.7; 368.9, 484.9; 750, 420.7; 651.1, 484.9) no rim stripe ends in a side longer than 2.2 px. (The stripes inside the rim end on the straight line from the corner of the piece to the corner of the
+// face, the line that the user drew over the corners, "the red line is not followed"; the rim, drawn over them, ends along the bisector, so that the two rims make one outline.)
 test('emupedia-logo.svg has no rim stripe ending in a long tip at the outline corners of the two top pieces', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const quads = bevelQuadsIn(svg);
