@@ -1586,10 +1586,21 @@ test('emupedia-logo.svg lays the stripes of neighbouring edges side by side at t
 	// share a long side (the two long sides of a stripe are the first to the second corner and the fourth to the third)
 	const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 3;
 	const longSides = (q) => [[q.xy[0], q.xy[1]], [q.xy[3], q.xy[2]]];
-	const sharesSide = (p, q) => longSides(p).some(([a, b]) => longSides(q).some(([c, d]) => (near(a, c) && near(b, d)) || (near(a, d) && near(b, c))));
+	// (or their long sides lie on one line, to a pixel, over 5 px or more of it: a stripe that begins 0.6 px back in the band before it, with a tapered edge whose band ends along the
+	// straight line of the corner, has its end points further than 3 px from the band's)
+	const collinear = ([a, b], [c, d]) => {
+		const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+		const off = (p) => Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / length;
+		const along = (p) => ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / length;
+		const [s, e] = [along(c), along(d)].sort((x, y) => x - y);
+
+		return off(c) <= 1 && off(d) <= 1 && Math.min(length, e) - Math.max(0, s) >= 5;
+	};
+	const sharesSide = (p, q) => longSides(p).some(([a, b]) => longSides(q).some(([c, d]) => (near(a, c) && near(b, d)) || (near(a, d) && near(b, c)) || collinear([a, b], [c, d])));
 	const sameEdge = (p, q) => { const d = Math.abs(direction(p) - direction(q)) % Math.PI; return Math.min(d, Math.PI - d) < 0.01 || sharesSide(p, q); };
 	let total = 0;
 	let worst = { area: 0, p: '', q: '' };
+	const pairs = [];
 
 	assert.ok(quads.length >= 150, `${quads.length} stripes`);
 
@@ -1602,13 +1613,14 @@ test('emupedia-logo.svg lays the stripes of neighbouring edges side by side at t
 
 			if (a > 0.3) {
 				total += a;
+				pairs.push({ area: a, p: quads[i].d, q: quads[j].d });
 
 				if (a > worst.area) { worst = { area: a, p: quads[i].d, q: quads[j].d }; }
 			}
 		}
 	}
 
-	assert.ok(total < 10, `stripes of different edges lie over one another by ${total.toFixed(1)} px2 in all`);
+	assert.ok(total < 10, `stripes of different edges lie over one another by ${total.toFixed(1)} px2 in all, the largest pairs: ${pairs.sort((x, y) => y.area - x.area).slice(0, 6).map((x) => x.area.toFixed(1) + ' px2 ' + x.p.slice(0, 60) + ' and ' + x.q.slice(0, 60)).join('; ')}`);
 	assert.ok(worst.area < 2.5, `two stripes of different edges overlap by ${worst.area.toFixed(1)} px2: ${worst.p} and ${worst.q}`);
 });
 
@@ -1763,16 +1775,20 @@ test('emupedia-logo.svg has the thin lines at the foot of two edges that meet at
 		const alongOf = (p) => (p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1];
 
 		return quads
-			.filter((q) => Math.abs((q.p[1][0] - q.p[0][0]) * d[1] - (q.p[1][1] - q.p[0][1]) * d[0]) < 1 && Math.hypot(q.p[1][0] - q.p[0][0], q.p[1][1] - q.p[0][1]) > length * 0.45 && q.p.every((p) => depthOf(p) > -1 && depthOf(p) < 24 && alongOf(p) > -30 && alongOf(p) < length + 30)) // (the stripes end in the mitres at the corners, which lie up to the depth of the bevel past the ends of the outline edge)
+			.filter((q) => Math.abs((q.p[1][0] - q.p[0][0]) * d[1] - (q.p[1][1] - q.p[0][1]) * d[0]) < 7 && Math.hypot(q.p[1][0] - q.p[0][0], q.p[1][1] - q.p[0][1]) > length * 0.45 && q.p.every((p) => depthOf(p) > -1 && depthOf(p) < 30 && alongOf(p) > -45 && alongOf(p) < length + 45)) // (the stripes end in the mitres at the corners, which lie up to the depth of the bevel past the ends of the outline edge)
 			.map((q) => ({ ...q, depth: Math.max(depthOf(q.p[2]), depthOf(q.p[3])) }))
 			.sort((p, q) => p.depth - q.depth);
 	};
 	// how wide the run of thin stripes at the foot is (the lines: dark, orange, pale, however many the edge has): from the inner side of the last thick stripe to the foot. The two
 	// edges of a corner have the lines in the same place when the runs are as wide.
+	// (from the outer side of the first thin stripe of the run at the end: an edge that lies askew to the picture's has its band drawn with more corners than four, and it is not among the
+	// quadrilaterals, so the run is measured from the thin stripes themselves)
 	const zoneWidth = (stripes) => {
-		const band = stripes.map((q, i) => ({ q, i })).filter(({ q, i }) => i > 0 && q.thick > 2.2).pop();
+		let first = stripes.length;
 
-		return band ? stripes[stripes.length - 1].depth - band.q.depth : null;
+		while (first > 1 && stripes[first - 1].thick <= 2.2) { first--; }
+
+		return first < stripes.length && first > 0 ? stripes[stripes.length - 1].depth - (stripes[first].depth - stripes[first].thick) : null;
 	};
 	const corners = [
 		['the vertical and the slanted edge', [[505, 831.6], [505, 730.9], [-1, 0]], [[411.1, 908], [505, 831.6], [-0.631, -0.776]]],

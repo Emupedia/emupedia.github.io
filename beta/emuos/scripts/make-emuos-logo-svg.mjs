@@ -35,6 +35,7 @@ const LIGHT = [-0.5, -0.87]; // unit vector to the light: up and to the left
 const BASE = '#ee8300'; // under the bevel, so that no seam between two facets lets the page through
 const BLEND_MAX = 36; // the ends of two bands that lie against each other at a corner are moved towards one another when they are 4 to this many of 255 apart
 const PIN_FLAT = 8; // a stripe of one colour becomes a ramp where its end is more than this far (of 255) from the picture at the corner (a ramp is a gradient more in the file)
+const PIN_FAR = 40; // the farthest (of 255) the picture's colour at a corner may be from the stripe's end for the end to be pinned to it
 const PIN_MIN = 6; // a ramp has its end colour set where it is this far or more from the picture at the corner
 const PLATEAU = 10; // the face is one colour to this many of 255 over the last stretch of the profile ...
 const PLATEAU_RUN = 5; // ... of this many px or more
@@ -699,10 +700,52 @@ const bevelStripes = (e, rim = 0, around = null) => { // rim: the number of px t
 
 	const [from, to] = [edgeAt(e, 0.26), edgeAt(e, 0.74)];
 
+	// The depths were read from where the piece begins in the picture, which lies `start` px off the drawn edge along the normal, and not the same at every row: the drawn outline is
+	// regular (every seam GAP wide, the slanted edges at one angle) and lies up to 3 px off the picture's, and askew to it. Drawn from the drawn edge, the lines lay that far from the
+	// picture's: at the peak of the left side piece the foot line of one slope ended 2 px above that of the other, in the picture they meet, and the lines of the long slanted edge at the
+	// bottom of that piece ended 3 to 4 px past the picture's at its corners ("don't ever leave stuff as not fixed": the boxes on the peak, the kink, the tip and the right corner). So the
+	// stripes are moved to where they lie in the picture: all of them, after the rim, by the offset in the middle of the edge (the first bands take up the difference, the thin lines at the foot
+	// keep their width), and where the offset is not the same at the two ends the edge gets a taper that puts its foot where the
+	// picture's is at each end.
+	let drawn = taper;
+
+	if (!rim) {
+		const [mt, ms] = [rows.reduce((s, r) => s + r.t, 0) / rows.length, rows.reduce((s, r) => s + r.start, 0) / rows.length];
+		const slope = rows.reduce((s, r) => s + (r.t - mt) * (r.start - ms), 0) / Math.max(1e-9, rows.reduce((s, r) => s + (r.t - mt) ** 2, 0));
+		const startAt = (t) => ms + slope * (t - mt);
+		const shift = startAt(0.5);
+		const foot = parts[parts.length - 1].drawTo;
+		const absolute = (taper || [1, 1]).map((s, i) => foot * s + startAt(i)); // (the foot at each end, from the drawn edge)
+
+		if (foot + shift >= 4 && parts.length > 1) {
+			const ends = absolute.map((f) => Math.min(3, Math.max(0.12, f / (foot + shift))));
+
+			const axis = Math.min(Math.abs(e.d[0]), Math.abs(e.d[1])) < Math.sin(3.5 * Math.PI / 180); // (an edge within 3.5 degrees of vertical or horizontal keeps its lines parallel to it: they are exactly so, like its outline)
+
+			drawn = taper || (!axis && !e.arc && ends.some((s) => Math.abs(s - 1) >= TILT_MIN)) ? ends : null; // (an arc has no taper: its circle is moved in as a whole)
+
+			if (Math.abs(shift) >= SHIFT_MIN) {
+				// (the stripes keep their place in the proportions of the bevel, so that at a corner they face the stripes of the next edge that they faced: the body is scaled to the new foot, the ring at the foot is moved with it)
+				const [rimEnd, newFoot] = [parts[0].drawTo, foot + shift];
+				const [rigid, bodyOld, bodyNew] = [ringOf(foot), foot - ringOf(foot) - rimEnd, newFoot - ringOf(newFoot) - rimEnd]; // (the ring at the foot keeps its spacing: the polygons scale the body and keep the ring, so every stripe keeps its place in u)
+				let before = rimEnd;
+
+				parts.forEach((stripe, i) => {
+					if (i === 0) { return; }
+
+					const moved = bodyOld > 0.5 && stripe.drawTo <= foot - rigid + 1e-9 ? rimEnd + ((stripe.drawTo - rimEnd) * bodyNew) / bodyOld : newFoot - (foot - stripe.drawTo);
+
+					stripe.drawTo = Math.max(before + 0.5, moved);
+					before = stripe.drawTo;
+				});
+			}
+		}
+	}
+
 	const result = parts.map((stripe) => {
 		// (a pixel of its own is a line of 1 px, which Chrome draws between two pixels, and is blurred again: it is pushed away from its neighbours once more, as the whole profile was)
 		const lone = stripe.to - stripe.from === 1 && isolated.has(stripe.from);
-		const range = (m) => [0, 1, 2].map((ch) => (lone ? Math.max(0, Math.min(255, m[stripe.from][ch] + HL_BOOST * (m[stripe.from][ch] - (m[stripe.from - 1][ch] + m[stripe.from + 1][ch]) / 2))) : m.slice(stripe.from, stripe.to).reduce((s, v) => s + v[ch], 0) / (stripe.to - stripe.from)));
+		const range = (m) => [0, 1, 2].map((ch) => (lone ? Math.max(0, Math.min(255, LINE_CAP === null ? 255 : raw[stripe.from][ch] + LINE_CAP, m[stripe.from][ch] + HL_BOOST * (m[stripe.from][ch] - (m[stripe.from - 1][ch] + m[stripe.from + 1][ch]) / 2))) : m.slice(stripe.from, stripe.to).reduce((s, v) => s + v[ch], 0) / (stripe.to - stripe.from)));
 		const [c0, c1] = [range(startMean), range(endMean)];
 		const depth = (stripe.from + stripe.to) / 2;
 
@@ -713,7 +756,7 @@ const bevelStripes = (e, rim = 0, around = null) => { // rim: the number of px t
 		return { to: stripe.drawTo, fill: { x1: a[0], y1: a[1], x2: b[0], y2: b[1], c0: hex(c0), c1: hex(c1) } };
 	});
 
-	result.taper = taper; // (null, or how wide the bevel is at the start and at the end of the edge, as a fraction of its width in the middle)
+	result.taper = drawn; // (null, or how wide the bevel is at the start and at the end of the edge, as a fraction of its width in the middle)
 
 	return result;
 };
@@ -791,6 +834,11 @@ const insetAt = (edges, depths, u) => {
 // parts add up): one BLEED px wide across its end corner line into the stripe of the next edge, which is drawn after it and covers it again (the first edge reaches back across its start
 // into the last edge, which is drawn last), and, on the last stripe of an edge, one FACE_BLEED px deep under the face, which is drawn after all stripes. The sliver across a corner line is
 // that line moved along the next edge (its polygon of the stripe's own depth), so that it is BLEED px wide, up to 3 px.
+const SHIFT_MIN = 0.4; // the least offset (px) between the picture's edge and the drawn one, in the middle, that moves the stripes
+const TILT_MIN = 0.08; // the least difference of the foot from the middle one, at an end of an edge, as a fraction of it, that gives the edge a taper
+const CHORD_CONTRAST = 30; // how far apart (of 255) the last bands of the two edges must be for a corner to be made straight
+const CHORD_BEND = 0.6; // how far (px) the corner line of two edges must bend, at the end of the body, to be made straight
+const LINE_CAP = 11; // a pale line of one pixel is drawn at most this much (of 255) brighter than the picture's own pixel: sharpened twice it was 17 over, white against the arc's pale 233
 const BLEED = 0.6;
 const FACE_BLEED = 0.8;
 const tangent = (e, atEnd) => { // the unit direction of an edge, travelling from a to b, at its start or at its end
@@ -887,18 +935,116 @@ const drawBevel = (edges, given, runOn = null) => {
 	const levels = [...new Set([RIM_U, BODY, 1, ...stripes.flatMap((list, k) => list.map((s) => fractionOf(s.to, depth[k], rimAt(k, depth[k]))))])].sort((p, q) => p - q);
 	const bent = (k) => [k - 1, k, k + 1].some((i) => edges[(i + edges.length) % edges.length].taper);
 	const sag = (from, to, p) => Math.abs(cross(sub(to, from), sub(p, from))) / Math.max(1e-9, Math.hypot(...sub(to, from))); // how far p is off the line from `from` to `to`
-	const through = (outer, inner, k, uOuter, uInner) => { // the band of edge k with the end sides through the corners of the levels between the two polygons
+	const through = (outer, inner, k, uOuter, uInner, straightA = false, straightB = false) => { // the band of edge k with the end sides through the corners of the levels between the two polygons (straight: an end that lies on a chord)
 		let mids = bent(k) ? levels.filter((u) => u > uOuter + 1e-6 && u < uInner - 1e-6).map((u) => polygonAt(u)) : [];
 
 		// (only where a corner is off its chord by half a pixel or more: every point is bytes in the file)
-		if (!mids.some((m) => sag(outer[k].b, inner[k].b, m[k].b) >= 0.5 || sag(outer[k].a, inner[k].a, m[k].a) >= 0.5)) { mids = []; }
+		if (!mids.some((m) => (!straightB && sag(outer[k].b, inner[k].b, m[k].b) >= 0.5) || (!straightA && sag(outer[k].a, inner[k].a, m[k].a) >= 0.5))) { mids = []; }
 
-		return mids.length ? 'M' + pt(outer[k].a) + edgeTo(outer[k], outer[k].b) + mids.map((m) => 'L' + pt(m[k].b)).join('') + 'L' + pt(inner[k].b) + edgeTo(inner[k], inner[k].a) + [...mids].reverse().map((m) => 'L' + pt(m[k].a)).join('') + 'Z' : band(outer, inner, k);
+		return mids.length ? 'M' + pt(outer[k].a) + edgeTo(outer[k], outer[k].b) + (straightB ? '' : mids.map((m) => 'L' + pt(m[k].b)).join('')) + 'L' + pt(inner[k].b) + edgeTo(inner[k], inner[k].a) + (straightA ? '' : [...mids].reverse().map((m) => 'L' + pt(m[k].a)).join('')) + 'Z' : band(outer, inner, k);
 	};
 
 	polygons.clear();
 	const again = []; // the shapes that are drawn a second time, over the rest
+	// Where two edges of very different depths meet (18 px and 7: the lower left corner of the top left piece, 2.3 px of bend) the corner line of the bevel is not straight: it runs
+	// proportionally over the body, then the ring of 3 px at the foot has the same width on both edges and turns it towards the bisector, so the gold band of the deep edge ended in a wedge
+	// that reached 2 px below the line from the corner of the piece to the corner of its face, into the band of the shallow one ("this doesn't seems fixed, follow the red line slope
+	// example": the picture's bands meet along that straight line, and its thin lines of the two edges begin where the other ones end). So at a corner that bends CHORD_BEND or more the
+	// stripes of the body of both edges end along that straight line (from the end of the rim to the corner of the face), each edge keeping its own depth lines. The thin lines of the ring
+	// keep the corner line that they had (the same 3 px of both edges meet one to one, as in the picture: the red line of the shallow edge begins where the red line of the deep one is, not
+	// 7 px back along the chord, in a tip that stood out past it: "problem meeting lines, 1 of them exceeds the size"), and the part of the shallow edge's side that no stripe reaches
+	// then, a triangle between the chord, the end of the deep edge's body and the end of the shallow edge's, is filled with the shallow edge's last band (the picture has its band there).
+	// Only where the two last bands differ (CHORD_CONTRAST of 255 or more: the gold of the vertical edge against the orange of the slanted one): where they are one colour the dip is not seen,
+	// and the straight corner made a tooth where the thin lines turn it (the two bottom pieces, where the vertical edge meets the slanted one: "small problems", four red boxes).
+	const bandOf = (i) => { // the colour of the last band of edge i, the stripe that holds the end of its body
+		const body = depth[i] - ring(depth[i]);
+		const s = stripes[i].find((s, n) => (n ? stripes[i][n - 1].to : 0) < body - 0.01 && s.to >= body - 0.01);
+
+		if (!s || typeof s.fill === 'function') { return null; }
+
+		const hexes = s.fill.flat ? [s.fill.flat] : [s.fill.c0, s.fill.c1];
+
+		return [1, 3, 5].map((c) => hexes.reduce((sum, h) => sum + parseInt(h.slice(c, c + 2), 16), 0) / hexes.length);
+	};
+	const chords = edges.map((e, k) => {
+		const next = (k + 1) % edges.length;
+
+		if (runOn || e.arc || edges[next].arc) { return null; }
+
+		const [bandA, bandB] = [bandOf(k), bandOf(next)];
+
+		if (!bandA || !bandB || Math.max(...bandA.map((v, c) => Math.abs(v - bandB[c]))) < CHORD_CONTRAST) { return null; }
+
+		const [rim, body, face] = [RIM_U, BODY, 1].map((u) => polygonAt(u)[k].b);
+		const length = Math.hypot(...sub(face, rim));
+
+		return length > 1e-6 && Math.abs(cross(sub(face, rim), sub(rim, body))) / length >= CHORD_BEND ? { arc: false, p: rim, d: unit(sub(face, rim)) } : null;
+	});
+	const lineAt = (k, u) => { // the line that edge k has in the polygon at level u (insetAt: a tapered edge has no rim, its taper is for the body only and its ring keeps its width)
+		const [e, foot] = [edges[k], depth[k]];
+
+		if (!e.taper) { return offsetOf(e, depthAt(u, foot, rimAt(k, foot))); }
+
+		return offsetOf({ ...e, taper: e.taper.map((s) => Math.max(0, (foot * s - ringOf(foot)) / (foot - ringOf(foot)))) }, depthAt(u, foot, 0), true, fixedAt(u, foot, 0));
+	};
+	const alongChords = (polygon, k, u) => { // the polygon's edge k with its two ends on the chords of its corners
+		const [start, end] = [chords[(k + edges.length - 1) % edges.length], chords[k]];
+
+		if (!start && !end) { return polygon; }
+
+		// (in the rim the corner lines are the bisectors: the chord carried back there, to the overlap of a stripe that begins at the end of the rim, can leave the piece, past the outline of the
+		// next edge, and throw the end of the stripe out in a spike. Then the overlap ends where its line meets that outline: it stays a line parallel to the edge, a line that is nearly
+		// vertical stays exactly so, and the end lies a little off the chord, 0.3 px at the most)
+		const own = lineAt(k, u);
+		const rim = u < RIM_U + 1e-9;
+		const [before, after] = [(k + edges.length - 1) % edges.length, (k + 1) % edges.length];
+		const corner = (chord, was, neighbour) => {
+			const p = meet(own, chord, was);
+
+			return rim && dot(sub(p, edges[neighbour].a), edges[neighbour].nIn) < 0 ? meet(own, { arc: false, p: edges[neighbour].a, d: edges[neighbour].d }, was) : p;
+		};
+
+		return polygon.map((m, i) => (i === k ? { ...m, a: start ? corner(start, m.a, before) : m.a, b: end ? corner(end, m.b, after) : m.b } : m));
+	};
 	const order = [...stripes.keys()].sort((p, q) => (runOn && q === runOn.chamfer ? 1 : 0) - (runOn && p === runOn.chamfer ? 1 : 0)); // the chamfer first, so that the stripes that run on to it lie over it
+	// (a fill that is fitted to the picture is fitted once for the whole stripe, so that its two pieces, when it is cut, have one colour; the plugs below use the same colour)
+	const colours = stripes.map((list, k) => list.map((s, j) => {
+		const from = j ? list[j - 1].to : 0;
+
+		return paint(typeof s.fill === 'function' ? s.fill(polygonAt(from > 0 ? fractionOf(Math.max(0, from - 0.6), depth[k], rimAt(k, depth[k])) : 0), polygonAt(fractionOf(s.to, depth[k], rimAt(k, depth[k]))), k) : s.fill);
+	}));
+
+	const deepest = chords.map(() => -1); // at each straight corner, the edge whose body ends nearer the face
+	const plugs = []; // [{ edge: the deep edge, shape }]: a plug is drawn under the stripes, or, where the deep edge is drawn before the shallow one, right after the deep edge: its sliver across the chord (0.6 px, a seam cover) would lie over the plug, a step in the line
+
+	chords.forEach((chord, k) => { // the plug at each straight corner, drawn after the stripes
+		if (!chord) { return; }
+
+		const next = (k + 1) % edges.length;
+		const ends = [k, next].map((i) => ({ i, p: meet(lineAt(i, BODY), chord, chord.p) })).sort((x, y) => dot(sub(x.p, chord.p), chord.d) - dot(sub(y.p, chord.p), chord.d));
+		const [shallow, deep] = ends; // (the edge whose body ends nearer the rim, and the one whose body ends nearer the face)
+
+		deepest[k] = deep.i;
+		const body = depth[shallow.i] - ring(depth[shallow.i]);
+		const list = stripes[shallow.i];
+		const j = list.findIndex((s, n) => (n ? list[n - 1].to : 0) < body - 0.01 && s.to >= body - 0.01);
+
+		if (j < 0) { return; }
+
+		// (the corner of the triangle on the chord is moved back 0.8 px, under the band, which is drawn over it: the two are one colour, and no seam of the base shows between them)
+		const corner = polygonAt(BODY)[k].b;
+		const toDeep = mul([chord.d[1], -chord.d[0]], dot(sub(corner, chord.p), [chord.d[1], -chord.d[0]]) > 0 ? -0.4 : 0.4); // (0.4 px under the band of the deep edge, which is drawn over it: no seam of the base shows along the chord)
+
+		const triangle = [add(sub(shallow.p, mul(chord.d, 0.8)), toDeep), add(deep.p, toDeep), corner];
+		const middle = mul(add(add(triangle[0], triangle[1]), triangle[2]), 1 / 3);
+		const grown = triangle.map((p) => add(p, mul(unit(sub(p, middle)), 0.35))); // (0.35 px larger all round: no hole of the base where the plug meets the thin lines of the ring)
+
+		plugs.push({ deep: deep.i, shallow: shallow.i, tapered: !!(edges[deep.i].taper || edges[shallow.i].taper), shape: `<path d="M${grown.map(pt).join('L')}Z" fill="${colours[shallow.i][j]}"/>` });
+	});
+
+	const place = (edge) => order.indexOf(edge);
+
+	shapes.push(...plugs.filter((p) => p.tapered || place(p.deep) > place(p.shallow)).map((p) => p.shape));
 
 	order.forEach((k) => {
 		const list = stripes[k];
@@ -913,9 +1059,7 @@ const drawBevel = (edges, given, runOn = null) => {
 
 				if (i >= 0) { cuts.splice(i, 1, [cuts[i][0], at], [at, cuts[i][1]]); }
 			}
-			const fill = list[j].fill;
-			// (a fill that is fitted to the picture is fitted once for the whole stripe, so that its two pieces, when it is cut, have one colour)
-			const colour = paint(typeof fill === 'function' ? fill(polygonAt(from > 0 ? fractionOf(Math.max(0, from - 0.6), depth[k], rimAt(k, depth[k])) : 0), polygonAt(fractionOf(to, depth[k], rimAt(k, depth[k]))), k) : fill);
+			const colour = colours[k][j];
 
 			for (let c = cuts.length - 1; c >= 0; c--) {
 				const [a, b] = cuts[c];
@@ -937,15 +1081,41 @@ const drawBevel = (edges, given, runOn = null) => {
 					}
 				}
 
+				const straight = [false, false]; // (the ends of this piece that lie on a chord)
+
+				if (b > rimAt(k, depth[k]) + 0.01 && uInner <= BODY + 1e-9) { [outer, inner] = [alongChords(outer, k, uOuter), alongChords(inner, k, uInner)]; straight[0] = !!chords[(k + edges.length - 1) % edges.length]; straight[1] = !!chords[k]; } // (the body only: not the rim, whose corners run along the bisectors, nor the ring)
+
+				// A ring stripe that begins 0.6 px back in the body, at a corner whose body ends along the chord, has that overlap cut off along the chord: the body is no longer drawn over
+				// the end of it, and it stood out below the chord in a tooth 0.6 px wide (the dark red line of the vertical edge of the top right piece, at its corner).
+				let corners = '';
+				const bleeding = outer; // (the slivers across the end line are made from the outer level with its ends on the ring line: a line that runs along the next edge, as the cut across the overlap does, throws them 3 px along it)
+				const before = (k + edges.length - 1) % edges.length;
+				const [chordA, chordB] = [deepest[before] === k ? chords[before] : null, deepest[k] === k ? chords[k] : null]; // (only the deeper edge of a corner: the lines of the shallow one begin on the ring line)
+
+				if ((chordA || chordB) && a > 0 && Math.abs(a - body) <= 0.01 && uOuter < BODY - 1e-9) {
+					// the overlap of the quad ends on the chord, and what that cut takes from the stripe's own end is added back as a triangle on the ring line (a part of the path)
+					const [own, over] = [polygonAt(BODY), alongChords(outer, k, uOuter)];
+					const ownLine = lineAt(k, BODY);
+					const back = (from, to) => { const p = meet({ arc: false, p: from, d: unit(sub(to, from)) }, ownLine, from); return 'M' + pt(p) + 'L' + pt(chordB && from === over[k].b ? own[k].b : own[k].a) + 'L' + pt(to) + 'Z'; };
+
+					if (chordB) { corners += back(over[k].b, inner[k].b); }
+
+					if (chordA) { corners += back(over[k].a, inner[k].a); }
+
+					outer = over.map((m, i) => (i === k ? { ...m, a: chordA ? m.a : outer[k].a, b: chordB ? m.b : outer[k].b } : m));
+				}
+
 				const foot = j === list.length - 1 && c === cuts.length - 1;
 
-				const drawn = `<path d="${through(outer, inner, k, uOuter, uInner)}${slivers(outer, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k], rimAt(k, depth[k]))) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null)}" fill="${colour}"/>`;
+				const drawn = `<path d="${through(outer, inner, k, uOuter, uInner, straight[0], straight[1])}${corners}${slivers(bleeding, inner, k, foot ? polygonAt(fractionOf(b + FACE_BLEED, depth[k], rimAt(k, depth[k]))) : null, runOn && k === runOn.edge && a >= 2 ? offsetOf(edges[runOn.chamfer], 1) : null)}" fill="${colour}"/>`;
 
 				shapes.push(drawn);
 
 				if (runOn && k === runOn.chamfer && j === 0) { again.push(drawn); }
 			}
 		}
+
+		shapes.push(...plugs.filter((p) => !p.tapered && p.deep === k && place(p.shallow) > place(k)).map((p) => p.shape)); // (right after the deep edge: over its slivers, under the stripes of the shallow one)
 	});
 
 	// The rim of the chamfer is drawn again over everything: the stripes of the bottom edge run on over the chamfer and, where they end at the foot of its outline, a needle of the band
@@ -1025,7 +1195,7 @@ const pinCorners = (edges, stripes) => {
 				const own = rgb(s.fill.flat || (atEnd ? s.fill.c1 : s.fill.c0));
 				const apart = Math.max(...own.map((v, ch) => Math.abs(v - sample[ch])));
 
-				if (apart > 40) { return; } // (further off, the drawing's corner lies off the picture's and the sample is of the next edge's band)
+				if (apart > PIN_FAR) { return; } // (further off, the drawing's corner lies off the picture's and the sample is of the next edge's band)
 
 				if (s.fill.flat) {
 					if (apart > PIN_FLAT && s.fill.axis) { s.fill = { x1: s.fill.axis[0], y1: s.fill.axis[1], x2: s.fill.axis[2], y2: s.fill.axis[3], c0: atEnd ? s.fill.flat : hex(sample), c1: atEnd ? hex(sample) : s.fill.flat }; }
@@ -1034,6 +1204,63 @@ const pinCorners = (edges, stripes) => {
 				}
 			});
 		});
+	});
+
+	return moved;
+};
+
+// The thin lines at the foot of two bevels that meet in a corner are one line in the picture, going round it, in one colour; each edge's has the mean colour of its own end (a ramp from the
+// middle of the edge to its end), so at a corner the two lines lay against each other in different colours: a pale line against an orange one (the right piece at the bottom, where the
+// pale line of its vertical edge meets the line of the slanted one: "small problems", boxes on the inner corners, and in 25 more corners, from 40 to 216 of 255 apart). So where two thin
+// stripes of the ring face each other and their ends are more than BLEND_MAX apart, the darker end is moved MEET of the way to the brighter one, which stays (the picture's foot line is bright at the corner, and goes on bright round it: its colour there is read to see that
+// the stripes are the line, 1 px in along the first edge, and not the band of the next edge): they meet in about one colour, and no line is weakened where it is right.
+const MEET = 0.85;
+const MEET_APART = 100; // the least distance (of 255) between two facing ends for the nearer one to be followed
+const meetLines = (edges, stripes) => {
+	const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+	const plain = (list) => list && list.every((s) => typeof s.fill !== 'function' && (s.fill.flat || s.fill.c0));
+	const feet = stripes.map((list) => (list && list.length ? list[list.length - 1].to : 1));
+	const ends = (fill, atEnd) => rgb(fill.flat || (atEnd ? fill.c1 : fill.c0));
+	const rangesOf = (list, e) => { const foot = list[list.length - 1].to; const rim = e.taper ? 0 : rimOf(foot); return list.map((s, i) => [fractionOf(i ? list[i - 1].to : 0, foot, rim), fractionOf(s.to, foot, rim)]); };
+	const moved = stripes.map((list) => (plain(list) ? list.map((s) => ({ ...s, fill: { ...s.fill } })) : list));
+	const ramp = (s, atEnd, colour) => { // a stripe of one colour becomes a ramp that has the new colour at that end (it needs its axis)
+		if (s.fill.flat) {
+			if (!s.fill.axis) { return false; }
+
+			s.fill = { x1: s.fill.axis[0], y1: s.fill.axis[1], x2: s.fill.axis[2], y2: s.fill.axis[3], c0: atEnd ? s.fill.flat : hex(colour), c1: atEnd ? hex(colour) : s.fill.flat };
+		} else { s.fill = { ...s.fill, [atEnd ? 'c1' : 'c0']: hex(colour) }; }
+
+		return true;
+	};
+
+	edges.forEach((e, k) => {
+		const next = (k + 1) % edges.length;
+		const [A, B] = [moved[k], moved[next]];
+
+		if (!plain(stripes[k]) || !plain(stripes[next]) || edgeLength(e) < 30 || edgeLength(edges[next]) < 30 || e.arc || edges[next].arc) { return; }
+
+		const [ra, rb] = [rangesOf(A, e), rangesOf(B, edges[next])];
+
+		A.forEach((sa, i) => B.forEach((sb, j) => {
+			const [from, to] = [Math.max(ra[i][0], rb[j][0]), Math.min(ra[i][1], rb[j][1])];
+			const [ca, cb] = [ends(sa.fill, true), ends(sb.fill, false)];
+			const apart = Math.max(...ca.map((v, ch) => Math.abs(v - cb[ch])));
+			const thin = (list, n, e2) => { const foot = list[list.length - 1].to; return list[n].to - (n ? list[n - 1].to : 0) < 2.5 && list[n].to > foot - 3.5; };
+
+			if (to - from <= 0.02 || i !== A.length - 1 || j !== B.length - 1 || apart <= MEET_APART || !thin(A, i, e) || !thin(B, j, edges[next])) { return; } // (the last stripe of each: the foot line, the one line that goes round the corner; the others face a line of another kind where the two edges have theirs at different depths)
+
+			const corner = insetAt(edges, feet, (from + to) / 2)[k].b;
+			const sample = colourSoft(sub(corner, mul(tangent(e, true), 1)));
+			const [dA, dB] = [ca, cb].map((own) => Math.max(...sample.map((v, ch) => Math.abs(v - own[ch]))));
+
+			if (Math.min(dA, dB) > 70) { return; } // (the sample is far from both: it is the band of the next edge, the drawing's corner lies off the picture's)
+
+			const toward = (own, goal) => own.map((v, ch) => v + (goal[ch] - v) * MEET);
+
+			const light = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+
+			if (light(ca) >= light(cb)) { ramp(sb, false, toward(cb, ca)); } else { ramp(sa, true, toward(ca, cb)); } // (the end that is nearer the picture's colour stays: a line is not weakened where it is right)
+		}));
 	});
 
 	return moved;
@@ -1101,7 +1328,7 @@ for (const piece of PIECES) {
 
 		return measured[k] || fallback(e);
 	});
-	const face = drawBevel(edges, pinCorners(edges, blendCorners(edges, stripes)), runOn);
+	const face = drawBevel(edges, meetLines(edges, pinCorners(edges, blendCorners(edges, stripes))), runOn);
 
 	shapes.push(shape(closed(face), outlinePoints(face), 2.5));
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5), false))}"/>`);
