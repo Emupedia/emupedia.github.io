@@ -846,7 +846,7 @@ test('favicon.ico and apple-touch-icon.png hold the pictures of emupedia-logo-<s
 
 	assert.ok(!/<image\b|data:image\//.test(svg), 'emupedia-logo.svg does not wrap a picture');
 	assert.ok(/<path\b/.test(svg) && /<linearGradient\b/.test(svg), 'emupedia-logo.svg is drawn with shapes that are shaded with gradients');
-	assert.ok(svg.length < 110 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`); // (the corners of the arcs are polylines too: 100 KB, up from 97, and no hairline of a stripe shows at them)
+	assert.ok(svg.length < 110 * 1024, `emupedia-logo.svg is ${(svg.length / 1024).toFixed(0)} KB, the page loads it as its icon`); // (the corners of the arcs are polylines too: 101 KB, up from 97, and no hairline of a stripe shows at them)
 });
 
 // The first vector logo was VectorCraft's trace of the picture: 344 shapes and 24 colours, edges that wobble, corners rounded off, and tone steps where the trace stacked flat
@@ -917,7 +917,7 @@ test('emupedia-logo.svg is clean geometry: straight lines, circular arcs and cir
 // The logo is symmetric about a vertical line, and so is the drawing: the left half is drawn and the right half is its mirror image, to the corner (scripts/make-emuos-logo-svg.mjs;
 // the picture it was measured on is not symmetric, its halves differ by up to 8 px). What is not mirrored is the "e": its bar, which is joined to the piece at the side on the right,
 // and the cuts that make its mouth (that piece ends in the flat bottom edge of the bar, and the piece at the bottom right has a flat top; on the left the pieces are cut by a slanted
-// seam). Without them the logo would be a gear with a bar, not a spiky letter. The thin outline that runs along the outside of every shape has one path or circle for each piece,
+// seam). Without them the logo would be a gear with a bar, not a spiky letter. The bases that lie under the stripes (the outline of every shape) have one path or circle for each piece,
 // crystal and ball, so that is where the symmetry is looked for: each of those shapes has a mirror image among the others (or is its own: the top crystal and the top ball are on the
 // line), except the four pieces the "e" cuts differently: the side and the bottom piece on the left, the one with the bar and the one with the mouth on the right. The inner arcs of
 // the gear (five pieces have one) are arcs of one circle, centred on the line.
@@ -925,7 +925,8 @@ test('emupedia-logo.svg is mirror symmetric: the pieces, crystals and balls come
 	const AXIS = 510;
 	const HUB = { x: 510, y: 567.5, r: 163.5 };
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
-	const outlines = svg.match(/<g fill="none" stroke="[^"]*"[^>]*>([\s\S]*?)<\/g>/)[1];
+	// (the bases under the stripes, the outlines of the six pieces and the three crystals, and the thin outlines of the three balls)
+	const outlines = svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1] + svg.match(/<g fill="none" stroke="[^"]*"[^>]*>([\s\S]*?)<\/g>/)[1].match(/<circle\b[^>]*\/>/g).join('');
 	const parts = (d) => d.match(/[MLA][^MLAZ]*/g).map((part) => ({ letter: part[0], n: part.slice(1).trim().split(/[\s,]+/).map(Number) }));
 	const shapes = [...outlines.matchAll(/<(path|circle)\b([^>]*)\/>/g)].map(([, kind, attributes]) => {
 		if (kind === 'circle') {
@@ -1682,15 +1683,16 @@ test('emupedia-logo.svg ends the bands of the corners with a bend and two colour
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const shapes = [...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
 
-	for (const [V, F] of [[[368.88, 484.93], [362.02, 472.78]], [[505, 296.02], [499.06, 309.81]]]) {
+	// (two straight edges, at the bar of the "e": the 0.6 px that each stripe is drawn back over the one before it ends 0.1 px back along its edge, END_BACK, and is that far off the line)
+	for (const [V, F, tolerance = 0.02] of [[[368.88, 484.93], [362.02, 472.78]], [[505, 296.02], [499.06, 309.81]], [[515, 296.02], [530.43, 310.75]], [[364.08, 493.74], [350.05, 500.28]], [[505, 730.92], [493.29, 743.49]], [[515, 730.92], [524, 743.27]], [[365.14, 643.31], [362.11, 664.35]], [[414.1, 510.8], [418.28, 529.21], 0.12], [[355.2, 584.9], [373.3, 585.81], 0.12]]) {
 		const length = Math.hypot(F[0] - V[0], F[1] - V[1]);
 		const u = [(F[0] - V[0]) / length, (F[1] - V[1]) / length];
 		const along = ([x, y]) => [(x - V[0]) * u[0] + (y - V[1]) * u[1], (x - V[0]) * u[1] - (y - V[1]) * u[0]];
-		// (the end sides: the sides of a stripe with both ends on the line, longer than 3 px)
-		const sides = shapes.flatMap((corners) => corners.map((c, i) => [along(c), along(corners[(i + 1) % corners.length])]).filter(([a, b]) => Math.abs(a[1]) <= 0.02 && Math.abs(b[1]) <= 0.02 && Math.min(a[0], b[0]) > -0.05 && Math.max(a[0], b[0]) < length + 0.05 && Math.abs(a[0] - b[0]) > 3).map(([a, b]) => [Math.min(a[0], b[0]), Math.max(a[0], b[0])])).sort((a, b) => a[0] - b[0]);
+		// (the end sides: the sides of a stripe with both ends on the line, longer than 0.8 px)
+		const sides = shapes.flatMap((corners) => corners.map((c, i) => [along(c), along(corners[(i + 1) % corners.length])]).filter(([a, b]) => Math.abs(a[1]) <= tolerance && Math.abs(b[1]) <= tolerance && Math.min(a[0], b[0]) > -0.05 && Math.max(a[0], b[0]) < length + 0.05 && Math.abs(a[0] - b[0]) > 0.8).map(([a, b]) => [Math.min(a[0], b[0]), Math.max(a[0], b[0])])).sort((a, b) => a[0] - b[0]);
 		const label = `the corner at ${V.join(', ')} (to the face corner ${F.join(', ')})`;
 
-		assert.ok(sides.length >= 4, `${label}: ${sides.length} end sides lie on the line from the corner to the face corner, the four wide bands have one each`);
+		assert.ok(sides.length >= 3, `${label}: ${sides.length} end sides lie on the line from the corner to the face corner, each of the wide bands (three or four) has one`);
 		assert.ok(sides[0][0] <= 1.2, `${label}: the first band's end side starts ${sides[0][0].toFixed(2)} px from the corner`);
 		assert.ok(Math.max(...sides.map((s) => s[1])) >= length - 0.02, `${label}: the end sides stop ${(length - Math.max(...sides.map((s) => s[1]))).toFixed(2)} px short of the corner of the face`);
 		sides.slice(1).forEach((side, i) => assert.ok(side[0] <= sides[i][1] + 0.02, `${label}: a gap of ${(side[0] - sides[i][1]).toFixed(2)} px on the line, after ${sides[i][1].toFixed(2)} px from the corner`));
@@ -1705,8 +1707,9 @@ test('emupedia-logo.svg has the outline of an arc and a straight edge meet in on
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
 	const shapes = [...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
 
-	for (const V of [[360.74, 634.24], [245.15, 709.31], [273.18, 787.51], [364.08, 493.74]]) {
-		const at = shapes.filter((corners) => corners.some((c) => Math.hypot(c[0] - V[0], c[1] - V[1]) < 0.006));
+	for (const V of [[360.74, 634.24], [245.15, 709.31], [273.18, 787.51]]) {
+		// (the stripes of the outline; the sliver of the rim over the hip, 3 px at the most, is a path of its own and lies under the next edge's stripes)
+		const at = shapes.filter((corners) => corners.some((c) => Math.hypot(c[0] - V[0], c[1] - V[1]) < 0.006) && corners.some((c) => Math.hypot(c[0] - V[0], c[1] - V[1]) > 4));
 		const label = `the tip at ${V.join(', ')}`;
 
 		assert.equal(at.length, 2, `${label}: ${at.length} shapes have a corner there, the outline of each edge has one`);
@@ -1816,6 +1819,9 @@ const bevelQuadsIn = (svg) => {
 		if (p.length > 4 && p.length <= 12) { p = simplified(p) || p; }
 
 		if (p.length !== 4) { return []; }
+
+		// (the slivers of the rims that end on a hip are paths of their own, under the stripes of the next edge, 0.6 px wide and 3 px long at the most: not stripes)
+		if (Math.max(...p.map((q) => Math.hypot(q[0] - p[0][0], q[1] - p[0][1]))) < 3.2) { return []; }
 
 		// how thick: the distance from the middle of the inner end of the quad (its third and fourth corners) to the line of its outer end (the first and the second). (Area over the mean length
 		// of the long sides gives the same for a stripe, but a band whose inner end has shrunk to a point, like the one on the chamfer at the tip of the bar of the "e", comes out thin.)
