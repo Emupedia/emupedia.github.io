@@ -741,6 +741,7 @@ test('the Emupedia icons (.ico) hold pictures of every size and the biggest is t
 // picture made small by 0.5 to 3 of 255 on average, the old ones by 35 to 40).
 const site = path.resolve(emuos, '../..');
 const logoFolder = path.join(emuos, 'assets/images/logos/emupedia');
+const LOGO_FILES = ['emupedia-logo.svg', 'emupedia-logo-v2.svg']; // (the drawing, and the one with some features of the old logo: the tests of its geometry run on both)
 const LOGO_SIZES = [16, 24, 32, 48, 58, 64, 72, 96, 114, 128, 144, 152, 168, 180, 192, 256, 512, 1024];
 const logoFile = (size) => path.join(logoFolder, `emupedia-logo-${size}.png`);
 
@@ -1532,8 +1533,8 @@ test('emupedia-logo.svg shows every ball in a round hollow: the pieces and the c
 // The stripes of a bevel are quadrilaterals along an edge. Moved inward to the depth of its stripes, a short edge between sharp corners goes right through itself (the tip of the bar
 // of the "e" is a chamfer of 23 px, and its stripes 18 px deep) and its stripes turn into bow-ties, two triangles that overlap the stripes of the edges next to them (reported: "where
 // the lines overlap in the middle they overlap strangely"). So no four-cornered line shape in the file crosses itself.
-test('emupedia-logo.svg has no bow-tie stripes: a stripe along an edge never crosses itself', () => {
-	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+for (const name of LOGO_FILES) test(`${name} has no bow-tie stripes: a stripe along an edge never crosses itself`, () => {
+	const svg = fs.readFileSync(path.join(logoFolder, name), 'utf8');
 	const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 	const crosses = (p1, p2, p3, p4) => turn(p1, p2, p3) * turn(p1, p2, p4) < 0 && turn(p3, p4, p1) * turn(p3, p4, p2) < 0;
 	// (a stripe is the quad that its first part draws, with the slivers across its corner lines and under the face as parts after it; they are quads too and may not cross themselves either)
@@ -1570,8 +1571,8 @@ const simplified = (points) => {
 // hole 0.02 px wide between two shapes, through which the base of the bevel showed as a hairline in a renderer that does not cover it (the one in an editor's preview, not Chrome's, which
 // shows the faintest line too, at a high zoom). A hole is a point 0.004 px off a side of a shape that no shape covers, with a covered point 0.06 px further on the same side: the outline of
 // the logo has none (nothing is covered beyond it), the old drawing had 4 places of them.
-test('emupedia-logo.svg has no hairline hole between the shapes of its bevels', () => {
-	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+for (const name of LOGO_FILES) test(`${name} has no hairline hole between the shapes of its bevels`, () => {
+	const svg = fs.readFileSync(path.join(logoFolder, name), 'utf8');
 	const ridge = (fill) => fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\s\S]*?</linearGradient>`)) || [''])[0]);
 	// (the arcs are flattened into chords of 1 px, 0.002 px off the circle: a path is lines and arcs, and the numbers of an arc are not corners)
 	const flatten = (d) => {
@@ -1697,6 +1698,27 @@ test('emupedia-logo.svg ends the bands of the corners with a bend and two colour
 		assert.ok(Math.max(...sides.map((s) => s[1])) >= length - 0.02, `${label}: the end sides stop ${(length - Math.max(...sides.map((s) => s[1]))).toFixed(2)} px short of the corner of the face`);
 		sides.slice(1).forEach((side, i) => assert.ok(side[0] <= sides[i][1] + 0.02, `${label}: a gap of ${(side[0] - sides[i][1]).toFixed(2)} px on the line, after ${sides[i][1].toFixed(2)} px from the corner`));
 	}
+});
+
+// emupedia-logo-v2.svg: the drawing with some features of the old logo (emupedia-logo.png), marked one at a time. (1) The bar of the "e" runs on into the piece at the side with no seam
+// between them ("connect"): the piece at the side, the bar and the piece at the right side are one shape, whose outline meets the hub (the circle of 163.5 px round 510, 567.5) where the
+// top edge of the bar (y = 510.8) and its bottom edge (y = 603) end, and whose bevel and face go on across the joint. (2) The mouth, between the bottom edge of the bar and the top of the
+// piece at the bottom right, is wider ("increase gap"): 24 px where the seams are 10, the old logo has 38 px of 1200 from face to face.
+test('emupedia-logo-v2.svg has the bar of the "e" joined to the piece at the side and a wider mouth than the seams', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo-v2.svg'), 'utf8');
+	const pieces = [...svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1].matchAll(/<path d="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
+	const onHub = (c) => Math.abs(Math.hypot(c[0] - 510, c[1] - 567.5) - 163.5) < 0.05;
+	const [x, y] = [(list) => list.map((c) => c[0]), (list) => list.map((c) => c[1])];
+	const joined = pieces.filter((corners) => Math.min(...x(corners)) < 160 && Math.max(...x(corners)) > 860);
+
+	assert.equal(pieces.length, 8, `${pieces.length} pieces and crystals: the top two, the "e", the bottom two, three crystals (the old drawing has the side piece and the bar apart, nine)`);
+	assert.equal(joined.length, 1, `${joined.length} pieces reach from the tip at the left to the tip at the right, the piece at the side and the bar are one`);
+	assert.ok(joined[0].some((c) => Math.abs(c[1] - 510.8) < 0.01 && onHub(c)) && joined[0].some((c) => Math.abs(c[1] - 603) < 0.01 && onHub(c)), 'the top edge and the bottom edge of the bar end on the hub, against the piece at the side');
+
+	const mouth = pieces.filter((corners) => Math.min(...y(corners)) > 603 && Math.max(...x(corners)) > 780 && Math.min(...x(corners)) < 700 && corners.length >= 9);
+
+	assert.equal(mouth.length, 1, 'the piece at the bottom right has its top below the bar');
+	assert.ok(Math.min(...y(mouth[0])) - 603 >= 20 && Math.min(...y(mouth[0])) - 603 <= 40, `the mouth is ${(Math.min(...y(mouth[0])) - 603).toFixed(1)} px between the bar and the piece below, 24 are asked for (the seams are 10)`);
 });
 
 // Where a straight edge meets an arc and the thin lines go round the corner as one (both edges one colour: the outline of the side pieces and the crystals), the first stripes of the two

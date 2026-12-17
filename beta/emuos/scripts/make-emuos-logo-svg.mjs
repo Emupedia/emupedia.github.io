@@ -29,7 +29,9 @@ import { readPng } from './png-tools.mjs';
 
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = path.join(emuos, 'assets/images/logos/emupedia/emupeda-2025-logo-v2.png');
-const OUT = path.resolve(process.argv[2] || path.join(emuos, 'assets/images/logos/emupedia/emupedia-logo.svg'));
+// `--v2` draws emupedia-logo-v2.svg instead: the same logo with some features of the old one (emupedia-logo.png), see V2 below. A path as an argument is where the file is written.
+const V2 = process.argv.includes('--v2');
+const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(emuos, 'assets/images/logos/emupedia', V2 ? 'emupedia-logo-v2.svg' : 'emupedia-logo.svg'));
 
 const LIGHT = [-0.5, -0.87]; // unit vector to the light: up and to the left
 const BASE = '#ee8300'; // under the bevel, so that no seam between two facets lets the page through
@@ -268,19 +270,51 @@ const sideRight = (() => {
 		arcs: {}
 	};
 })();
-const MOUTH = BAR.bottom + GAP; // the top of the piece at the bottom right
-const bottomRight = (() => {
+// emupedia-logo-v2.svg (`--v2`): the 2025 logo with some features of the old logo, the picture emupedia-logo.png, marked by the user one at a time ("let's create emupedia-logo-v2.svg that starts
+// as a basis from emupedia-logo.svg and has some features of the old one"):
+//   - the bar of the "e" is joined to the piece at the side: in the old logo the bar runs on into the piece at the left with no seam between them ("connect"), so the two pieces and the
+//     bar are one shape (`eShape`), the bar ending where it meets the hub, and the face and the bevel go on across the joint;
+//   - the mouth of the "e", the gap between the bar and the piece at the bottom right, is wider ("increase gap"): the old logo has 38 px of 1200 between the two faces, 16 of them clear
+//     between the outlines, where the new one has the seam of 10 px (GAP) like every other. The bottom edge of the bar and the top of the piece below are MOUTH_GAP apart.
+const MOUTH_GAP = V2 ? 24 : GAP;
+// (the piece at the bottom right with its top at `mouth`)
+const bottomRightAt = (mouth) => {
 	const m = mirrored(side).corners;
 	const b = mirrored(BOTTOM).corners;
 	const notch = ballRight.r + ROUND; // the notch runs round the ball at the distance the crystals do
 	const round = (p) => snap(p, [ballRight.cx, ballRight.cy], notch);
 
 	return {
-		corners: [meet(line(m[1], sub(m[2], m[1])), horizontal(MOUTH), [788, MOUTH]), m[2], round(m[3]), round(b[1]), b[2], b[3], b[4], b[5], b[6], meet(horizontal(MOUTH), hub, [667, MOUTH])],
+		corners: [meet(line(m[1], sub(m[2], m[1])), horizontal(mouth), [788, mouth]), m[2], round(m[3]), round(b[1]), b[2], b[3], b[4], b[5], b[6], meet(horizontal(mouth), hub, [667, mouth])],
 		arcs: { 3: -notch, 9: -HUB.r }
 	};
+};
+const MOUTH = BAR.bottom + MOUTH_GAP; // the top of the piece at the bottom right
+const bottomRight = bottomRightAt(MOUTH);
+// The side piece, the bar and the piece at the right side as one shape: its outline goes round the side piece as before as far as the hub, up the hub to where the bottom edge of the bar
+// meets it, along the bar, round the piece at the right side, back along the top edge of the bar to the hub and up the hub to the seam. The bevel of every edge that is the old one longer or
+// shorter is measured on the old edge (`standIns`: the picture has the bevel of the bar, and of the hub, only where they were drawn), the bar's edges in the direction that the outline now
+// runs along them.
+const eShape = (() => {
+	const [s, m] = [side.corners, mirrored(side).corners];
+	const [barTop, barBottom] = [horizontal(BAR.top), horizontal(BAR.bottom)];
+	const [lower, upper] = [meet(barBottom, hub, [350, BAR.bottom]), meet(barTop, hub, [357, BAR.top])]; // where the bar meets the hub, below and above
+	const reversed = (e) => ({ ...e, a: e.b, b: e.a, d: mul(e.d, -1) }); // (a straight edge the other way: the side of the piece that it bevels is the same)
+
+	return {
+		corners: [s[0], s[1], s[2], s[3], s[4], s[5], lower, meet(line(m[0], sub(m[1], m[0])), barBottom, [792, BAR.bottom]), m[0], m[7], meet(line(mirror(sideTop.p), [-sideTop.d[0], sideTop.d[1]]), barTop, [628, BAR.top]), upper, s[6], s[7]],
+		arcs: { 4: side.arcs[4], 6: HUB.r, 12: HUB.r },
+		standIns: () => {
+			const [was, right] = [edgesOf(side.corners, side.arcs), edgesOf(sideRight.corners, sideRight.arcs)];
+
+			return { 6: was[6], 7: reversed(right[2]), 11: reversed(right[5]), 12: was[6] };
+		}
+	};
 })();
-const PIECES = [TOP, mirrored(TOP), side, sideRight, BOTTOM, bottomRight];
+const PIECES = V2 ? [TOP, mirrored(TOP), eShape, BOTTOM, bottomRight] : [TOP, mirrored(TOP), side, sideRight, BOTTOM, bottomRight];
+// (the old pieces, whose bevel the pieces of the new logo that changed take: the bottom right piece with its top at the old place)
+const OLD_BOTTOM_RIGHT = bottomRightAt(BAR.bottom + GAP);
+if (V2) { bottomRight.standIns = () => Object.fromEntries(edgesOf(OLD_BOTTOM_RIGHT.corners, OLD_BOTTOM_RIGHT.arcs).map((e, k) => [k, e])); }
 
 // a crystal is a polygon cut into faces that meet at one corner (the junction); the face list names corners by index, 'arc' is the face that has the arc of the outline
 const FACES = { spike: [[0, 1, 'J'], [0, 'J', 2], ['J', 1, 'arc', 2]], hook: [[2, 0, 'J'], [2, 'J', 1], ['J', 1, 'arc', 0]] };
@@ -1343,13 +1377,16 @@ for (const piece of PIECES) {
 
 	bases.push(`<path d="${closed(edges)}"/>`);
 
-	const measured = edges.map((e, k) => bevelStripes(e, 0, [edges[(k + edges.length - 1) % edges.length], edges[(k + 1) % edges.length]]));
+	// (the edges as the picture has them where an edge is not where it was: see `standIns`)
+	const stand = piece.standIns ? piece.standIns() : {};
+	const standOf = (k) => stand[(k + edges.length) % edges.length] || edges[(k + edges.length) % edges.length];
+	const measured = edges.map((e, k) => bevelStripes(standOf(k), 0, [standOf(k - 1), standOf(k + 1)]));
 
-	edges.forEach((e, k) => { if (measured[k] && measured[k].taper && edgeLength(e) >= 30) { e.taper = measured[k].taper; } }); // (not a chamfer: it takes the stripes of its neighbour)
+	edges.forEach((e, k) => { if (measured[k] && measured[k].taper && (stand[k] || edgeLength(e) >= 30)) { e.taper = measured[k].taper; } }); // (not a chamfer: it takes the stripes of its neighbour)
 	let runOn = null; // the edge whose stripes run on to a chamfer, and the chamfer
 	const flat = (fill) => (fill.flat ? fill : { flat: hex([1, 3, 5].map((i) => (parseInt(fill.c0.slice(i, i + 2), 16) + parseInt(fill.c1.slice(i, i + 2), 16)) / 2)) });
 	const stripes = edges.map((e, k) => {
-		if (edgeLength(e) < 30) { // a chamfer (the tip of the bar of the "e" has one, 23 px): what is measured across it is mostly its two corners, so it takes the stripes of the longer neighbour that faces the same way
+		if (edgeLength(e) < 30 && !stand[k]) { // a chamfer (the tip of the bar of the "e" has one, 23 px): what is measured across it is mostly its two corners, so it takes the stripes of the longer neighbour that faces the same way
 			const options = [k - 1, k + 1].map((i) => (i + edges.length) % edges.length).filter((i) => measured[i] && edgeLength(edges[i]) > edgeLength(e));
 
 			if (options.length) {
