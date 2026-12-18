@@ -175,9 +175,9 @@ test('Help > About EmuOS opens the About dialog of the year the desktop shows', 
 
 			if (era === 'flat') {
 				assert.match(art.head, /windows-10-wordmark\.svg/, 'the head of the dialog is the picture of Windows 10: ' + art.head);
-				assert.doesNotMatch(art.head, /emupeda-2025/);
+				assert.doesNotMatch(art.head, /emupedia-logo(-xmas)?\.svg/);
 			} else if (!['winme', 'winxp'].includes(era)) {
-				assert.doesNotMatch(art.drawn, /emupeda-2025/, 'no Emupedia logo in the body');
+				assert.doesNotMatch(art.drawn, /emupedia-logo(-xmas)?\.svg/, 'no Emupedia logo in the body');
 			}
 
 			if (says.banner) {
@@ -233,16 +233,16 @@ test('Help > About EmuOS opens the About dialog of the year the desktop shows', 
 			assert.equal(dialog.banner, ['winme', 'winxp', 'aero'].includes(era), 'a banner in the ME, XP and Vista/7 layouts only');
 			assert.deepEqual([art.logo, art.bannerLogo, art.bannerImage, art.hero], ['', '', '', ''], 'no Windows logo');
 
-			// the Emupedia logo of 2025, in the dialog (the small one) and in the banner or the head of the flat layout
+			// the Emupedia logo, in the dialog (the small one) and in the banner or the head of the flat layout
 			if (dialog.logo) {
-				assert.match(art.drawn, /emupeda-2025-logo-v2-optimized\.png/, 'the logo of 2025');
+				assert.match(art.drawn, /emupedia-logo\.svg/, 'the Emupedia logo');
 			}
 
 			if (era === 'flat') {
-				assert.match(art.head, /emupeda-2025-logo-v2-optimized\.png/);
+				assert.match(art.head, /emupedia-logo\.svg/);
 				assert.match(art.head, /EmuOS/, 'the name beside it');
 			} else if (era === 'winme') {
-				assert.match(art.bannerDrawn, /emupeda-2025-logo-v2-optimized\.png/);
+				assert.match(art.bannerDrawn, /emupedia-logo\.svg/);
 			}
 
 			if (era === 'win31') {

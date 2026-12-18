@@ -43,12 +43,12 @@
 /* The logos: the Emupedia logo, or, with Look and feel mode on, the logo of the Windows of the year, which the page hands over in custom properties */
 .emuos-about-logo {
 	flex: 0 0 auto;
-	background: var(--about-logo, url(../../../../images/logos/emupedia/emupeda-2025-logo-v2-optimized.png)) center / contain no-repeat;
+	background: var(--about-logo, url(../../../../images/logos/emupedia/emupedia-logo.svg)) center / contain no-repeat;
 }
 
 .emuos-about-banner::before {
 	flex: 0 0 auto;
-	background: var(--about-banner-logo, url(../../../../images/logos/emupedia/emupeda-2025-logo-v2-optimized.png)) center / contain no-repeat;
+	background: var(--about-banner-logo, url(../../../../images/logos/emupedia/emupedia-logo.svg)) center / contain no-repeat;
 }
 
 .emuos-about-pair {
@@ -441,7 +441,7 @@
 	padding: 0 0 14px 76px;
 	margin-bottom: 14px;
 	border-bottom: 1px solid #ccc;
-	background: url(../../../../images/logos/emupedia/emupeda-2025-logo-v2-optimized.png) left center / 60px 60px no-repeat;
+	background: url(../../../../images/logos/emupedia/emupedia-logo.svg) left center / 60px 60px no-repeat;
 	box-sizing: content-box;
 	color: #0078d7;
 	font-size: 46px;

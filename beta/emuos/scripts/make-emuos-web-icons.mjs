@@ -9,15 +9,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { pack, photocraft } from './icon-tools.mjs';
+import { fileURLToPath } from 'node:url';
+import { SVG_SIZE, drawSvg, logoSvg, pack, photocraft } from './icon-tools.mjs';
 import { readPng } from './png-tools.mjs';
 
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const LOGO = pathToFileURL(path.join(emuos, 'assets/images/logos/emupedia/emupedia-logo.svg')).href;
-const LOGO_SIZE = 1024; // the width and height of the SVG: the drawing is 1024 units wide
+const LOGO = logoSvg('standard');
 const folder = process.argv[2];
 const logos = folder || path.join(emuos, 'assets/images/logos/emupedia');
 const favicons = folder ? [folder] : [emuos, path.resolve(emuos, '../..')];
@@ -28,18 +25,12 @@ const INK = 0.96;
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'emuos-web-icons-'));
 
 // The SVG drawn by Chrome on nothing (transparent), in a picture of size px: shown zoom times as big as it is, its top left corner at (left, top)
-const draw = (file, size, zoom, left, top) => {
-	const page = path.join(work, 'page.html');
-	const shown = LOGO_SIZE * zoom;
-
-	fs.writeFileSync(page, `<!doctype html><body style="margin:0;background:transparent;overflow:hidden"><img src="${LOGO}" style="position:absolute;left:${left}px;top:${top}px;width:${shown}px;height:${shown}px"></body>`);
-	execFileSync(CHROME, ['--headless=new', '--screenshot=' + file, '--window-size=' + size + ',' + size, '--default-background-color=00000000', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + path.join(work, 'chrome'), pathToFileURL(page).href], { stdio: 'ignore', timeout: 60000 });
-};
+const draw = (file, size, zoom, left, top) => drawSvg(LOGO, file, size, zoom, left, top);
 
 // where the ink of the logo is, in the units of the drawing: drawn twice as big, the box of the pixels that are not all but clear
 const probe = path.join(work, 'probe.png');
 
-draw(probe, LOGO_SIZE * 2, 2, 0, 0);
+draw(probe, SVG_SIZE * 2, 2, 0, 0);
 
 const seen = readPng(probe);
 let [x0, y0, x1, y1] = [seen.width, seen.height, -1, -1];

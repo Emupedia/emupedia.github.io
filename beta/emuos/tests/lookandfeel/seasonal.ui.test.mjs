@@ -136,3 +136,59 @@ test('Seasonal effects: Automatic follows the calendar, Off and the seasons over
 		assert.equal((await page.storage()).season, undefined);
 	});
 });
+
+// The Christmas logo (Seasons.logo in seasons.js has the rule, seasons.test.mjs checks it day by day): the html element has emuos-xmas-logo, which the style sheets turn into the
+// Christmas pictures (art.ui.test.mjs), and the icons of the page head are the Christmas ones. Here: the page asks the rule on a day of the calendar, for a saved choice and for a
+// choice from the menu, and a change from the menu takes effect at once.
+test('the Christmas logo follows the calendar and the Seasonal Effects menu', async (t) => {
+	const page = await startPage();
+	const STANDARD = { xmas: false, ico: 'favicon.ico', svg: 'assets/images/logos/emupedia/emupedia-logo.svg' };
+	const CHRISTMAS = { xmas: true, ico: 'favicon-xmas.ico', svg: 'assets/images/logos/emupedia/emupedia-logo-xmas.svg' };
+	const logo = () => page.eval(`({
+		xmas: $('html').hasClass('emuos-xmas-logo'),
+		ico: $('link[rel="icon"][type="image/x-icon"]').attr('href'),
+		svg: $('link[rel="icon"][type="image/svg+xml"]').attr('href')
+	})`);
+
+	t.after(() => page.close());
+
+	await t.test('Automatic: the Christmas logo from 20 December (19 in a leap year) to 31 December, the standard one before and from 1 January', async () => {
+		for (const [iso, expected] of [['2026-06-15T12:00:00Z', STANDARD], ['2026-12-19T12:00:00Z', STANDARD], ['2026-12-20T12:00:00Z', CHRISTMAS], ['2026-12-31T12:00:00Z', CHRISTMAS], ['2027-01-01T12:00:00Z', STANDARD], ['2028-12-18T12:00:00Z', STANDARD], ['2028-12-19T12:00:00Z', CHRISTMAS]]) {
+			await onDay(page, iso);
+			assert.deepEqual(await logo(), expected, iso);
+		}
+	});
+
+	await t.test('a saved choice decides: Christmas on any day, Off and the other seasons the standard logo even at Christmas', async () => {
+		await onDay(page, '2026-06-15T12:00:00Z', { season: 'christmas' });
+		assert.deepEqual(await logo(), CHRISTMAS, 'Christmas in June');
+
+		for (const season of ['off', 'newyear', 'halloween']) {
+			await onDay(page, '2026-12-25T12:00:00Z', { season });
+			assert.deepEqual(await logo(), STANDARD, season + ' on Christmas Day');
+		}
+	});
+
+	await t.test('choosing a season from the menu changes the logo at once, and Automatic goes back to the date', async () => {
+		await onDay(page, '2026-12-25T12:00:00Z');
+		assert.deepEqual(await logo(), CHRISTMAS, 'Christmas Day');
+
+		await pick(page, 'Off');
+		assert.deepEqual(await logo(), STANDARD, 'Off');
+
+		await pick(page, 'Christmas');
+		assert.deepEqual(await logo(), CHRISTMAS, 'Christmas');
+
+		await pick(page, 'New Year');
+		assert.deepEqual(await logo(), STANDARD, 'New Year has the standard logo');
+
+		await pick(page, 'Automatic');
+		assert.deepEqual(await logo(), CHRISTMAS, 'Automatic on Christmas Day');
+
+		await onDay(page, '2026-06-15T12:00:00Z');
+		await pick(page, 'Christmas');
+		assert.deepEqual(await logo(), CHRISTMAS, 'Christmas in June');
+		await pick(page, 'Automatic');
+		assert.deepEqual(await logo(), STANDARD, 'Automatic in June');
+	});
+});

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 // The page script of index.html starts the page: it picks the theme to boot (the saved one, else Windows Me) and puts the class lookandfeel-on on the html element
@@ -17,11 +18,18 @@ const script = html.split('<script').map((part) => part.slice(part.indexOf('>') 
 
 // Runs the page script the way a page start does. stored: what localStorage holds under "simpleStorage" (an object, a raw string or undefined); pick: a theme
 // $sys.setTheme is called with afterwards; options.storage: false for a browser with no localStorage, 'throws' for one that refuses access to it; options.sound: what
-// the audio element's play() returns. Returns every class the html element had (the last first), what was written to the storage, and how many scripts were added.
+// the audio element's play() returns; options.now: the date of the page start, local time (a day in June without it, so that the Christmas logo, which has days of its own, is
+// not in the way). Returns every class the html element had (the last first), what was written to the storage, how many scripts were added, and the icon links of the page head
+// ([type, href] each) as the script left them.
+const Seasons = createRequire(import.meta.url)('../../assets/js/seasons.js');
 const run = (stored, pick, options = {}) => {
 	const classes = [];
 	const written = [];
 	let scripts = 0;
+	const links = [['shortcut icon', null, 'favicon.ico'], ['icon', 'image/x-icon', 'favicon.ico'], ['icon', 'image/svg+xml', 'assets/images/logos/emupedia/emupedia-logo.svg'], ['apple-touch-icon', null, 'assets/images/logos/emupedia/emupedia-logo-58.png']]
+		.map(([rel, type, href]) => ({ rel, type, href, getAttribute(name) { return this[name]; }, setAttribute(name, value) { this[name] = value; } }));
+	const clock = options.now || '2026-06-15T12:00:00';
+	class FixedDate extends Date { constructor(...args) { super(...(args.length ? args : [clock])); } }
 	const root = { set className(value) { classes.unshift(value); }, get className() { return classes[0] || ''; } };
 	// the text of the POST screen: what the page writes into the element of the screen, the last screen last
 	const screen = { innerHTML: '', style: {} };
@@ -29,12 +37,14 @@ const run = (stored, pick, options = {}) => {
 	const context = {
 		document: {
 			body: { setAttribute() {}, appendChild() { scripts++; } },
-			getElementsByTagName: (name) => (name === 'html' ? [root] : name === 'audio' ? [{ play: () => (options.sound ? options.sound() : undefined) }] : []),
+			getElementsByTagName: (name) => (name === 'html' ? [root] : name === 'audio' ? [{ play: () => (options.sound ? options.sound() : undefined) }] : name === 'link' ? links : []),
 			getElementById: () => screen,
 			getElementsByClassName: () => [{ className: '' }],
 			createElement: () => ({ setAttribute() {} })
 		},
-		setTimeout: (fn) => fn()
+		setTimeout: (fn) => fn(),
+		Seasons,
+		Date: FixedDate
 	};
 
 	if (options.storage === 'throws') {
@@ -49,7 +59,7 @@ const run = (stored, pick, options = {}) => {
 		context.$sys.setTheme(pick);
 	}
 
-	return { className: root.className, classes, written, scripts, screen: screen.innerHTML };
+	return { className: root.className, classes, written, scripts, screen: screen.innerHTML, icons: links.map((link) => [link.type, link.href]), links, sys: context.$sys };
 };
 const start = (...args) => run(...args).className;
 
@@ -73,6 +83,62 @@ test('boot class: only a stored true turns the mode on, as in the page', () => {
 	for (const raw of ['', 'not json', 'null', '[]', '"lookandfeel"', '42']) {
 		assert.doesNotMatch(start(raw), /lookandfeel-on/, JSON.stringify(raw));
 	}
+});
+
+// The Christmas logo (Seasons.logo in seasons.js, tested day by day in seasons.test.mjs): the page script asks the same rule before the boot screen is drawn, with the date and with the
+// season the visitor chose (the "season" key of the saved state), and puts the class emuos-xmas-logo on the html element, after the other classes. It also turns the icons of the page
+// head into the Christmas ones.
+test('boot class: from 20 December (19 in a leap year) to 31 December the html element has emuos-xmas-logo, on the days around them it has not', () => {
+	for (const [now, xmas] of [['2026-12-19T12:00:00', false], ['2026-12-20T00:00:00', true], ['2026-12-31T23:59:00', true], ['2027-01-01T00:00:00', false], ['2028-12-18T12:00:00', false], ['2028-12-19T12:00:00', true], ['2026-06-15T12:00:00', false]]) {
+		assert.equal(start({ theme: 'windows-98' }, undefined, { now }), 'emuos boot theme-windows-98' + (xmas ? ' emuos-xmas-logo' : ''), now);
+	}
+
+	assert.equal(start({ theme: 'windows-95', lookandfeel: true }, undefined, { now: '2026-12-24T12:00:00' }), 'emuos boot theme-windows-95 lookandfeel-on emuos-xmas-logo', 'after lookandfeel-on');
+});
+
+test('boot class: the season the visitor chose decides: Christmas shows the Christmas logo on any day, every other choice and Off the standard one, an unknown one leaves it to the date', () => {
+	const summer = { now: '2026-06-15T12:00:00' };
+	const winter = { now: '2026-12-25T12:00:00' };
+
+	assert.equal(start({ theme: 'windows-98', season: 'christmas' }, undefined, summer), 'emuos boot theme-windows-98 emuos-xmas-logo');
+
+	for (const season of ['off', 'newyear', 'halloween', 'easter', 'valentines', 'april1st']) {
+		assert.equal(start({ theme: 'windows-98', season }, undefined, winter), 'emuos boot theme-windows-98', season + ' on Christmas Day');
+	}
+
+	assert.equal(start({ theme: 'windows-98', season: 'bogus' }, undefined, winter), 'emuos boot theme-windows-98 emuos-xmas-logo');
+	assert.equal(start({ theme: 'windows-98', season: 'bogus' }, undefined, summer), 'emuos boot theme-windows-98');
+});
+
+test('boot class: a browser that keeps nothing, or keeps rubbish, leaves the Christmas logo to the date', () => {
+	const winter = { now: '2026-12-25T12:00:00' };
+
+	for (const storage of [false, 'throws']) {
+		assert.equal(run(undefined, undefined, { ...winter, storage }).className, 'emuos boot theme-windows-me emuos-xmas-logo', String(storage));
+		assert.equal(run(undefined, undefined, { storage }).className, 'emuos boot theme-windows-me', String(storage) + ' in June');
+	}
+
+	for (const raw of ['', 'not json', 'null', '[]', '42']) {
+		assert.match(run(raw, undefined, winter).className, /emuos-xmas-logo$/, JSON.stringify(raw));
+	}
+});
+
+test('page icons: in the Christmas season the .ico and the SVG icon of the page head are the Christmas ones, the touch icon stays, and $sys.setLogo turns them back', () => {
+	const standard = [[null, 'favicon.ico'], ['image/x-icon', 'favicon.ico'], ['image/svg+xml', 'assets/images/logos/emupedia/emupedia-logo.svg'], [null, 'assets/images/logos/emupedia/emupedia-logo-58.png']];
+	const christmas = [[null, 'favicon-xmas.ico'], ['image/x-icon', 'favicon-xmas.ico'], ['image/svg+xml', 'assets/images/logos/emupedia/emupedia-logo-xmas.svg'], [null, 'assets/images/logos/emupedia/emupedia-logo-58.png']];
+
+	assert.deepEqual(run({ theme: 'windows-98' }, undefined, { now: '2026-06-15T12:00:00' }).icons, standard);
+	assert.deepEqual(run({ theme: 'windows-98' }, undefined, { now: '2026-01-01T12:00:00' }).icons, standard, '1 January');
+
+	const result = run({ theme: 'windows-98' }, undefined, { now: '2026-12-24T12:00:00' });
+
+	assert.deepEqual(result.icons, christmas);
+	assert.equal(typeof result.sys.setLogo, 'function', '$sys.setLogo, which EmuOS calls when the season is changed from the menu');
+	result.sys.setLogo(false);
+	assert.deepEqual(result.links.map((link) => [link.type, link.href]), standard, '$sys.setLogo(false) turns the icons back');
+	result.sys.setLogo(true);
+	assert.deepEqual(result.links.map((link) => [link.type, link.href]), christmas, '$sys.setLogo(true) makes them the Christmas ones');
+	assert.deepEqual(run({ theme: 'windows-98', season: 'off' }, undefined, { now: '2026-12-24T12:00:00' }).icons, standard, 'Off');
 });
 
 test('saved theme: a visitor with a theme boots it, at once, and nothing is written', () => {
@@ -440,7 +506,7 @@ const logoIn = (file, box) => {
 	return { png, dark, warm };
 };
 
-test('the boot screens, the Windows Me wallpaper and the Emupedia icons show the 2025 logo, not the old one', () => {
+test('the boot screens, the Windows Me wallpaper and the Emupedia icons show the logo drawn from the SVG, not the old one', () => {
 	const pictures = [
 		// the boot overlays: the logo lies over the clouds, above the words
 		['themes/boot/emuos-95/emuos-95-transparent.png', [600, 230, 1080, 670], 20000],
@@ -450,8 +516,9 @@ test('the boot screens, the Windows Me wallpaper and the Emupedia icons show the
 		// inside the white of the green frame in the lower right corner
 		['themes/wallpapers/windows-me/emuos-me-remastered-1920x1080.png', [1415, 770, 1570, 925], 4000],
 		// the icon of the About dialog, and the TV: the logo on its screen (the black and the dark blue edges of the screen lie outside the box)
+		// (the logo drawn from the SVG is 39 px wide here, with the darker bevel lines of the drawing: 274 of its pixels are as bright and as orange as this counts; the old logo gave 300 and more)
 		['icons/desktop/emupedia.png', [0, 0, 255, 255], 8000],
-		['icons/desktop/emupedia-tv.png', [70, 82, 113, 119], 300]
+		['icons/desktop/emupedia-tv.png', [70, 82, 113, 119], 200]
 	];
 
 	for (const [file, box, warmMin] of pictures) {
@@ -2475,12 +2542,20 @@ test('every favicon, touch icon and share picture that the pages and the manifes
 
 	const manifest = JSON.parse(fs.readFileSync(path.join(emuos, 'manifest.webmanifest'), 'utf8'));
 
-	assert.ok(manifest.icons.length >= 17, 'the icons of the manifest');
+	assert.ok(manifest.icons.length >= 18 && manifest.icons.some((icon) => icon.type === 'image/svg+xml'), 'the icons of the manifest, the SVG logo among them');
 
 	for (const icon of manifest.icons) {
 		const file = path.join(emuos, icon.src);
 
 		assert.ok(fs.existsSync(file), `manifest: ${icon.src} is not a file`);
+
+		// the SVG logo is every size
+		if (icon.type === 'image/svg+xml') {
+			assert.equal(icon.sizes, 'any', 'manifest: the SVG icon is of any size');
+			assert.ok(/^<svg /.test(fs.readFileSync(file, 'utf8')), `manifest: ${icon.src} is an SVG file`);
+			continue;
+		}
+
 		assert.equal(sizeOf(file).join('x'), icon.sizes, `manifest: ${icon.src} has the size ${icon.sizes}`);
 	}
 });

@@ -100,6 +100,51 @@ test('Automatic: it snows all December, the Christmas countdown runs 23 to 25, t
 	assert.deepEqual(on(2027, 1, 1), AUTO, 'nothing on the 1st of January');
 });
 
+// The logo: the Christmas logo (emupedia-logo-xmas.svg and the pictures made with it) from the 354th day of the year, which is the 20th of December in a common year and the
+// 19th in a leap year, to the 31st; the standard logo from the 1st of January. A season chosen from the menu decides on its own: Christmas shows the Christmas logo, any other
+// choice (and Off) the standard one.
+const dayOfYear = (year, month, day) => Math.round((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / 86400000) + 1;
+const logoOn = (year, month, day) => Seasons.logo(undefined, { year, month, day });
+
+test('the logo, Automatic: the Christmas logo from the 354th day of the year (20 December, 19 December in a leap year) to the 31st, the standard one from 1 January', () => {
+	const common = [2023, 2025, 2026, 2027, 2100, 2200];
+	const leap = [2024, 2028, 2000, 2400, 2096];
+
+	for (const year of [...common, ...leap]) {
+		const first = leap.includes(year) ? 19 : 20;
+
+		assert.equal(dayOfYear(year, 12, first), 354, year + ': the first day of the Christmas logo is the 354th day of the year');
+
+		for (let day = 1; day < first; day++) {
+			assert.equal(logoOn(year, 12, day), 'standard', year + ' December ' + day);
+		}
+
+		for (let day = first; day <= 31; day++) {
+			assert.equal(logoOn(year, 12, day), 'xmas', year + ' December ' + day);
+		}
+
+		assert.equal(logoOn(year + 1, 1, 1), 'standard', year + ' reverts on 1 January');
+	}
+});
+
+test('the logo, Automatic: the standard logo on every other day of the year, and without a clock', () => {
+	for (const [year, month, day] of [[2026, 1, 1], [2026, 1, 31], [2026, 6, 15], [2026, 11, 30], [2026, 12, 19], [2024, 12, 18], [2026, 10, 31], [2026, 2, 14]]) {
+		assert.equal(logoOn(year, month, day), 'standard', year + '-' + month + '-' + day);
+	}
+
+	assert.equal(Seasons.logo(undefined, null), 'standard');
+});
+
+test('the logo, chosen from the menu: Christmas shows the Christmas logo on any day, every other choice (and Off) the standard one, even on Christmas Day', () => {
+	for (const day of [{ year: 2026, month: 6, day: 15 }, { year: 2026, month: 12, day: 25 }, { year: 2024, month: 12, day: 19 }, { year: 2027, month: 1, day: 1 }, null]) {
+		assert.equal(Seasons.logo('christmas', day), 'xmas', 'Christmas on ' + JSON.stringify(day));
+
+		for (const chosen of ['valentines', 'april1st', 'easter', 'halloween', 'newyear', 'off']) {
+			assert.equal(Seasons.logo(chosen, day), 'standard', chosen + ' on ' + JSON.stringify(day));
+		}
+	}
+});
+
 // Western (Gregorian) and Orthodox Easter Sunday, from the published tables
 const WESTERN = { 2019: [4, 21], 2020: [4, 12], 2021: [4, 4], 2022: [4, 17], 2023: [4, 9], 2024: [3, 31], 2025: [4, 20], 2026: [4, 5], 2027: [3, 28], 2028: [4, 16], 2029: [4, 1], 2030: [4, 21], 2031: [4, 13], 2032: [3, 28] };
 const ORTHODOX = { 2019: [4, 28], 2020: [4, 19], 2021: [5, 2], 2022: [4, 24], 2023: [4, 16], 2024: [5, 5], 2025: [4, 20], 2026: [4, 12], 2027: [5, 2], 2028: [4, 16], 2029: [4, 8], 2030: [4, 28], 2031: [4, 13], 2032: [5, 2] };

@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { photocraft } from './icon-tools.mjs';
+import { pack, photocraft } from './icon-tools.mjs';
 import { readPng } from './png-tools.mjs';
 
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -123,6 +123,15 @@ for (const size of SIZES) {
 	} else {
 		photocraft(master, [['image.imageSize', { width: size, height: size, resample: 'lanczos' }]], file);
 	}
+}
+
+// favicon-xmas.ico, the Christmas favicon (PNG inside the .ico, sizes 256 128 64 48 32 24 16 as favicon.ico has), here and in the site above beta/emuos, where favicon.ico is: the page
+// head points the icon links at it in the Christmas season (index.html, $sys.setLogo)
+const icoSizes = [256, 128, 64, 48, 32, 24, 16];
+const ico = pack(icoSizes.map((size) => ({ size, data: fs.readFileSync(path.join(out, `emupedia-logo-xmas-${size}.png`)) })));
+
+for (const target of folder ? [folder] : [emuos, path.resolve(emuos, '../..')]) {
+	fs.writeFileSync(path.join(target, 'favicon-xmas.ico'), ico);
 }
 
 fs.rmSync(work, { recursive: true, force: true });

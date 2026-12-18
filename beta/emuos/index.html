@@ -595,6 +595,29 @@
 
 			/* endregion */
 
+			/* region Christmas logo */
+
+			/* The Christmas logo (the logo with the Santa hat) from the 20th of December, the 19th in a leap year, to the 31st, or when Christmas is chosen from the Seasonal Effects menu: the
+			   html element has the class emuos-xmas-logo, which the script at the end of the page sets (the rule is in seasons.js, Seasons.logo). With Look and feel mode on the boot
+			   screens are the ones of Windows, which have no Emupedia logo, so they are left as they are. */
+			.emuos.boot.emuos-xmas-logo.theme-windows-3:not(.lookandfeel-on) .emuos-boot {
+				background-image: url(assets/images/themes/boot/emuos-3/emuos-31-xmas.png);
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-95:not(.lookandfeel-on) .emuos-boot .emuos-boot-container {
+				background-image: url(assets/images/themes/boot/emuos-95/emuos-95-transparent-xmas.png);
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-98:not(.lookandfeel-on) .emuos-boot .emuos-boot-container {
+				background-image: url(assets/images/themes/boot/emuos-98/emuos-98-transparent-xmas.png);
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-me:not(.lookandfeel-on) .emuos-boot {
+				background-image: url(assets/images/themes/boot/emuos-me/emuos-me-transparent-xmas.png);
+			}
+
+			/* endregion */
+
 			/* region Windows 7 */
 
 			.emuos.boot.theme-windows-7 body {
@@ -1204,6 +1227,7 @@
 
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/seasonal/xmas/snowfall-effect.css" />
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/seasonal/xmas/countdown.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/seasonal/xmas/logo.css" />
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/seasonal/newyear/fireworks.css" />
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/seasonal/newyear/countdown.css" />
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/seasonal/valentines/background.css" />
@@ -1234,6 +1258,7 @@
 
 		<audio src="assets/sounds/post.mp3"></audio>
 
+		<script type="text/javascript" src="assets/js/seasons.js"></script>
 		<script type="text/javascript" src="assets/js/libraries/babel-polyfill-7.12.1.min.js"></script>
 		<script type="text/javascript" src="assets/js/libraries/fetch-3.6.2.js"></script>
 		<script type="text/javascript" src="assets/js/libraries/css-vars-4.1.0.js"></script>
@@ -1296,8 +1321,46 @@
 					}
 				}
 
+				// The Christmas logo: the rule is in seasons.js (Seasons.logo, loaded above, before the libraries: the season the user chose from the Seasonal Effects menu is the
+				// browser's "season" key, no key is Automatic and the date decides). It decides which art the boot screens draw, so it is read here, before any other script has run;
+				// the class emuos-xmas-logo tells the style sheets.
+				function xmasLogo() {
+					var chosen;
+
+					// a browser that keeps nothing, or keeps rubbish, leaves the date to decide
+					try {
+						var stored = global.JSON.parse(global.localStorage.getItem('simpleStorage'));
+
+						chosen = stored !== null && typeof stored === 'object' ? stored.season : undefined;
+					} catch (e) {}
+
+					try {
+						var now = new global.Date();
+
+						return global.Seasons.logo(global.Seasons.setting(chosen), { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() }) === 'xmas';
+					} catch (e) {
+						return false;
+					}
+				}
+
+				// The icons of the page head (the .ico and the SVG one; the touch icons, the share pictures and the manifest are for programs that read them once, and stay as they are)
+				// become the Christmas ones, or the standard ones again (EmuOS calls this when the season is changed from the menu).
+				global.$sys.setLogo = function(xmas) {
+					var links = global.document.getElementsByTagName('link');
+
+					for (var i = 0; i < links.length; i++) {
+						var rel = links[i].getAttribute('rel') || '';
+
+						if (/(^|\s)icon(\s|$)/.test(rel)) {
+							links[i].setAttribute('href', links[i].getAttribute('type') === 'image/svg+xml' ? 'assets/images/logos/emupedia/emupedia-logo' + (xmas ? '-xmas' : '') + '.svg' : 'favicon' + (xmas ? '-xmas' : '') + '.ico');
+						}
+					}
+				};
+
+				global.$sys.setLogo(xmasLogo());
+
 				function bootClass(theme) {
-					return 'emuos boot theme-' + theme + (lookAndFeelOn() ? ' lookandfeel-on' : '');
+					return 'emuos boot theme-' + theme + (lookAndFeelOn() ? ' lookandfeel-on' : '') + (xmasLogo() ? ' emuos-xmas-logo' : '');
 				}
 
 				// The theme the browser has saved, or null when it has none (no storage, unreadable state, no theme, an empty or odd one).
