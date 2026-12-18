@@ -81,5 +81,10 @@
 		"src": "assets/images/logos/emupedia/emupedia-logo-512.png",
 		"sizes": "512x512",
 		"type": "image/png"
+	} , {
+		"src": "assets/images/logos/emupedia/emupedia-logo.svg",
+		"sizes": "any",
+		"type": "image/svg+xml",
+		"purpose": "any"
 	}]
 }

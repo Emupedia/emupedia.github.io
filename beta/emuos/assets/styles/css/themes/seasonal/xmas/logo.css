@@ -1,0 +1,33 @@
+/* The Christmas logo: the logo with the Santa hat, from the 20th of December (the 19th in a leap year) to the 31st, or when Christmas is chosen from the Seasonal Effects menu.
+   The html element has the class emuos-xmas-logo then (Seasons.logo in seasons.js has the rule; the script at the end of index.html sets the class for the boot screens, and EmuOS
+   keeps it when the season is changed). Each picture with the logo has a twin whose name ends in -xmas (scripts/make-emuos-*.mjs make them). With Look and feel mode on (the class
+   lookandfeel-on) the art is the one of Windows, which has no Emupedia logo, so it is left alone. The boot screens are in index.html, before the style sheets load. */
+
+/* the logo on the wallpapers */
+.theme-windows-3.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
+	background: url(../../../../../images/themes/wallpapers/windows-3x/emuos-logo-xmas.png) center no-repeat, url(../../../../../images/themes/wallpapers/windows-3x/castle.bmp);
+	background-size: auto 40%, auto;
+}
+
+.theme-windows-98.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
+	background-image: url(../../../../../images/themes/wallpapers/windows-98/emuos-98-remastered-xmas-1920x1080.png);
+}
+
+.theme-windows-me.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
+	background-image: url(../../../../../images/themes/wallpapers/windows-me/emuos-me-remastered-xmas-1920x1080.png);
+}
+
+/* the Start button */
+.theme-windows-3.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-95.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-98.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-me.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon {
+	background-image: url(../../../../../images/themes/icons/emuos/start-xmas.png);
+}
+
+/* the About dialog: the logo beside the text, in the banner, and in the head of the flat layout */
+.emuos-xmas-logo:not(.lookandfeel-on) .emuos-about-logo,
+.emuos-xmas-logo:not(.lookandfeel-on) .emuos-about-banner::before,
+.emuos-xmas-logo:not(.lookandfeel-on) .emuos-about-flat::before {
+	background-image: url(../../../../../images/logos/emupedia/emupedia-logo-xmas.svg);
+}

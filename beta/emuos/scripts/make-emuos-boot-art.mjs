@@ -1,4 +1,5 @@
-// Makes the EmuOS boot overlays of the Windows 95, 98 and Me themes with the 2025 Emupedia logo, with photocraft-cli (C:\Program Files\PhotoCraft):
+// Makes the EmuOS boot overlays of the Windows 95, 98 and Me themes with the Emupedia logo (drawn from the SVG by Chrome, see icon-tools.mjs), with photocraft-cli (C:\Program Files\PhotoCraft),
+// each with the standard logo and, as a twin whose name ends in -xmas (emuos-95-transparent-xmas.png), with the Christmas logo:
 //   assets/images/themes/boot/emuos-95/emuos-95-transparent.png
 //   assets/images/themes/boot/emuos-98/emuos-98-transparent.png
 //   assets/images/themes/boot/emuos-me/emuos-me-transparent.png
@@ -11,12 +12,11 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLI, massCentre } from './icon-tools.mjs';
+import { CLI, VARIANTS, massCentre, placeLogo } from './icon-tools.mjs';
 import { readPng, soften, writePng } from './png-tools.mjs';
 
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PSD = path.join(emuos, 'assets/images/themes/boot/boot.psd');
-const LOGO = path.join(emuos, 'assets/images/logos/emupedia/emupeda-2025-logo-v2-optimized.png');
 const folder = process.argv[2];
 
 // The logo is put so that the middle of its gear (the centre of mass of its orange and yellow, see icon-tools.mjs) lies where the middle of the old logo's gear lay.
@@ -59,7 +59,8 @@ const screens = [
 	}
 ];
 
-for (const screen of screens) {
+for (const variant of VARIANTS) for (const screen of screens) {
+	const twin = variant === 'xmas' ? '-xmas' : '';
 	const args = ['run', PSD];
 	const command = (cmd, params) => args.push('--cmd', cmd, ...(params ? ['--params', JSON.stringify(params)] : []));
 
@@ -71,14 +72,15 @@ for (const screen of screens) {
 		command('layer.setProps', { layer: id, visible: false });
 	}
 
-	command('file.placeEmbedded', { path: LOGO, scale: screen.logo.scale, center: place(...screen.logo.gear, screen.logo.scale), smartObject: false });
+	command(...placeLogo(variant, screen.logo.scale, place(...screen.logo.gear, screen.logo.scale)));
 	command('edit.transform', { rotate: TURN * screen.logo.rotate, reference: screen.logo.gear });
 
 	if (screen.logo.shadow) {
 		command('layer.layerStyle.dropShadow', screen.logo.shadow);
 	}
 
-	const out = folder ? path.join(folder, path.basename(screen.file)) : path.join(emuos, 'assets/images/themes', screen.file);
+	const file = screen.file.replace(/\.png$/, twin + '.png');
+	const out = folder ? path.join(folder, path.basename(file)) : path.join(emuos, 'assets/images/themes', file);
 
 	args.push('--out', out);
 	execFileSync(CLI, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });

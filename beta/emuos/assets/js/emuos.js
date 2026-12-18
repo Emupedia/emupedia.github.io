@@ -1331,9 +1331,24 @@
 	// What to put on the page: html classes, the April popup, snow, the two countdowns, fireworks, and whether Christmas icons show
 	// (true or false, or null to let the calendar decide). The rules are in seasons.js.
 	EmuOS.prototype._seasonEffects = function() {
-		var today = typeof moment === 'function' ? { year: moment().year(), month: moment().month() + 1, day: moment().date() } : null;
+		return Seasons.effects(this._getSeasonSetting(), this._seasonToday());
+	};
 
-		return Seasons.effects(this._getSeasonSetting(), today);
+	// Today as seasons.js wants it: { year, month (1 to 12), day }, or null when there is no clock.
+	EmuOS.prototype._seasonToday = function() {
+		return typeof moment === 'function' ? { year: moment().year(), month: moment().month() + 1, day: moment().date() } : null;
+	};
+
+	// The Christmas logo or the standard one (the rule is Seasons.logo in seasons.js): the class emuos-xmas-logo on the html element, which the style sheets use for the pictures
+	// with the logo (themes/seasonal/xmas/logo.css), and the icons of the page head. The boot screen, drawn before this runs, got the class from the script at the end of index.html.
+	EmuOS.prototype._applyLogo = function() {
+		var xmas = Seasons.logo(this._getSeasonSetting(), this._seasonToday()) === 'xmas';
+
+		this.$html.toggleClass('emuos-xmas-logo', xmas);
+
+		if (typeof $sys !== 'undefined' && typeof $sys.setLogo === 'function') {
+			$sys.setLogo(xmas);
+		}
 	};
 
 	// Removes whatever the season before put on the page and stops what it started.
@@ -1369,6 +1384,7 @@
 		var newyear = '';
 
 		self._clearSeason();
+		self._applyLogo();
 
 		$.each(effects.classes, function(index, name) {
 			self.$html.addClass(name);
@@ -3765,7 +3781,7 @@
 
 		$box.append($main).append($('<div class="emuos-about-buttons"></div>').append($('<button type="button" class="emuos-about-ok"></button>').text('OK')));
 
-		var windowIcon = typeof options.windowIcon !== 'undefined' ? options.windowIcon : 'assets/images/icons/desktop/emupedia';
+		var windowIcon = typeof options.windowIcon !== 'undefined' ? options.windowIcon : 'assets/images/icons/desktop/emupedia' + (self.$html.hasClass('emuos-xmas-logo') ? '-xmas' : '');
 		var $ownerWin = options.parent ? $(options.parent).first() : $();
 		var ownerInstance = null;
 		var themed = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me');

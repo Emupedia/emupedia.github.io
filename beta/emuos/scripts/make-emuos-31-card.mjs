@@ -11,10 +11,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { VARIANTS, logoSquare } from './icon-tools.mjs';
 
 const CLI = 'C:/Program Files/PhotoCraft/photocraft-cli.exe';
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LOGO = path.join(emuos, 'assets/images/logos/emupedia/emupeda-2025-logo-v2-optimized.png');
 const OUT = process.argv[2] || path.join(emuos, 'assets/images/themes/boot/emuos-3/emuos-31.png');
 const FONT = process.env.CARD_FONT || 'Bodoni MT';
 const STYLE = process.env.CARD_STYLE || 'Regular';
@@ -108,57 +108,66 @@ for (const name of Object.keys(WORDS)) {
 
 console.log(JSON.stringify(Object.fromEntries(Object.entries(words).map(([name, w]) => [name, { width: w.width, cap: w.cap, runs: w.runs.map((r) => r.text + '@' + r.size) }]))));
 
-// the logo, cut down to a few colours with hard edges (indexed colour, no dither, a transparent colour)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'emuos-card-'));
-const logoFile = path.join(tmp, 'logo.png');
 
-run(LOGO, [['image.imageSize', { width: L, height: L, resample: 'lanczos' }], ['image.mode.indexedColor', { palette: 'adaptive', colors: COLORS, dither: 'none', transparency: true, forced: 'none' }]], logoFile);
+// the card with each of the two logos (the Christmas one is the card's twin, emuos-31-xmas.png)
+for (const variant of VARIANTS) {
+	// the logo, cut down to a few colours with hard edges (indexed colour, no dither, a transparent colour)
+	const logoFile = path.join(tmp, `logo-${variant}.png`);
+	const squareFile = path.join(tmp, `square-${variant}.png`);
 
-// the vertical layout: the block sits in the middle of the room inside the groove (y 13..412), never closer than 34 px to the top edge
-const contentH = L + GAP_LOGO + words.EMUPEDIA.cap + GAP_WORDS + words.EMUOS.cap + GAP_VERSION + 18;
-const logoTop = Math.max(34, Math.round(13 + (399 - contentH) / 2));
-const base1 = logoTop + L + GAP_LOGO + words.EMUPEDIA.cap;
-const base2 = base1 + GAP_WORDS + words.EMUOS.cap;
-const base3 = base2 + GAP_VERSION;
+	logoSquare(variant, L, squareFile);
+	run(squareFile, [['image.mode.indexedColor', { palette: 'adaptive', colors: COLORS, dither: 'none', transparency: true, forced: 'none' }]], logoFile);
 
-console.log(JSON.stringify({ logoTop, base1, base2, base3, contentH }));
+	// the vertical layout: the block sits in the middle of the room inside the groove (y 13..412), never closer than 34 px to the top edge
+	const contentH = L + GAP_LOGO + words.EMUPEDIA.cap + GAP_WORDS + words.EMUOS.cap + GAP_VERSION + 18;
+	const logoTop = Math.max(34, Math.round(13 + (399 - contentH) / 2));
+	const base1 = logoTop + L + GAP_LOGO + words.EMUPEDIA.cap;
+	const base2 = base1 + GAP_WORDS + words.EMUOS.cap;
+	const base3 = base2 + GAP_VERSION;
 
-const steps = [];
-const rect = (x, y, w, h, color) => steps.push(['select.rect', { x, y, width: w, height: h }], ['edit.fill', { contents: 'color', color }]);
+	console.log(JSON.stringify({ logoTop, base1, base2, base3, contentH }));
 
-// the card and its frame, as in win31.png: light at the top and left, dark at the bottom and right, and a groove inside
-rect(0, 0, WIDTH, HEIGHT, BLUE);
-rect(0, 0, 355, 3, LIGHT); rect(0, 0, 3, 425, LIGHT); rect(0, 422, 355, 3, SHADOW); rect(352, 0, 3, 425, SHADOW);
-rect(12, 12, 330, 1, SHADOW); rect(12, 12, 1, 400, SHADOW); rect(12, 411, 330, 1, SHADOW); rect(341, 12, 1, 400, SHADOW);
-rect(13, 13, 330, 1, LIGHT); rect(13, 13, 1, 400, LIGHT); rect(13, 412, 330, 1, LIGHT); rect(342, 13, 1, 400, LIGHT);
-steps.push(['select.deselect']);
+	const steps = [];
+	const rect = (x, y, w, h, color) => steps.push(['select.rect', { x, y, width: w, height: h }], ['edit.fill', { contents: 'color', color }]);
 
-steps.push(['file.placeEmbedded', { path: logoFile, scale: 100, center: [177.5, logoTop + L / 2], smartObject: false }], shadow(4));
+	// the card and its frame, as in win31.png: light at the top and left, dark at the bottom and right, and a groove inside
+	rect(0, 0, WIDTH, HEIGHT, BLUE);
+	rect(0, 0, 355, 3, LIGHT); rect(0, 0, 3, 425, LIGHT); rect(0, 422, 355, 3, SHADOW); rect(352, 0, 3, 425, SHADOW);
+	rect(12, 12, 330, 1, SHADOW); rect(12, 12, 1, 400, SHADOW); rect(12, 411, 330, 1, SHADOW); rect(341, 12, 1, 400, SHADOW);
+	rect(13, 13, 330, 1, LIGHT); rect(13, 13, 1, 400, LIGHT); rect(13, 412, 330, 1, LIGHT); rect(342, 13, 1, 400, LIGHT);
+	steps.push(['select.deselect']);
 
-// a word: its runs on one baseline, the whole centred on the card
-const place = (name, baseline) => {
-	const w = words[name];
-	const left = Math.round(WIDTH / 2 - w.width / 2);
+	steps.push(['file.placeEmbedded', { path: logoFile, scale: 100, center: [177.5, logoTop + L / 2], smartObject: false }], shadow(4));
 
-	for (const r of w.runs) {
-		steps.push(...type(r.text, r.size, left + r.left, baseline), shadow(3));
-	}
-};
+	// a word: its runs on one baseline, the whole centred on the card
+	const place = (name, baseline) => {
+		const w = words[name];
+		const left = Math.round(WIDTH / 2 - w.width / 2);
 
-place('EMUPEDIA', base1);
-place('EMUOS', base2);
-steps.push(['type.create', { box: [0, base3 - 15, WIDTH, 34], align: 'center', text: 'Version 3.1', font: 'Times New Roman', size: 23, color: INK }], ['type.antiAlias.none'], shadow(2));
+		for (const r of w.runs) {
+			steps.push(...type(r.text, r.size, left + r.left, baseline), shadow(3));
+		}
+	};
 
-// the corners: a step of three, one and one pixels, as in the original's frame
-const cut = (x, y, w, h) => steps.push(['select.rect', { x, y, width: w, height: h }], ['edit.clear']);
+	place('EMUPEDIA', base1);
+	place('EMUOS', base2);
+	steps.push(['type.create', { box: [0, base3 - 15, WIDTH, 34], align: 'center', text: 'Version 3.1', font: 'Times New Roman', size: 23, color: INK }], ['type.antiAlias.none'], shadow(2));
 
-steps.push(['layer.flattenImage']);
-steps.push(['layer.new.layerFromBackground', { name: 'card' }]);
-cut(0, 0, 3, 1); cut(0, 1, 1, 2); cut(352, 0, 3, 1); cut(354, 1, 1, 2);
-cut(0, 424, 3, 1); cut(0, 422, 1, 2); cut(352, 424, 3, 1); cut(354, 422, 1, 2);
-steps.push(['select.deselect'], ['image.mode.indexedColor', { palette: 'exact', colors: 256, dither: 'none', transparency: true, forced: 'none' }]);
+	// the corners: a step of three, one and one pixels, as in the original's frame
+	const cut = (x, y, w, h) => steps.push(['select.rect', { x, y, width: w, height: h }], ['edit.clear']);
 
-const results = run({ width: WIDTH, height: HEIGHT, background: 'white', name: 'emuos-31' }, steps, OUT);
+	steps.push(['layer.flattenImage']);
+	steps.push(['layer.new.layerFromBackground', { name: 'card' }]);
+	cut(0, 0, 3, 1); cut(0, 1, 1, 2); cut(352, 0, 3, 1); cut(354, 1, 1, 2);
+	cut(0, 424, 3, 1); cut(0, 422, 1, 2); cut(352, 424, 3, 1); cut(354, 422, 1, 2);
+	steps.push(['select.deselect'], ['image.mode.indexedColor', { palette: 'exact', colors: 256, dither: 'none', transparency: true, forced: 'none' }]);
+
+	const out = variant === 'xmas' ? OUT.replace(/\.png$/, '-xmas.png') : OUT;
+	const results = run({ width: WIDTH, height: HEIGHT, background: 'white', name: 'emuos-31' }, steps, out);
+
+	console.log('commands:', results.length, 'written', out, fs.existsSync(out));
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log('commands:', results.length, 'written', fs.existsSync(OUT));
+

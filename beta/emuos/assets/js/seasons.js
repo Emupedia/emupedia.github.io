@@ -204,10 +204,30 @@
 		return result;
 	}
 
+	// Which logo to show: 'xmas' (the Christmas logo, with the Santa hat) or 'standard'. Automatic: the Christmas logo from the 354th day of the year, which is the 20th of
+	// December in a common year and the 19th in a leap year, to the 31st; the standard one from the 1st of January. A season chosen from the menu decides on its own:
+	// Christmas shows the Christmas logo on any day, every other choice (and Off) the standard one. chosen and date are as for effects().
+	function logo(chosen, date) {
+		var year;
+
+		if (typeof chosen === 'string') {
+			return chosen === 'christmas' ? 'xmas' : 'standard';
+		}
+
+		if (!date) {
+			return 'standard';
+		}
+
+		year = date.year;
+
+		return date.month === 12 && date.day >= (((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) ? 19 : 20) ? 'xmas' : 'standard';
+	}
+
 	return {
 		list: LIST,
 		easter: getEaster,
 		setting: setting,
-		effects: effects
+		effects: effects,
+		logo: logo
 	};
 }));

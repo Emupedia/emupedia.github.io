@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startPage } from './harness.mjs';
+
+const emuosFolder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 // The art of the Windows Me wallpaper and of the boot screens follows Look and feel mode: EmuOS's own without it, the Windows logo with it. The class that says so
 // (lookandfeel-on on the html element) is checked here together with what the style sheets draw for it; the page script that sets it before start-up is run
@@ -10,7 +15,7 @@ const hasClass = (page) => page.eval("$('html').hasClass('lookandfeel-on')");
 
 // What the style sheets draw on the boot screen of a theme, with the mode on or off: the picture behind (the .emuos-boot element) and the one over it (its container).
 // The real boot elements are gone once the page has started, so the rules are asked about stand-ins; the html element gets the class the page script would give it.
-const bootArt = (page, theme, on) => page.eval(`(function () {
+const bootArt = (page, theme, on, extra = '') => page.eval(`(function () {
 	var html = document.documentElement;
 	var before = html.className;
 	var boot = document.createElement('div');
@@ -20,7 +25,7 @@ const bootArt = (page, theme, on) => page.eval(`(function () {
 	container.className = 'emuos-boot-container';
 	boot.appendChild(container);
 	document.body.appendChild(boot);
-	html.className = 'emuos boot theme-${theme}${on ? ' lookandfeel-on' : ''}';
+	html.className = 'emuos boot theme-${theme}${on ? ' lookandfeel-on' : ''}${extra}';
 
 	var art = { behind: getComputedStyle(boot).backgroundImage, over: getComputedStyle(container).backgroundImage };
 
@@ -31,11 +36,11 @@ const bootArt = (page, theme, on) => page.eval(`(function () {
 }())`);
 
 // Runs a piece of script on the page with the html element in a theme and in a mode, as the page would have it, and puts the classes back; returns what the script returns.
-const themed = (page, theme, on, script) => page.eval(`(function () {
+const themed = (page, theme, on, script, extra = '') => page.eval(`(function () {
 	var html = document.documentElement;
 	var before = html.className;
 
-	html.className = 'emuos theme-${theme}${on ? ' lookandfeel-on' : ''}';
+	html.className = 'emuos theme-${theme}${on ? ' lookandfeel-on' : ''}${extra}';
 
 	try {
 		return ${script};
@@ -145,6 +150,77 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 
 		for (const image of [off, on]) {
 			assert.match(image, /windows-3x\/castle\.bmp/, 'the bricks are under the logo in both modes');
+		}
+	});
+});
+
+// The Christmas logo: with the class emuos-xmas-logo on the html element (the page script sets it before the boot screen is drawn, EmuOS keeps it, Seasons.logo has the rule, see
+// art.test.mjs and seasons.test.mjs) every picture that has the logo is its twin with the Santa hat (the name ends in -xmas), and the About dialog shows emupedia-logo-xmas.svg.
+// With Look and feel mode on the art is Windows', which has no Emupedia logo, and is left as it is. Every picture the style sheets name is a file.
+test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Start button and About dialog draw the Christmas pictures; with Look and feel mode on, Windows\' art stays', async (t) => {
+	const page = await startPage({ storage: { theme: 'windows-me' } });
+	const XMAS = ' emuos-xmas-logo';
+	const urls = new Set();
+
+	t.after(() => page.close());
+
+	const note = (value) => { for (const match of String(value).matchAll(/url\("([^"]+)"\)/g)) { urls.add(match[1]); } return value; };
+
+	await t.test('boot screens: the Christmas card, overlays and Me screen with the mode off, the same Windows art as without the class with it on', async () => {
+		const christmas = { 'windows-3': ['behind', /boot\/emuos-3\/emuos-31-xmas\.png/], 'windows-95': ['over', /boot\/emuos-95\/emuos-95-transparent-xmas\.png/], 'windows-98': ['over', /boot\/emuos-98\/emuos-98-transparent-xmas\.png/], 'windows-me': ['behind', /boot\/emuos-me\/emuos-me-transparent-xmas\.png/] };
+
+		for (const [theme, [layer, pattern]] of Object.entries(christmas)) {
+			const off = await bootArt(page, theme, false, XMAS);
+			const on = await bootArt(page, theme, true, XMAS);
+
+			assert.match(note(off[layer]), pattern, `${theme}, mode off`);
+			assert.deepEqual(on, await bootArt(page, theme, true), `${theme}, mode on: the same as without the class`);
+			assert.doesNotMatch(on[layer], /xmas/, `${theme}, mode on`);
+			assert.doesNotMatch((await bootArt(page, theme, false))[layer], /xmas/, `${theme}: without the class the picture is the plain one`);
+		}
+
+		assert.deepEqual(await bootArt(page, 'windows-7', false, XMAS), await bootArt(page, 'windows-7', false), 'windows-7 has no EmuOS art');
+	});
+
+	await t.test('wallpapers: the Christmas ones of Windows 3.1, 98 and Me with the mode off, the Windows ones with it on', async () => {
+		const wall = "getComputedStyle($('.emuos-desktop')[0]).backgroundImage";
+		const expected = { 'windows-3': /wallpapers\/windows-3x\/emuos-logo-xmas\.png/, 'windows-98': /wallpapers\/windows-98\/emuos-98-remastered-xmas-1920x1080\.png/, 'windows-me': /wallpapers\/windows-me\/emuos-me-remastered-xmas-1920x1080\.png/ };
+
+		for (const [theme, pattern] of Object.entries(expected)) {
+			assert.match(note(await themed(page, theme, false, wall, XMAS)), pattern, theme);
+			assert.doesNotMatch(await themed(page, theme, true, wall, XMAS), /xmas/, `${theme}, mode on`);
+			assert.doesNotMatch(await themed(page, theme, false, wall), /xmas/, `${theme}, without the class`);
+		}
+
+		assert.match(await themed(page, 'windows-3', false, wall, XMAS), /windows-3x\/castle\.bmp/, 'the bricks are under the Christmas logo too');
+	});
+
+	await t.test('Start button: the Christmas logo on every theme that has the button with the mode off, the Windows flag with it on', async () => {
+		const icon = "getComputedStyle(document.querySelector('.emuos-taskbar-start-button .ui-button-icon')).backgroundImage";
+
+		for (const theme of ['windows-3', 'windows-95', 'windows-98', 'windows-me']) {
+			assert.match(note(await themed(page, theme, false, icon, XMAS)), /icons\/emuos\/start-xmas\.png/, `${theme}, mode off`);
+			assert.match(await themed(page, theme, true, icon, XMAS), /icons\/windows-9x\/start\.png/, `${theme}, mode on`);
+			assert.match(await themed(page, theme, false, icon), /icons\/emuos\/start\.png/, `${theme}, without the class`);
+		}
+	});
+
+	await t.test('About dialog: emupedia-logo.svg, and emupedia-logo-xmas.svg with the class, in the logo, the banner and the head of the flat layout', async () => {
+		const about = (name, pseudo) => `(function () { var box = document.createElement('div'); box.className = '${name}'; document.body.appendChild(box); var image = getComputedStyle(box${pseudo ? ", '::before'" : ''}).backgroundImage; document.body.removeChild(box); return image; }())`;
+
+		for (const [name, pseudo] of [['emuos-about-logo', false], ['emuos-about-banner', true], ['emuos-about-flat', true]]) {
+			assert.match(note(await themed(page, 'windows-98', false, about(name, pseudo), XMAS)), /logos\/emupedia\/emupedia-logo-xmas\.svg/, `${name}: the Christmas logo`);
+			assert.match(note(await themed(page, 'windows-98', false, about(name, pseudo))), /logos\/emupedia\/emupedia-logo\.svg/, `${name}: the plain logo`);
+			assert.doesNotMatch(await themed(page, 'windows-98', true, about(name, pseudo), XMAS), /xmas/, `${name}, mode on`);
+		}
+	});
+
+	await t.test('every picture that these style sheets name is a file', async () => {
+		assert.ok(urls.size >= 10, `${urls.size} pictures seen`);
+
+		// (looked up in the folder: the test browser does not load the boot pictures, see harness.mjs)
+		for (const url of urls) {
+			assert.ok(fs.existsSync(path.join(emuosFolder, new URL(url).pathname.replace(/^\/beta\/emuos\//, ''))), url);
 		}
 	});
 });
@@ -1565,4 +1641,63 @@ test('emupedia-logo-v0.svg has no tooth at the corner of the dark red line of th
 
 	assert.ok(result.tooth >= 0x60, `the least green of the pixels at (738, 420), (741, 419) and (744, 418), over the corner line, is ${result.tooth.toString(16)}: the dark red line pokes out of its corner in a tooth (the band has 6c)`);
 	assert.ok(result.steps.every((s) => s <= 12), `the band steps by ${result.steps.join(' and ')} of 255 across the corner line at the notch, at x = 770 and 774 (the picture has 5)`);
+});
+
+// The 360 degree GIFs of the logo (scripts/make-emuos-logo-gif.mjs; gif.test.mjs reads every frame back with a reader of its own): Chrome has to read them too, with their 200
+// frames, their size and the clear background, which is what a page that shows them gets.
+test('emupedia-logo-360-transparent.gif and emupedia-logo-xmas-360-transparent.gif: Chrome reads 200 frames of 512 px with a clear background, and the logo has a hat only in the second', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var out = {};
+
+		for (var name of ['emupedia-logo-360-transparent.gif', 'emupedia-logo-xmas-360-transparent.gif']) {
+			var data = await (await fetch('assets/images/logos/emupedia/' + name)).arrayBuffer();
+			var decoder = new ImageDecoder({ data: data, type: 'image/gif' });
+
+			await decoder.tracks.ready;
+
+			var frames = decoder.tracks.selectedTrack.frameCount;
+			var shown = {};
+
+			for (var n of [0, 100]) {
+				var image = (await decoder.decode({ frameIndex: n })).image;
+				var canvas = document.createElement('canvas');
+
+				canvas.width = canvas.height = 512;
+
+				var context = canvas.getContext('2d');
+
+				context.drawImage(image, 0, 0);
+
+				var pixels = context.getImageData(0, 0, 512, 512).data;
+				var red = 0;
+				var corner = pixels[3] + pixels[(511 * 4) + 3] + pixels[(511 * 512 * 4) + 3] + pixels[(511 * 512 * 4) + (511 * 4) + 3];
+
+				for (var i = 0; i < pixels.length; i += 4) {
+					if (pixels[i + 3] > 200 && pixels[i] > 150 && pixels[i + 1] < 70 && pixels[i + 2] < 70) {
+						red++;
+					}
+				}
+
+				shown[n] = { width: image.displayWidth, height: image.displayHeight, red: red, corner: corner };
+			}
+
+			out[name] = { frames: frames, shown: shown };
+		}
+
+		return out;
+	}())`);
+
+	for (const [name, { frames, shown }] of Object.entries(result)) {
+		assert.equal(frames, 200, name);
+
+		for (const [n, frame] of Object.entries(shown)) {
+			assert.deepEqual([frame.width, frame.height], [512, 512], `${name}, frame ${n}`);
+			assert.equal(frame.corner, 0, `${name}, frame ${n}: the corners are clear`);
+			assert.equal(frame.red > 1800, name.includes('xmas'), `${name}, frame ${n}: ${frame.red} red pixels, the hat`);
+		}
+	}
 });

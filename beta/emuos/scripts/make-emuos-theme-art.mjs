@@ -1,19 +1,20 @@
 // Makes the small pictures of Look and feel with photocraft-cli (C:\Program Files\PhotoCraft): the EmuOS Start button icon, the three EmuOS Start menu banners, the logo
-// of the Windows 3.1 wallpaper, and the Start menu banners of Windows 95 and Windows Me (shown with the mode on, like the one of Windows 98 that the project had). They
+// of the Windows 3.1 wallpaper (the logo comes from the SVG, drawn by Chrome, see icon-tools.mjs; each picture with the logo has a twin with the Christmas logo, -xmas), and the
+// Start menu banners of Windows 95 and Windows Me (shown with the mode on, like the one of Windows 98 that the project had). They
 // are smooth (anti-aliased); only the Windows 3.1 boot card is pixelated like the original, see make-emuos-31-card.mjs. The EmuOS Windows 98 wallpaper: make-emuos-98-wallpaper.mjs.
 // Run: node scripts/make-emuos-theme-art.mjs
-//   assets/images/themes/icons/emuos/start.png               32x32, the Start button icon (the 2025 logo), shown at 16 px
+//   assets/images/themes/icons/emuos/start.png, start-xmas.png   32x32, the Start button icon (the logo), shown at 16 px
 //   assets/images/themes/emuos/start-95.png, -98, -me         21x105, white "EmuOS" and the number of the theme, reading from the bottom up
-//   assets/images/themes/wallpapers/windows-3x/emuos-logo.png 400x400, the logo over the bricks of the Windows 3.1 wallpaper
+//   assets/images/themes/wallpapers/windows-3x/emuos-logo.png, emuos-logo-xmas.png   400x400, the logo over the bricks of the Windows 3.1 wallpaper
 //   assets/images/themes/windows-95/win95start.png, windows-me/winmestart.png   21x105, white "Windows" and "95" or "Me", as windows-98/win98start.png
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { VARIANTS, logoSquare } from './icon-tools.mjs';
 
 const CLI = 'C:/Program Files/PhotoCraft/photocraft-cli.exe';
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LOGO = path.join(emuos, 'assets/images/logos/emupedia/emupeda-2025-logo-v2-optimized.png');
 const images = path.join(emuos, 'assets/images/themes');
 
 const run = (source, steps, out) => {
@@ -32,10 +33,12 @@ const run = (source, steps, out) => {
 	return execFileSync(CLI, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter((line) => line.startsWith('{')).map((line) => JSON.parse(line));
 };
 
-const logo = (size, out) => run(LOGO, [['image.imageSize', { width: size, height: size, resample: 'lanczos' }]], path.join(images, out));
+for (const variant of VARIANTS) {
+	const twin = variant === 'xmas' ? '-xmas' : '';
 
-logo(32, 'icons/emuos/start.png');
-logo(400, 'wallpapers/windows-3x/emuos-logo.png');
+	logoSquare(variant, 32, path.join(images, `icons/emuos/start${twin}.png`));
+	logoSquare(variant, 400, path.join(images, `wallpapers/windows-3x/emuos-logo${twin}.png`));
+}
 
 // the banner: a 105x21 document with the text, turned a quarter to the left. "EmuOS" is 61 px wide at 19 pt, the number follows it after two pixels.
 for (const [number, left] of [['95', 68], ['98', 68], ['Me', 68]]) {
