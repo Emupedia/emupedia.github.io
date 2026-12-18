@@ -154,7 +154,7 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 // looks at how it is drawn). Chrome draws it next to the picture it was drawn from, over white at 256 px: measured, it differs from it by 3.3 of 255 on average (the soft shadow
 // and the blur of the picture are not in the drawing, and the drawing is symmetric where the picture is off by a few px: moved seams and corners, balls of one size, one hub circle;
 // before that it was 2.3), the old vector logo (a sun with a thick black outline) by much more and with a hundred dark pixels or more.
-test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the picture it was drawn from', async (t) => {
+test('emupedia-logo-v0.svg draws the 2025 logo, as Chrome renders it next to the picture it was drawn from', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -184,9 +184,9 @@ test('emupedia-logo.svg draws the 2025 logo, as Chrome renders it next to the pi
 		};
 		var folder = 'assets/images/logos/emupedia/';
 		// the drawing is moved to the middle of its canvas by the viewBox (its coordinates are those of the picture): drawn back by as much, it lies on the picture
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
-		var svg = draw(await load(folder + 'emupedia-logo.svg'), [Number(box[1]), Number(box[2])]);
-		var png = draw(await load(folder + 'emupeda-2025-logo-v2-optimized.png'), [0, 0]);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var svg = draw(await load(folder + 'new/emupedia-logo-v0.svg'), [Number(box[1]), Number(box[2])]);
+		var png = draw(await load(folder + 'old-2025/emupeda-2025-logo-v2-optimized.png'), [0, 0]);
 		var sum = 0;
 		var dark = 0;
 
@@ -252,6 +252,78 @@ test('emupedia-logo.svg has its ink in the middle of its canvas: the same margin
 	assert.ok(result.left > 0 && result.top > 0, `the ink touches the edge of the canvas: ${JSON.stringify(result)}`);
 	assert.ok(Math.abs(result.left - result.right) <= 2, `the margin is ${result.left} px on the left and ${result.right} px on the right`);
 	assert.ok(Math.abs(result.top - result.bottom) <= 2, `the margin is ${result.top} px above and ${result.bottom} px below`);
+});
+
+// The pictures of the logo (emupedia-logo-<size>.png, the favicon and the touch icon) are emupedia-logo.svg as Chrome draws it (scripts/make-emuos-web-icons.mjs): the ink 96 percent of the
+// width of the 1024 picture, in the middle, on nothing. The drawing is put over the picture at the zoom and the place that the ink of the picture gives it, and the two may not differ by 1.5 of
+// 255 or more on average, over white (the picture of another logo, such as the 2025 drawing, differs by 8 or more).
+test('emupedia-logo-1024.png is emupedia-logo.svg as Chrome draws it: the ink 96 percent of the width, in the middle, with the same shapes and colours', async (t) => {
+	const page = await startPage();
+
+	t.after(() => page.close());
+
+	const result = await page.eval(`(async function () {
+		var folder = 'assets/images/logos/emupedia/';
+		var load = function (src) {
+			return new Promise(function (resolve, reject) {
+				var image = new Image();
+
+				image.onload = function () { resolve(image); };
+				image.onerror = function () { reject(new Error('cannot load ' + src)); };
+				image.src = src;
+			});
+		};
+		var draw = function (image, size, left, top, shown, background) {
+			var canvas = document.createElement('canvas');
+
+			canvas.width = canvas.height = size;
+
+			var context = canvas.getContext('2d');
+
+			if (background) {
+				context.fillStyle = background;
+				context.fillRect(0, 0, size, size);
+			}
+
+			context.drawImage(image, left, top, shown, shown);
+
+			return context.getImageData(0, 0, size, size).data;
+		};
+		// the box of the pixels that are not all but clear
+		var ink = function (data, size) {
+			var box = { x0: size, y0: size, x1: -1, y1: -1 };
+
+			for (var y = 0; y < size; y++) {
+				for (var x = 0; x < size; x++) {
+					if (data[(y * size + x) * 4 + 3] >= 8) {
+						box = { x0: Math.min(box.x0, x), y0: Math.min(box.y0, y), x1: Math.max(box.x1, x), y1: Math.max(box.y1, y) };
+					}
+				}
+			}
+
+			return box;
+		};
+		var png = await load(folder + 'emupedia-logo-1024.png');
+		var svg = await load(folder + 'emupedia-logo.svg');
+		var p = ink(draw(png, 1024, 0, 0, 1024, null), 1024);
+		var s = ink(draw(svg, 2048, 0, 0, 2048, null), 2048);
+		// the drawing is 1024 units wide, drawn twice as big for its ink; the zoom is the width of the ink in the picture over the width of the ink in the drawing
+		var zoom = (p.x1 - p.x0 + 1) / ((s.x1 - s.x0 + 1) / 2);
+		var middle = { x: (p.x0 + p.x1 + 1) / 2, y: (p.y0 + p.y1 + 1) / 2 };
+		var a = draw(png, 1024, 0, 0, 1024, '#ffffff');
+		var b = draw(svg, 1024, middle.x - (s.x0 + s.x1 + 1) / 4 * zoom, middle.y - (s.y0 + s.y1 + 1) / 4 * zoom, 1024 * zoom, '#ffffff');
+		var sum = 0;
+
+		for (var i = 0; i < a.length; i += 4) {
+			sum += (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) / 3;
+		}
+
+		return { inkWidth: p.x1 - p.x0 + 1, middleX: middle.x, middleY: middle.y, diff: sum / (a.length / 4) };
+	}())`);
+
+	assert.ok(result.inkWidth >= 0.95 * 1024 && result.inkWidth <= 0.97 * 1024, `the ink is ${result.inkWidth} px of 1024 wide, 96 percent is 983`);
+	assert.ok(Math.abs(result.middleX - 512) <= 1.5 && Math.abs(result.middleY - 512) <= 1.5, `the middle of the ink is at ${result.middleX}, ${result.middleY}, not in the middle of the picture`);
+	assert.ok(result.diff < 1.5, `the picture differs from emupedia-logo.svg by ${result.diff.toFixed(2)} of 255 on average: it is not made from this drawing (run scripts/make-emuos-web-icons.mjs)`);
 });
 
 // Under the bevel of every piece lies a base of one orange, so that nothing lets the page through between two facets. Two stripes that meet exactly on the corner line of the bevel (the
@@ -326,7 +398,7 @@ test('emupedia-logo.svg has no seams: the base under the bevel does not show thr
 // left bevel of the top right piece and no pale line along it). The drawing's edges lie a few px off the picture's (the seams are regular, up to 4 px here), and its stripes lie where the picture has them, not
 // where its own edge begins, so the profiles are compared from the later of the two outlines, row by row, the same pixels in both, edge by edge, over 60 or so rows: the mean difference of the colours at depths 1 to 17 px, and for the edge that faces the light the pale line (blue
 // channel high, 6 to 14 px in; the face and the band have none).
-test('emupedia-logo.svg has the bevel profile of the picture across the edges of the gear pieces: its colours, and the pale line along the lit edge', async (t) => {
+test('emupedia-logo-v0.svg has the bevel profile of the picture across the edges of the gear pieces: its colours, and the pale line along the lit edge', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -354,9 +426,9 @@ test('emupedia-logo.svg has the bevel profile of the picture across the edges of
 		};
 		var folder = 'assets/images/logos/emupedia/';
 		// the drawing is moved to the middle of its canvas by the viewBox (its coordinates are those of the picture): drawn back by as much, it lies on the picture
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
-		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
-		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'old-2025/emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'new/emupedia-logo-v0.svg', [Number(box[1]), Number(box[2])]);
 		// name, scan along x or y, direction, first and last row, where to start scanning
 		var probes = [['top right piece, left edge (lit)', 'x', 1, 322, 380, 500], ['top left piece, right edge (away from the light)', 'x', -1, 322, 380, 530], ['bottom right piece, top edge', 'y', 1, 690, 760, 604], ['bottom piece, right edge (away from the light)', 'x', -1, 760, 790, 560]];
 		var alpha = function (data, x, y) { return data[(y * 1024 + x) * 4 + 3]; };
@@ -447,7 +519,7 @@ test('emupedia-logo.svg has the bevel profile of the picture across the edges of
 // the picture's there, the seams being regular), so the test does not ask for every line: the middle of the strengths, and how many are far under or over the picture's. (The bottom
 // edge of the bar of the "e" is read too since its outline lies 0.7 px lower, where the picture has it, and no longer ends on a half transparent pixel: its pale and dark lines are
 // 1.3 to 1.5 times the picture's at x = 576 and 656, where the picture's red line is weaker than at the tip, so 4 more stand out over 125 percent: 22 at most, not 18.)
-test('emupedia-logo.svg has the thin lines along the foot of its bevels as strong as the picture\'s, the pale ones and the dark ones', async (t) => {
+test('emupedia-logo-v0.svg has the thin lines along the foot of its bevels as strong as the picture\'s, the pale ones and the dark ones', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -474,9 +546,9 @@ test('emupedia-logo.svg has the thin lines along the foot of its bevels as stron
 			return context.getImageData(0, 0, 1024, 1024).data;
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
-		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
-		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'old-2025/emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'new/emupedia-logo-v0.svg', [Number(box[1]), Number(box[2])]);
 		var DEPTH = 20;
 		var at = function (data, x, y) { return (y * 1024 + x) * 4; };
 		// the crossings of one row or column: where an opaque run begins after clear pixels, going the way of the step, with the luminance of the DEPTH pixels from there
@@ -598,7 +670,7 @@ test('emupedia-logo.svg has the thin lines along the foot of its bevels as stron
 // wide at the notch (the face and the outline are not parallel there), and the drawing gave it the same width all along, so the lines of the two edges that meet in the notch did not
 // meet ("we should fix where the lines meet marked in red boxes"). On four rows across that edge the foot of the bevel (where the colour steps up most, going in from the outline)
 // lies as deep in the drawing as in the picture, to 2 px.
-test('emupedia-logo.svg has the bevel of the upper notch edge of the bottom right piece as wide as the picture has it along the whole edge', async (t) => {
+test('emupedia-logo-v0.svg has the bevel of the upper notch edge of the bottom right piece as wide as the picture has it along the whole edge', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -625,9 +697,9 @@ test('emupedia-logo.svg has the bevel of the upper notch edge of the bottom righ
 			return context.getImageData(0, 0, 1024, 1024).data;
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
-		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
-		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'old-2025/emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'new/emupedia-logo-v0.svg', [Number(box[1]), Number(box[2])]);
 		// going left from the clear ground at the right of the notch, the depth (from the first opaque pixel) where the luminance rises most between two pixels, 2 to 19 px in
 		var foot = function (data, y) {
 			var lum = function (x) { var i = (y * 1024 + x) * 4; return 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]; };
@@ -659,7 +731,7 @@ test('emupedia-logo.svg has the bevel of the upper notch edge of the bottom righ
 // the bottom right piece: "we should fix where the lines meet"). The pale band along the top edge and the one along the arc next to it are one pale L in the picture (they differ by
 // 12 of 255 across the corner line at most), and the drawing had each in the mean colour of its own edge, 24 apart, so the corner line showed. Three points of the corner line (0.7, 0.85 and 1 of the way: with the stripes where the picture has them the
 // outer edge of the pale band lies 0.8 px lower and crosses the pixels at 0.55), and the pixels 2.2 px to either side of each (the drawing's corner line lies a little off the picture's).
-test('emupedia-logo.svg has no step in colour across the corner line where the pale bands of the top edge and the arc of the bottom right piece meet', async (t) => {
+test('emupedia-logo-v0.svg has no step in colour across the corner line where the pale bands of the top edge and the arc of the bottom right piece meet', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -686,9 +758,9 @@ test('emupedia-logo.svg has no step in colour across the corner line where the p
 			return context.getImageData(0, 0, 1024, 1024).data;
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
-		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
-		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'old-2025/emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'new/emupedia-logo-v0.svg', [Number(box[1]), Number(box[2])]);
 		// the corner line runs from (670.9, 617.8) towards (675.5, 625.4); its unit normal is (0.86, -0.52)
 		var jump = function (data, f) {
 			var p = [670.9 + 4.6 * f, 617.8 + 7.6 * f];
@@ -718,7 +790,7 @@ test('emupedia-logo.svg has no step in colour across the corner line where the p
 // cut into stripes had made it one stripe with the pixels of the face on either side of it, so the drawing had none. Five points along the edge, the profile going in from the outline:
 // the strongest pixel in the last 10 px over the mean of the 4 px that end the profile (the face), the mean over the five points in the drawing at least half of the picture's (both read
 // from the later of the two outlines: the line lies where the picture has it, a pixel of it across two rows of pixels, so it is the half of the picture's strength in the worst places).
-test('emupedia-logo.svg has the pale line along the foot of the slanted edge in the zigzag of the bottom right piece, as the picture has it', async (t) => {
+test('emupedia-logo-v0.svg has the pale line along the foot of the slanted edge in the zigzag of the bottom right piece, as the picture has it', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -745,9 +817,9 @@ test('emupedia-logo.svg has the pale line along the foot of the slanted edge in 
 			return context.getImageData(0, 0, 1024, 1024).data;
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
-		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
-		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'old-2025/emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'new/emupedia-logo-v0.svg', [Number(box[1]), Number(box[2])]);
 		var at = function (data, x, y) { return (Math.round(y) * 1024 + Math.round(x)) * 4; };
 		// the outline edge runs from (645, 805) to (686.7, 773.3); going in from it, towards the face, is (-0.605, -0.796)
 		var outline = function (data, p) { // where the piece begins along the way in, from 4 px outside the drawn edge
@@ -787,7 +859,7 @@ test('emupedia-logo.svg has the pale line along the foot of the slanted edge in 
 // one (reported, with a red box on the notch: "we should fix the areas marked in red"). The two bands met along the corner line with a step of 23 of 255, each in the colour that it has
 // over its whole edge, 33 apart at the notch (more than the 30 that the stripes at a corner are moved towards each other from), against 7 in the picture. Now the end of a band is read from
 // the picture, 1.5 px in from the corner line. Three points of the corner line, and the pixels 2.2 px to either side of each.
-test('emupedia-logo.svg has no step in colour across the corner line at the notch of the left side piece, where the picture has none', async (t) => {
+test('emupedia-logo-v0.svg has no step in colour across the corner line at the notch of the left side piece, where the picture has none', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -814,9 +886,9 @@ test('emupedia-logo.svg has no step in colour across the corner line at the notc
 			return context.getImageData(0, 0, 1024, 1024).data;
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
-		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
-		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var png = await raster(folder + 'old-2025/emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'new/emupedia-logo-v0.svg', [Number(box[1]), Number(box[2])]);
 		// the corner line runs from (241.8, 647.1) towards (256.3, 643); its unit normal is (0.27, 0.96), towards the lower band
 		var jump = function (data, f) {
 			var p = [241.8 + 14.5 * f, 647.1 - 4.1 * f];
@@ -893,7 +965,7 @@ test('emupedia-logo.svg has the yellow line along the bottom of the bar as thick
 // pixel above the picture's: the red line was on row 587 where the picture has it on row 588. (2) The ramp over the chamfer ended in the colour that the band of the bottom edge was
 // measured to have, 0xe6 0x61 0x00, and the band was blended afterwards to 0xe8 0x64 0x00: the corner line between them, 12 px long, showed down the face of the bar. So the red line is on the
 // picture's row at x = 380, 400 and 450 (the row with the most red against green, rows 583 to 592), and across the corner line, at x = 369 and 375 on rows 592 to 598, no channel steps by more than 2.
-test('emupedia-logo.svg has the red line along the bottom of the bar on the picture\'s row, and no line down its face where the chamfer meets the band', async (t) => {
+test('emupedia-logo-v0.svg has the red line along the bottom of the bar on the picture\'s row, and no line down its face where the chamfer meets the band', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -909,7 +981,7 @@ test('emupedia-logo.svg has the red line along the bottom of the bar on the pict
 			});
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
 		var raster = async function (src, shift) {
 			var canvas = document.createElement('canvas');
 
@@ -921,8 +993,8 @@ test('emupedia-logo.svg has the red line along the bottom of the bar on the pict
 
 			return context.getImageData(0, 0, 1024, 1024).data;
 		};
-		var png = await raster(folder + 'emupeda-2025-logo-v2.png', [0, 0]);
-		var svg = await raster(folder + 'emupedia-logo.svg', [Number(box[1]), Number(box[2])]);
+		var png = await raster(folder + 'old-2025/emupeda-2025-logo-v2.png', [0, 0]);
+		var svg = await raster(folder + 'new/emupedia-logo-v0.svg', [Number(box[1]), Number(box[2])]);
 		var redRow = function (data, x) {
 			var best = -1;
 			var most = -999;
@@ -951,13 +1023,13 @@ test('emupedia-logo.svg has the red line along the bottom of the bar on the pict
 // The foot of the slanted edge of the bar's tip, where its rim meets the rim of the bottom edge (the second red box of "small issues marked in red"): the stripes of the bottom edge run on
 // over the chamfer, and the band's corner lay over the rim of the chamfer in a needle 0.3 px wide and 1.5 px long, orange between two dark brown rims. The tip is drawn 200 times as large
 // (the part x = 370 to 373, y = 600 to 603), and two points of the rim, at (371.3, 601.6) and (371.25, 601.9), are dark brown (green under 0x50, the needle's orange has 0x61).
-test('emupedia-logo.svg has no needle of the band over the rim of the chamfer where it meets the rim of the bottom edge', async (t) => {
+test('emupedia-logo-v0.svg has no needle of the band over the rim of the chamfer where it meets the rim of the bottom edge', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
 
 	const result = await page.eval(`(async function () {
-		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var text = await (await fetch('assets/images/logos/emupedia/new/emupedia-logo-v0.svg')).text();
 		var url = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="600" height="600" viewBox="370 600 3 3"')], { type: 'image/svg+xml' }));
 		var image = await new Promise(function (resolve, reject) {
 			var i = new Image();
@@ -986,13 +1058,13 @@ test('emupedia-logo.svg has no needle of the band over the rim of the chamfer wh
 // (7): the gold band of the vertical edge ended in a wedge 2.3 px below the straight line from the corner of the piece (270, 420.72) to the corner of the face (288.54, 425.06): the line that the user drew over the corners, "the red line is not followed", into the band of
 // the slanted one, which the picture has up to that line; the thin lines of both edges meet one to one on the ring. The corner is drawn 40 times as large (x = 270 to 290, y = 418 to 428):
 // 0.45 px under the line, from x = 274 to 283, the pixels are the orange band (green under 0xa8: the sliver that the gold band lays 0.6 px across its end line stood out over the triangle at the foot of the corner, a step of 0.6 px in the line), 0.8 px over it the gold of the vertical edge (green over 0xc0).
-test('emupedia-logo.svg has the gold band of the vertical edge end on the straight line to the face corner at the lower left of the top left piece, not below it', async (t) => {
+test('emupedia-logo-v0.svg has the gold band of the vertical edge end on the straight line to the face corner at the lower left of the top left piece, not below it', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
 
 	const result = await page.eval(`(async function () {
-		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var text = await (await fetch('assets/images/logos/emupedia/new/emupedia-logo-v0.svg')).text();
 		var url = URL.createObjectURL(new Blob([text.replace(/ width="1024" height="1024" viewBox="[^"]*"/, ' width="800" height="400" viewBox="270 418 20 10"')], { type: 'image/svg+xml' }));
 		var image = await new Promise(function (resolve, reject) {
 			var i = new Image();
@@ -1030,14 +1102,14 @@ test('emupedia-logo.svg has the gold band of the vertical edge end on the straig
 // y = 615 to 625 the first pixel of the notch's band (green under 0xa0) lies within 0.7 px of the line through the first and the last. (2) The white line along the foot of the top edge was
 // 250 of 255 in luminance, where the picture has 233, and the pale line of the arc beside it at the corner 227: the boost that makes a line of one pixel as strong as the picture's, after
 // the profile was sharpened once already, put it 17 over. Its brightest pixel is now within 8 of the arc's, at x = 700, y = 619 to 632, and at 28 degrees round the hub.
-test('emupedia-logo.svg has the band of the notch edge end straight against the top edge, and the foot line of the top edge as bright as the arc\'s', async (t) => {
+test('emupedia-logo-v0.svg has the band of the notch edge end straight against the top edge, and the foot line of the top edge as bright as the arc\'s', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
 
 	const result = await page.eval(`(async function () {
 		var folder = 'assets/images/logos/emupedia/';
-		var text = await (await fetch(folder + 'emupedia-logo.svg')).text();
+		var text = await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text();
 		var load = function (src) {
 			return new Promise(function (resolve, reject) {
 				var i = new Image();
@@ -1072,7 +1144,7 @@ test('emupedia-logo.svg has the band of the notch edge end straight against the 
 
 		var flat = plain.getContext('2d');
 
-		flat.drawImage(await load(folder + 'emupedia-logo.svg'), Number(box[1]), Number(box[2]), 1024, 1024);
+		flat.drawImage(await load(folder + 'new/emupedia-logo-v0.svg'), Number(box[1]), Number(box[2]), 1024, 1024);
 
 		var lum = function (x, y) { var d = flat.getImageData(Math.floor(x), Math.floor(y), 1, 1).data; return 0.3 * d[0] + 0.59 * d[1] + 0.11 * d[2]; };
 		var top = 0;
@@ -1154,13 +1226,13 @@ test('emupedia-logo.svg has no plug at the inner corner of the left bottom piece
 // either corner, on five rows the vertical edge's band gives way to the slanted edge's body within 0.3 px of the line from (515, 831.6) to (524, 819.51), the two points in the top edge's
 // pale bands are those bands, and between the two dark stripes at the outer corner of the bottom right piece there is nothing light (0.1 px coordinates rounded their ends 0.07 px apart,
 // and the stripe under them showed there in a speck 0.03 px across).
-test('emupedia-logo.svg has no wedge at the inner corner of the bottom right piece and no gap at the notch of the top right piece, where an edge has a taper', async (t) => {
+test('emupedia-logo-v0.svg has no wedge at the inner corner of the bottom right piece and no gap at the notch of the top right piece, where an edge has a taper', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
 
 	const result = await page.eval(`(async function () {
-		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var text = await (await fetch('assets/images/logos/emupedia/new/emupedia-logo-v0.svg')).text();
 		var sample = async function (box, points) {
 			var zoomed = await new Promise(function (resolve, reject) {
 				var i = new Image();
@@ -1264,13 +1336,13 @@ test('emupedia-logo.svg has no wedge at the inner corner of the bottom right pie
 // (4) At the corner of the right side piece against its ball ("that marked in red box should not exist") the dark band of the arc lay over the band of the straight edge in a thin wedge, 0.3 px
 // thick and 3 px long, because the end sides of the stripes of the two edges were chords of a corner line that is a curve (an arc against a straight edge), two chords 0.27 px apart: the corner
 // lines of arcs are polylines now too, like those of tapered edges, and five points in the wedge have the green of the band (0x65), not of the dark line (0x5f).
-test('emupedia-logo.svg has no hairline in the ring corner of the left bottom piece, one colour either side of the tip of each lower piece, and no spike of the body in the tip of the right one', async (t) => {
+test('emupedia-logo-v0.svg has no hairline in the ring corner of the left bottom piece, one colour either side of the tip of each lower piece, and no spike of the body in the tip of the right one', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
 
 	const result = await page.eval(`(async function () {
-		var text = await (await fetch('assets/images/logos/emupedia/emupedia-logo.svg')).text();
+		var text = await (await fetch('assets/images/logos/emupedia/new/emupedia-logo-v0.svg')).text();
 		var draw = async function (box, width, height) {
 			var image = await new Promise(function (resolve, reject) {
 				var i = new Image();
@@ -1454,7 +1526,7 @@ test('emupedia-logo.svg has no wedge of the top band over the rim and no slit be
 // place where the corner lines bend, and the end of that overlap ran along the shallow line between the two bends: the pixel at (736, 423) was dark red, 0x52 of green, against the
 // band's 0x6c in the picture (now that the corner line is straight, from the corner of the piece to the corner of its face, it runs at y = 421.9 there, and the red line begins along it in a point; the probes are three pixels over it in the band, at (738, 420), (741, 419) and (744, 418)). (2) The upper edge of the notch of the bottom right piece and the edge below it, two bands 31 apart where the stripes at a corner are moved towards each
 // other from 30 apart, met along a level line with a step of 18 of 255 against 5 in the picture, at x = 770 and 774, 4.4 px over and under the corner line.
-test('emupedia-logo.svg has no tooth at the corner of the dark red line of the top right piece, and no step in the band across the corner line at the notch of the bottom right piece', async (t) => {
+test('emupedia-logo-v0.svg has no tooth at the corner of the dark red line of the top right piece, and no step in the band across the corner line at the notch of the bottom right piece', async (t) => {
 	const page = await startPage();
 
 	t.after(() => page.close());
@@ -1470,14 +1542,14 @@ test('emupedia-logo.svg has no tooth at the corner of the dark red line of the t
 			});
 		};
 		var folder = 'assets/images/logos/emupedia/';
-		var box = (await (await fetch(folder + 'emupedia-logo.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
+		var box = (await (await fetch(folder + 'new/emupedia-logo-v0.svg')).text()).match(/viewBox="(-?[0-9.]+) (-?[0-9.]+) /);
 		var canvas = document.createElement('canvas');
 
 		canvas.width = canvas.height = 1024;
 
 		var context = canvas.getContext('2d');
 
-		context.drawImage(await load(folder + 'emupedia-logo.svg'), Number(box[1]), Number(box[2]), 1024, 1024);
+		context.drawImage(await load(folder + 'new/emupedia-logo-v0.svg'), Number(box[1]), Number(box[2]), 1024, 1024);
 
 		var data = context.getImageData(0, 0, 1024, 1024).data;
 		var at = function (x, y) { var i = (y * 1024 + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };

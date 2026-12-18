@@ -1,9 +1,10 @@
-// Draws the vector version of the 2025 Emupedia logo, the file that the page names as its image/svg+xml icon and that the README shows:
-//   assets/images/logos/emupedia/emupedia-logo.svg
+// Draws the vector versions of the 2025 Emupedia logo: v0 (no flag), the drawing of the picture, and v2 to v5 (see below), in
+//   assets/images/logos/emupedia/new/emupedia-logo-v<n>.svg
+// The version that was chosen (v2) is copied to assets/images/logos/emupedia/emupedia-logo.svg, the file that the page names as its image/svg+xml icon and that the README shows.
 // The logo is a few crystals with straight edges, a gear cut into six pieces by circular arcs, and three balls, so the file is drawn like that and not traced: every piece is a list
 // of corners (a line from one corner to the next, or a circular arc where the piece has a radius), the bevel of a piece is its outline moved inward edge by edge (the stripes of
 // each edge measured across it in the picture: see bevelStripes), and the faces and bevels are filled with flat colours or with ramps of two stops, fitted to the colours
-// of the picture (assets/images/logos/emupedia/emupeda-2025-logo-v2.png, 1024 px) under each shape. No Bezier curve, no stacked tones, no filter. (The first vector logo was
+// of the picture (assets/images/logos/emupedia/old-2025/emupeda-2025-logo-v2.png, 1024 px) under each shape. No Bezier curve, no stacked tones, no filter. (The first vector logo was
 // VectorCraft's trace of the picture: 344 shapes, wobbling edges, rounded corners and steps in the shading.)
 // The logo is symmetric about a vertical line, and the drawing is too: the left half is drawn below and the right half is its mirror image, to the corner. What is not
 // mirrored is the "e": the logo is meant to be a spiky letter e, a gear with the crossbar of an e in its hollow, joined to the piece on the right, and under the bar, between
@@ -28,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { readPng } from './png-tools.mjs';
 
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = path.join(emuos, 'assets/images/logos/emupedia/emupeda-2025-logo-v2.png');
+const SOURCE = path.join(emuos, 'assets/images/logos/emupedia/old-2025/emupeda-2025-logo-v2.png');
 // `--v2` draws emupedia-logo-v2.svg instead: the same logo with some features of the old one (emupedia-logo-old.png), see V2 below. A path as an argument is where the file is written.
 // `--v3` is v2 with the sides of the top pieces as long as those of the pieces at the side (the tooth is raised), the other way round to v2, where the sides have the one length of the old logo.
 // `--v4` is v3 with the outline of the piece at the side redrawn as marked in green on a picture of the logo: a tip, a notch and a straight side down to the ball (see `ZIG`).
@@ -38,7 +39,8 @@ const V3 = process.argv.includes('--v3') || V4;
 const V2 = process.argv.includes('--v2') || V3 || V5;
 const MODE = V5 ? 'equal' : V4 ? 'zig' : (V3 ? 'tall' : (V2 ? 'equal' : null));
 const RAISED = MODE === 'tall' || MODE === 'zig'; // (the teeth of the top pieces are not the drawing's)
-const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(emuos, 'assets/images/logos/emupedia', V5 ? 'emupedia-logo-v5.svg' : V4 ? 'emupedia-logo-v4.svg' : (V3 ? 'emupedia-logo-v3.svg' : (V2 ? 'emupedia-logo-v2.svg' : 'emupedia-logo.svg'))));
+const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(emuos, 'assets/images/logos/emupedia/new', V5 ? 'emupedia-logo-v5.svg' : V4 ? 'emupedia-logo-v4.svg' : (V3 ? 'emupedia-logo-v3.svg' : (V2 ? 'emupedia-logo-v2.svg' : 'emupedia-logo-v0.svg'))));
+// (the versions are in logos/emupedia/new, the 2025 picture in old-2025 and the old logo in old; logos/emupedia/emupedia-logo.svg is the version that was chosen, a copy of one of them)
 
 const LIGHT = [-0.5, -0.87]; // unit vector to the light: up and to the left
 const BASE = '#ee8300'; // under the bevel, so that no seam between two facets lets the page through
