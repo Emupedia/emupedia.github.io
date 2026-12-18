@@ -741,7 +741,7 @@ test('the Emupedia icons (.ico) hold pictures of every size and the biggest is t
 // picture made small by 0.5 to 3 of 255 on average, the old ones by 35 to 40).
 const site = path.resolve(emuos, '../..');
 const logoFolder = path.join(emuos, 'assets/images/logos/emupedia');
-const LOGO_FILES = ['emupedia-logo.svg', 'emupedia-logo-v2.svg']; // (the drawing, and the one with some features of the old logo: the tests of its geometry run on both)
+const LOGO_FILES = ['emupedia-logo.svg', 'emupedia-logo-v2.svg', 'emupedia-logo-v3.svg', 'emupedia-logo-v4.svg']; // (the drawing, and the three with some features of the old logo: the tests of their geometry run on all)
 const LOGO_SIZES = [16, 24, 32, 48, 58, 64, 72, 96, 114, 128, 144, 152, 168, 180, 192, 256, 512, 1024];
 const logoFile = (size) => path.join(logoFolder, `emupedia-logo-${size}.png`);
 
@@ -1700,25 +1700,167 @@ test('emupedia-logo.svg ends the bands of the corners with a bend and two colour
 	}
 });
 
+// the outer sides at the two upper seams of a logo: for each top piece, its vertical side (at x = 270 or 750), the two sides of the tip of the piece at the side (the corners that come next to
+// the tip in its outline: the one above it and the one below it) and, from the upper corner on, the next side up to the seam
+const outerSidesOf = (pieces, joined) => {
+	const [x, y] = [(list) => list.map((c) => c[0]), (list) => list.map((c) => c[1])];
+	const ring = [...new Map(joined.map((c) => [c.join(','), c])).values()]; // (a corner once: a closed path names its first corner twice)
+	const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+
+	return pieces.filter((corners) => Math.max(...y(corners)) < 500 && Math.min(...y(corners)) > 200).map((corners) => {
+		const left = Math.max(...x(corners)) < 510;
+		const ends = [...new Map(corners.filter((c) => Math.abs(c[0] - (left ? 270 : 750)) < 0.01).map((c) => [c.join(','), c])).values()];
+		const tip = ring.reduce((far, c) => ((left ? c[0] < far[0] : c[0] > far[0]) ? c : far));
+		const at = ring.indexOf(tip);
+		const next = [ring[(at + ring.length - 1) % ring.length], ring[(at + 1) % ring.length]].sort((p, q) => p[1] - q[1]); // (above, below)
+		const beyond = ring[(ring.indexOf(next[0]) + (ring.indexOf(next[0]) === (at + 1) % ring.length ? 1 : ring.length - 1)) % ring.length];
+
+		ends.sort((p, q) => p[1] - q[1]);
+
+		return { left, vertical: Math.abs(ends[0][1] - ends[1][1]), top: ends[0], bottom: ends[1], tip, corner: next[0], axis: left ? 270 : 750, upper: dist(tip, next[0]), lower: dist(tip, next[1]), bend: dist(next[0], beyond), steep: Math.atan2(Math.abs(beyond[1] - next[0][1]), Math.abs(beyond[0] - next[0][0])) * 180 / Math.PI, ends: ends.length };
+	});
+};
+
 // emupedia-logo-v2.svg: the drawing with some features of the old logo (emupedia-logo.png), marked one at a time. (1) The bar of the "e" runs on into the piece at the side with no seam
 // between them ("connect"): the piece at the side, the bar and the piece at the right side are one shape, whose outline meets the hub (the circle of 163.5 px round 510, 567.5) where the
 // top edge of the bar (y = 510.8) and its bottom edge (y = 603) end, and whose bevel and face go on across the joint. (2) The mouth, between the bottom edge of the bar and the top of the
-// piece at the bottom right, is wider ("increase gap"): 24 px where the seams are 10, the old logo has 38 px of 1200 from face to face.
+// piece at the bottom right, is wider ("increase gap"): 24 px where the seams are 10, the old logo has 38 px of 1200 from face to face. (3) "there should be symmetry": the hole above the
+// bar is a half disc, the hub on the right of it is as on the left (the seam above the bar ended on the top edge of the bar, 34 px inside the hole, on the right, and on the hub on the left),
+// and "the split should be in the middle": the piece at the bottom right is split as the one on the left is, the seam being the mirror image of the one on the left, into the body (the mirror
+// image of the piece at the bottom left) and the arm below the mouth. (4) "the splits pass virtually in the center of the circles ... they need to split symmetrically in 2 halves": the four
+// slanted seams are radii of the hub, the line from its centre (510, 567.5) through the centre of the ball at the bottom left (207.3, 767), which is 33.4 degrees to the horizontal, and its mirror
+// images: the two corners on the hub that a seam leaves, one on each side, are 5 px either side of the radius and their middle is on it (the crystals are the old ones: "the arrows now are very different,
+// copy them from old version", the reply to a first try that put their tips on the radii). (5) "the sides marked by red lines should be same size": on each side the vertical outer side of the top piece, from the top of its tooth to the
+// seam, and the slanted outer side of the piece at the side, from the seam to its tip, are one length, as in the old logo (117 and 116 px of its 1200).
 test('emupedia-logo-v2.svg has the bar of the "e" joined to the piece at the side and a wider mouth than the seams', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo-v2.svg'), 'utf8');
 	const pieces = [...svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1].matchAll(/<path d="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
 	const onHub = (c) => Math.abs(Math.hypot(c[0] - 510, c[1] - 567.5) - 163.5) < 0.05;
 	const [x, y] = [(list) => list.map((c) => c[0]), (list) => list.map((c) => c[1])];
-	const joined = pieces.filter((corners) => Math.min(...x(corners)) < 160 && Math.max(...x(corners)) > 860);
+	const joined = pieces.filter((corners) => Math.min(...x(corners)) < 220 && Math.max(...x(corners)) > 800);
 
-	assert.equal(pieces.length, 8, `${pieces.length} pieces and crystals: the top two, the "e", the bottom two, three crystals (the old drawing has the side piece and the bar apart, nine)`);
+	assert.equal(pieces.length, 9, `${pieces.length} pieces and crystals: the top two, the "e", the bottom two, the arm, three crystals`);
 	assert.equal(joined.length, 1, `${joined.length} pieces reach from the tip at the left to the tip at the right, the piece at the side and the bar are one`);
 	assert.ok(joined[0].some((c) => Math.abs(c[1] - 510.8) < 0.01 && onHub(c)) && joined[0].some((c) => Math.abs(c[1] - 603) < 0.01 && onHub(c)), 'the top edge and the bottom edge of the bar end on the hub, against the piece at the side');
 
-	const mouth = pieces.filter((corners) => Math.min(...y(corners)) > 603 && Math.max(...x(corners)) > 780 && Math.min(...x(corners)) < 700 && corners.length >= 9);
+	const mouth = pieces.filter((corners) => Math.min(...y(corners)) > 603 && Math.max(...x(corners)) > 780 && Math.min(...x(corners)) < 700);
 
-	assert.equal(mouth.length, 1, 'the piece at the bottom right has its top below the bar');
+	assert.equal(mouth.length, 1, 'the arm, at the bottom right, has its top below the bar');
 	assert.ok(Math.min(...y(mouth[0])) - 603 >= 20 && Math.min(...y(mouth[0])) - 603 <= 40, `the mouth is ${(Math.min(...y(mouth[0])) - 603).toFixed(1)} px between the bar and the piece below, 24 are asked for (the seams are 10)`);
+
+	// the outline of the "e" has a mirror image for every corner that lies on the hub above the bar (the two ends of the seams at the top and of the top edge of the bar) ...
+	const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
+	const above = joined[0].filter((c) => onHub(c) && c[1] < 520);
+
+	assert.equal(above.length, 4, `${above.length} corners of the "e" lie on the hub above the bar: the ends of the two seams and of the top edge of the bar`);
+	above.forEach((c) => assert.ok(above.some((d) => near([1020 - c[0], c[1]], d)), `the corner ${c.join(', ')} on the hub has no mirror image`));
+
+	// ... and the arm and the body below the seam on the right are the mirror images of the corner of the piece at the side and of the piece at the bottom left at the seam on the left
+	const bottomLeft = pieces.filter((corners) => Math.max(...x(corners)) < 510 && Math.min(...y(corners)) > 600 && Math.min(...x(corners)) > 240);
+	const body = pieces.filter((corners) => Math.min(...x(corners)) > 510 && Math.min(...y(corners)) > 600 && Math.max(...x(corners)) < 780);
+
+	// the seams: for each of the four radii the corners on the hub, one each side of it
+	const angle = Math.atan2(767 - 567.5, 510 - 207.3);
+	const onTheHub = [...new Map(pieces.flat().filter(onHub).map((c) => [c.map((v) => v.toFixed(2)).join(','), c])).values()]; // (a corner once: a closed path names its first corner twice)
+
+	for (const theta of [Math.PI + angle, Math.PI - angle, -angle, angle]) {
+		const radius = [510 + 163.5 * Math.cos(theta), 567.5 + 163.5 * Math.sin(theta)];
+		const sides = onTheHub.filter((c) => Math.hypot(c[0] - radius[0], c[1] - radius[1]) < 6.5);
+
+		assert.equal(sides.length, 2, `${sides.length} corners on the hub at the seam through ${radius.map((v) => v.toFixed(1)).join(', ')}, one on each side of it`);
+		assert.ok(Math.hypot((sides[0][0] + sides[1][0]) / 2 - radius[0], (sides[0][1] + sides[1][1]) / 2 - radius[1]) < 0.1, `the seam at ${radius.map((v) => v.toFixed(1)).join(', ')} is not centred on the radius of the hub: its two corners are not the same distance either side of it`);
+	}
+
+	// the crystals at the bottom are those of emupedia-logo.svg, unchanged
+	const oldSvg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo.svg'), 'utf8');
+	const wasHooks = (text) => [...text.matchAll(/<path d="([^"]*)" fill="[^"]*"\/>/g)].map(([, d]) => d).filter((d) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].every((p) => (Number(p[1]) < 215 && Number(p[2]) > 740) || (Number(p[1]) > 805 && Number(p[2]) > 740)));
+	const [theirs, ours] = [wasHooks(oldSvg), wasHooks(svg)];
+
+	assert.ok(theirs.length >= 8, `${theirs.length} shapes round the crystals at the bottom`);
+	assert.deepEqual(ours.sort(), theirs.sort(), 'the crystals at the bottom have the shapes that they have in emupedia-logo.svg');
+
+	// the outer sides at each upper seam: the vertical one of the top piece and the two of the tip of the piece at the side (the upper one ends in a bend, a short steep side goes on up to the
+	// seam), one length, on the left and the right, as in the old logo
+	const sides = outerSidesOf(pieces, joined[0]);
+
+	assert.equal(sides.length, 2, 'the two top pieces');
+	sides.forEach(({ left, vertical, upper, lower, bend, steep }) => {
+		assert.ok(Math.abs(vertical - upper) < 0.1, `${left ? 'left' : 'right'}: the vertical side of the top piece is ${vertical.toFixed(1)} px and the upper slanted side of the piece at the side ${upper.toFixed(1)} px`);
+		assert.ok(Math.abs(vertical - lower) < 0.1, `${left ? 'left' : 'right'}: the vertical side of the top piece is ${vertical.toFixed(1)} px and the lower slanted side of the piece at the side ${lower.toFixed(1)} px`);
+		assert.ok(bend < vertical && steep > 55 && steep < 70, `${left ? 'left' : 'right'}: the upper side ends in a bend and a short steep side up to the seam, ${bend.toFixed(1)} px at ${steep.toFixed(1)} degrees (the old logo has 61)`);
+	});
+
+	assert.equal(bottomLeft.length, 1, 'one piece at the bottom left');
+	assert.equal(body.length, 1, 'one piece at the bottom right below the seam');
+	assert.ok(bottomLeft[0].every((c) => body[0].some((d) => near([1020 - c[0], c[1]], d))) && body[0].every((c) => bottomLeft[0].some((d) => near([1020 - c[0], c[1]], d))), 'the piece at the bottom right is the mirror image of the one at the bottom left');
+});
+
+// emupedia-logo-v3.svg: the other way to the same end as the equal sides of v2, "Do B and C for C is considered v3": the sides at the upper seams are one length by the tooth of the top
+// pieces being raised, not by a bend in the outline of the piece at the side (which is the one of emupedia-logo.svg). The first try raised it until the visible vertical side was as long as the
+// visible slanted side, 162 px: "too pointy ... they should follow red lines", with the line of the vertical side and the line of the slanted side drawn on, on both sides, to where they cross
+// (in the seam, below the seam corner of the top piece): chosen from three ways to read it, "Lower tooth, sides meet at crossing". So the line of the vertical side, from the top of the tooth,
+// and the line of the slanted side, from the tip, are one length to their crossing, 144 px, the tooth 12 px above the tooth of emupedia-logo.svg. The seams are radial through the hub as in v2.
+test('emupedia-logo-v3.svg has the lines of the vertical side of the top pieces and of the slanted side of the piece at the side one length to where they cross', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo-v3.svg'), 'utf8');
+	const pieces = [...svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1].matchAll(/<path d="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
+	const joined = pieces.filter((corners) => Math.min(...corners.map((c) => c[0])) < 220 && Math.max(...corners.map((c) => c[0])) > 800);
+
+	assert.equal(pieces.length, 9, `${pieces.length} pieces and crystals: the top two, the "e", the bottom two, the arm, three crystals`);
+	assert.equal(joined.length, 1, 'the piece at the side and the bar are one');
+
+	const sides = outerSidesOf(pieces, joined[0]);
+
+	assert.equal(sides.length, 2, 'the two top pieces');
+	sides.forEach(({ left, tip, corner, axis, top, vertical }) => {
+		const where = left ? 'left' : 'right';
+		const crossing = [axis, tip[1] + (axis - tip[0]) / (corner[0] - tip[0]) * (corner[1] - tip[1])]; // (the slanted side goes on as a line to the vertical one)
+		const [slanted, tall] = [Math.hypot(crossing[0] - tip[0], crossing[1] - tip[1]), crossing[1] - top[1]];
+
+		assert.ok(crossing[1] > top[1] + vertical, `${where}: the lines cross at y = ${crossing[1].toFixed(1)}, below the seam end of the vertical side`);
+		assert.ok(Math.abs(slanted - tall) < 0.1, `${where}: the slanted line is ${slanted.toFixed(1)} px from the tip to the crossing and the vertical line ${tall.toFixed(1)} px from the top of the tooth`);
+		assert.ok(top[1] > 280 && top[1] < 300, `${where}: the tooth is at y = ${top[1].toFixed(1)}, a little above the tooth of the drawing (305) and far below the 241 of the first try, which was too pointy`);
+	});
+});
+
+// emupedia-logo-v4.svg: "from v3 create v4 but with green changes", the reply to a picture of the logo with the outline of the piece at the side marked in green on both sides. v3 with the top
+// pieces as they are (the tooth at y = 292.35), and the outline of the piece at the side: from the seam, on the line of the vertical side of the top piece (x = 270, 750), a straight side down
+// and out to a tip, a straight side back in to a notch (a reflex corner) and one down and out again to the tooth at the ball; on the right the second side goes down to the line of the bottom
+// edge of the bar instead, where the bar ends and the arm begins. The marks were measured on the picture: the tip (211.2, 494), the notch (283.9, 578.2) and the end of the bar (778.7, 603).
+test('emupedia-logo-v4.svg has the outline of the piece at the side that was marked in green: seam, tip, notch, ball, and the end of the bar on the right', () => {
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo-v4.svg'), 'utf8');
+	const pieces = [...svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1].matchAll(/<path d="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
+	const joined = pieces.filter((corners) => Math.min(...corners.map((c) => c[0])) < 220 && Math.max(...corners.map((c) => c[0])) > 800);
+
+	assert.equal(pieces.length, 9, `${pieces.length} pieces and crystals: the top two, the "e", the bottom two, the arm, three crystals`);
+	assert.equal(joined.length, 1, 'the piece at the side and the bar are one');
+
+	const ring = [...new Map(joined[0].map((c) => [c.join(','), c])).values()];
+	const find = (x, y, within = 0.06) => ring.findIndex((c) => Math.hypot(c[0] - x, c[1] - y) < within);
+	const turn = (i) => { const [a, b, c] = [ring[(i + ring.length - 1) % ring.length], ring[i], ring[(i + 1) % ring.length]]; return Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])); };
+
+	const [tip, notch, rightTip, end] = [find(211.2, 494), find(283.9, 578.2), find(1020 - 211.2, 494), find(778.7, 603)];
+
+	assert.ok(tip >= 0 && notch >= 0 && rightTip >= 0 && end >= 0, `corners of the outline: tip ${tip}, notch ${notch}, tip on the right ${rightTip}, end of the bar ${end} (-1: missing)`);
+	assert.equal(turn(tip), -turn(notch), 'the tip is a convex corner and the notch a reflex one: the outline turns the other way there');
+	assert.equal(turn(rightTip), turn(tip), 'the tip on the right turns as the one on the left');
+
+	// the sides from the seam to the tip: the seam corner of the piece is on the line of the vertical side of the top piece, on both sides
+	for (const [x, at] of [[270, ring[(tip + ring.length - 1) % ring.length]], [750, ring[(rightTip + 1) % ring.length]]]) {
+		assert.ok(Math.abs(at[0] - x) < 0.01 && at[1] > 405 && at[1] < 425, `the corner of the piece at the side at the seam is at ${at.join(', ')}, on the line x = ${x} and just under the seam`);
+	}
+
+	// the tip on the right is the mirror image of the one on the left, the bar ends on the line of its bottom edge, and the notch goes on down to the tooth at the ball
+	assert.ok(Math.abs(ring[end][1] - 603) < 0.01, 'the right side from the tip ends on the bottom edge of the bar');
+
+	const tooth = ring[(notch + 1) % ring.length];
+
+	assert.ok(Math.hypot(tooth[0] - 212.8, tooth[1] - 698.9) < 1.5, `the tooth at the ball: ${tooth.join(', ')}`);
+
+	// the top pieces are v3's: the tooth, 12 px above the tooth of the drawing
+	const tops = pieces.filter((corners) => Math.max(...corners.map((c) => c[1])) < 500 && Math.min(...corners.map((c) => c[1])) > 200);
+
+	assert.equal(tops.length, 2, 'the two top pieces');
+	tops.forEach((corners) => assert.ok(corners.some((c) => (Math.abs(c[0] - 270) < 0.01 || Math.abs(c[0] - 750) < 0.01) && Math.abs(c[1] - 292.35) < 0.01), 'the tooth of the top piece is at y = 292.35, as in v3'));
 });
 
 // Where a straight edge meets an arc and the thin lines go round the corner as one (both edges one colour: the outline of the side pieces and the crystals), the first stripes of the two

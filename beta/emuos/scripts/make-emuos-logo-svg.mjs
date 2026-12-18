@@ -30,8 +30,14 @@ import { readPng } from './png-tools.mjs';
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = path.join(emuos, 'assets/images/logos/emupedia/emupeda-2025-logo-v2.png');
 // `--v2` draws emupedia-logo-v2.svg instead: the same logo with some features of the old one (emupedia-logo.png), see V2 below. A path as an argument is where the file is written.
-const V2 = process.argv.includes('--v2');
-const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(emuos, 'assets/images/logos/emupedia', V2 ? 'emupedia-logo-v2.svg' : 'emupedia-logo.svg'));
+// `--v3` is v2 with the sides of the top pieces as long as those of the pieces at the side (the tooth is raised), the other way round to v2, where the sides have the one length of the old logo.
+// `--v4` is v3 with the outline of the piece at the side redrawn as marked in green on a picture of the logo: a tip, a notch and a straight side down to the ball (see `ZIG`).
+const V4 = process.argv.includes('--v4');
+const V3 = process.argv.includes('--v3') || V4;
+const V2 = process.argv.includes('--v2') || V3;
+const MODE = V4 ? 'zig' : (V3 ? 'tall' : (V2 ? 'equal' : null));
+const RAISED = MODE === 'tall' || MODE === 'zig'; // (the teeth of the top pieces are not the drawing's)
+const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(emuos, 'assets/images/logos/emupedia', V4 ? 'emupedia-logo-v4.svg' : (V3 ? 'emupedia-logo-v3.svg' : (V2 ? 'emupedia-logo-v2.svg' : 'emupedia-logo.svg'))));
 
 const LIGHT = [-0.5, -0.87]; // unit vector to the light: up and to the left
 const BASE = '#ee8300'; // under the bevel, so that no seam between two facets lets the page through
@@ -231,39 +237,85 @@ const hollow = (ball) => ({ arc: true, c: [ball.cx, ball.cy], r: ball.r + ROUND 
 
 // the two slanted seams on the left: between the top piece and the one at the side, and between that one and the bottom piece (the first is mirrored to the right). A seam is a centre line; the edge of each of
 // its two pieces lies GAP / 2 to either side
-const seamUpper = line([313.3, 454.8], [Math.cos(SLANT), Math.sin(SLANT)]); // down and to the right
-const seamLower = line([305, 676.4], [Math.cos(SLANT), -Math.sin(SLANT)]); // up and to the right
-const toLower = [-Math.sin(SLANT), Math.cos(SLANT)]; // from the upper seam towards the side piece, and ...
-const toBottom = [Math.sin(SLANT), Math.cos(SLANT)]; // ... from the lower seam towards the bottom piece (both point downward)
-const topEdge = shifted(seamUpper, -GAP / 2, toLower); // the top piece's edge of the upper seam
-const sideTop = shifted(seamUpper, GAP / 2, toLower); // the side piece's
-const sideBottom = shifted(seamLower, -GAP / 2, toBottom);
-const bottomEdge = shifted(seamLower, GAP / 2, toBottom);
-const seamX = AXIS - GAP / 2; // the vertical seams between the pieces on either side of the axis (top and bottom) have their left edge here
-
-const TOP = {
-	corners: [at(topEdge, 270), meet(topEdge, hub, [369, 485]), meet(vertical(seamX), hub, [seamX, 404]), meet(vertical(seamX), hollow(ballTop), [seamX, 300]), snap([447.6, 279.8], [ballTop.cx, ballTop.cy], hollow(ballTop).r), [424.3, 314.4], [369.8, 333.5], [270, 305]],
-	arcs: { 2: HUB.r, 4: hollow(ballTop).r }
-};
-const side = (() => {
-	const tip = [158.1, 526.1];
-	const tooth = snap([212.8, 698.9], [ballLeft.cx, ballLeft.cy], hollow(ballLeft).r);
+// (emupedia-logo-v2.svg: "the splits pass virtually in the center of the circles ... they need to split symmetrically in 2 halves": in the old logo every slanted seam is a radius of the hub, a line
+// through its centre, and the two at the bottom run on through the centres of the balls to the tips of the crystals: the line from the centre of the hub through the centre of the ball is
+// 33.4 degrees to the horizontal, and the four seams are that line and its mirror images in the horizontal line through the centre and in the axis; the old logo's are at 30)
+const SEAM_ANGLE = V2 ? Math.atan2(ballLeft.cy - HUB.c[1], HUB.c[0] - ballLeft.cx) : SLANT;
+// the four edges that a pair of seams makes, from the two centre lines and the angle of the seams to the horizontal
+const seamsOf = (upper, lower, angle) => {
+	const toLower = [-Math.sin(angle), Math.cos(angle)]; // from the upper seam towards the side piece, and ...
+	const toBottom = [Math.sin(angle), Math.cos(angle)]; // ... from the lower seam towards the bottom piece (both point downward)
 
 	return {
-		corners: [tip, [230.2, 604.5], [241.5, 647.6], tooth, meet(sideBottom, hollow(ballLeft), [246, 711]), meet(sideBottom, hub, [360, 633]), meet(sideTop, hub, [364, 493]), meet(sideTop, line(tip, [113.9, -91.7]), [272, 434])],
-		arcs: { 4: hollow(ballLeft).r, 6: HUB.r }
+		topEdge: shifted(upper, -GAP / 2, toLower), // the top piece's edge of the upper seam
+		sideTop: shifted(upper, GAP / 2, toLower), // the side piece's
+		sideBottom: shifted(lower, -GAP / 2, toBottom),
+		bottomEdge: shifted(lower, GAP / 2, toBottom)
 	};
-})();
-const BOTTOM = {
-	corners: [meet(bottomEdge, hollow(ballLeft), [256.6, 713.8]), snap([275.4, 788.2], [ballLeft.cx, ballLeft.cy], hollow(ballLeft).r), [334, 773.4], [374.8, 805.5], [411.1, 908], [seamX, 831.6], meet(vertical(seamX), hub, [seamX, 731]), meet(bottomEdge, hub, [364, 642])],
-	arcs: { 1: hollow(ballLeft).r, 7: HUB.r }
 };
+const OLD_SEAMS = seamsOf(line([313.3, 454.8], [Math.cos(SLANT), Math.sin(SLANT)]), line([305, 676.4], [Math.cos(SLANT), -Math.sin(SLANT)]), SLANT); // down and to the right, up and to the right
+const NEW_SEAMS = seamsOf(line(HUB.c, [Math.cos(SEAM_ANGLE), Math.sin(SEAM_ANGLE)]), line(HUB.c, [Math.cos(SEAM_ANGLE), -Math.sin(SEAM_ANGLE)]), SEAM_ANGLE);
+const { sideTop } = V2 ? NEW_SEAMS : OLD_SEAMS;
+const seamX = AXIS - GAP / 2; // the vertical seams between the pieces on either side of the axis (top and bottom) have their left edge here
+
+// emupedia-logo-v4.svg (`--v4`): "from v3 create v4 but with green changes", the reply to a picture of the logo with the new outline of the piece at the side drawn on it in green, on both sides: from
+// the seam, where the vertical side of the top piece ends, a straight side down and out to a tip, a straight side back in to a notch, and one down and out again to the tooth at the ball. On the left
+// that is the whole outline of the piece; on the right the second side goes down to the bottom edge of the bar, where the bar ends and the arm begins. The marks were measured on the picture (its scale
+// is that of the logo: the tips of the "e" 703.8 px apart, 467 on the picture) and are these corners; the right tip is the mirror image of the left one, the two were drawn 8 and 13 px apart
+// and the logo is symmetric.
+const ZIG = { tip: [211.2, 494], notchCorner: [283.9, 578.2], barEnd: [778.7, BAR.bottom] };
+
+// the top piece, the piece at the side and the bottom piece on the left, for the seams that are given
+// (`mode`: null, the drawing; 'equal', emupedia-logo-v2.svg, "the sides marked by red lines should be same size" and "this had almost perfect symmetry for the sides, try to re-create it for v2 but
+// keep the v1 aesthetic": the old logo has the vertical side of the top piece, from the top of its tooth to the seam, and the two sides of the tip of the piece at the side one length (117, 116
+// and 115 px of its 1200), the upper one ending in a bend and a short steep side up to the seam; so the outline of the piece at the side has a corner more, the bend, and the tip, kept where the
+// drawing has it, has two sides of the length of the vertical side, at the angles of the old logo (30 degrees up, 50 down); 'tall', emupedia-logo-v3.svg, the other way to the same end: the tooth
+// of the top piece is raised until the line of its vertical side and the line of the slanted side of the piece at the side, which is not changed, are one length from their ends to the point
+// where they cross, in the seam (the first try raised it until the visible sides were one length, 162 px: "too pointy ... they should follow red lines", the reply, with the red lines on
+// both sides to their crossing; 12 px above the tooth of the drawing now); 'zig', emupedia-logo-v4.svg, v3 with the outline of the piece at the side redrawn as marked in green, see `ZIG`)
+const piecesOn = ({ topEdge, sideTop, sideBottom, bottomEdge }, mode = null) => {
+	const sideLength = at(topEdge, 270)[1] - 305; // (the vertical side of the top piece)
+	const tipLine = line([158.1, 526.1], [113.9, -91.7]);
+	const crossing = meet(vertical(270), tipLine, [270, 436]); // (the vertical outer side of the top piece and the slanted outer side of the piece at the side, as lines, cross here, in the seam)
+	const toothTop = crossing[1] - Math.hypot(...sub(crossing, [158.1, 526.1])); // (the tooth that has both lines to their crossing one length)
+	const TOP = {
+		corners: [at(topEdge, 270), meet(topEdge, hub, [369, 485]), meet(vertical(seamX), hub, [seamX, 404]), meet(vertical(seamX), hollow(ballTop), [seamX, 300]), snap([447.6, 279.8], [ballTop.cx, ballTop.cy], hollow(ballTop).r), [424.3, 314.4], [369.8, 333.5], [270, mode === 'tall' || mode === 'zig' ? toothTop : 305]],
+		arcs: { 2: HUB.r, 4: hollow(ballTop).r }
+	};
+	const tooth = snap([212.8, 698.9], [ballLeft.cx, ballLeft.cy], hollow(ballLeft).r);
+	const [notch, foot] = [meet(sideBottom, hollow(ballLeft), [246, 711]), meet(sideBottom, hub, [360, 633])];
+	const [seamHub, tip] = [meet(sideTop, hub, [364, 493]), [158.1, 526.1]];
+	let side;
+
+	if (mode === 'equal') {
+		const degrees = (d) => d * Math.PI / 180;
+		const bend = add(tip, mul([Math.cos(degrees(29.8)), -Math.sin(degrees(29.8))], sideLength));
+		const lowerCorner = [tip[0] + Math.sqrt(sideLength ** 2 - (BAR.bottom - tip[1]) ** 2), BAR.bottom]; // (the lower side ends on the line of the bottom edge of the bar, where it ends on the right: the same length on both sides, at 51.5 degrees where the old logo has 49.6)
+		const seamCorner = meet(sideTop, line(bend, [0.479, -0.878]), [276, 419]); // (the short steep side runs up from the bend at the angle that the old logo has it, 61 degrees)
+
+		side = { corners: [tip, lowerCorner, [241.5, 647.6], tooth, notch, foot, seamHub, seamCorner, bend], arcs: { 4: hollow(ballLeft).r, 6: HUB.r }, names: ['tip', 'lower', 'waist', 'tooth', 'notch', 'foot', 'hubLeft', 'seamLeft', 'bendLeft'] };
+	} else if (mode === 'zig') {
+		side = { corners: [ZIG.tip, ZIG.notchCorner, tooth, notch, foot, seamHub, meet(sideTop, vertical(270), [270, 415])], arcs: { 3: hollow(ballLeft).r, 5: HUB.r }, names: ['tip', 'notchCorner', 'tooth', 'notch', 'foot', 'hubLeft', 'seamLeft'], barEnd: ZIG.barEnd };
+	} else {
+		side = { corners: [tip, [230.2, 604.5], [241.5, 647.6], tooth, notch, foot, seamHub, meet(sideTop, tipLine, [272, 434])], arcs: { 4: hollow(ballLeft).r, 6: HUB.r }, names: ['tip', 'lower', 'waist', 'tooth', 'notch', 'foot', 'hubLeft', 'seamLeft'] };
+	}
+
+	const BOTTOM = {
+		corners: [meet(bottomEdge, hollow(ballLeft), [256.6, 713.8]), snap([275.4, 788.2], [ballLeft.cx, ballLeft.cy], hollow(ballLeft).r), [334, 773.4], [374.8, 805.5], [411.1, 908], [seamX, 831.6], meet(vertical(seamX), hub, [seamX, 731]), meet(bottomEdge, hub, [364, 642])],
+		arcs: { 1: hollow(ballLeft).r, 7: HUB.r }
+	};
+
+	return { TOP, side, BOTTOM };
+};
+const { TOP, side, BOTTOM } = V2 ? piecesOn(NEW_SEAMS, MODE) : piecesOn(OLD_SEAMS);
+// (emupedia-logo-v2.svg: the seams moved, and the picture has them where they were: the bevel of the edges that run along a seam is measured on the old edges, `standIns` of the pieces below)
+const OLD = V2 ? piecesOn(OLD_SEAMS) : null;
 // The "e". Its bar is the one thing that is not mirrored, and the cuts on the right are the picture's, not the slanted seam of the left (without them the logo is a gear with a bar,
 // no longer a spiky letter): the piece at the right side has the outline of the mirror image of the one on the left but ends in the bar, whose flat bottom edge runs on across the
 // hollow of the gear; below it a gap, the mouth of the "e", separates it from the piece at the bottom right, which has a flat top and carries the tooth and the notch round the
 // ball that on the left belong to the side piece and the bottom piece. The outline of both is the mirror image of the left, all but the notch (one arc round the ball).
 const sideRight = (() => {
-	const m = mirrored(side).corners;
+	const m = mirrored(MODE === 'zig' ? OLD.side : side).corners; // (the picture's piece, for the stand-ins, where the piece at the side has another outline)
 
 	return {
 		corners: [m[0], meet(line(m[0], sub(m[1], m[0])), horizontal(BAR.bottom), [792, BAR.bottom]), BAR.end[2], BAR.end[1], BAR.end[0], meet(line(mirror(sideTop.p), [-sideTop.d[0], sideTop.d[1]]), horizontal(BAR.top), [628, BAR.top]), m[7]],
@@ -277,9 +329,9 @@ const sideRight = (() => {
 //   - the mouth of the "e", the gap between the bar and the piece at the bottom right, is wider ("increase gap"): the old logo has 38 px of 1200 between the two faces, 16 of them clear
 //     between the outlines, where the new one has the seam of 10 px (GAP) like every other. The bottom edge of the bar and the top of the piece below are MOUTH_GAP apart.
 const MOUTH_GAP = V2 ? 24 : GAP;
-// (the piece at the bottom right with its top at `mouth`)
-const bottomRightAt = (mouth) => {
-	const m = mirrored(side).corners;
+// (the piece at the bottom right with its top at `mouth`, and the piece at the side that it is the mirror image of the lower part of: the old one, for the stand-ins)
+const bottomRightAt = (mouth, from = side) => {
+	const m = mirrored(from).corners;
 	const b = mirrored(BOTTOM).corners;
 	const notch = ballRight.r + ROUND; // the notch runs round the ball at the distance the crystals do
 	const round = (p) => snap(p, [ballRight.cx, ballRight.cy], notch);
@@ -297,29 +349,67 @@ const bottomRight = bottomRightAt(MOUTH);
 // runs along them.
 const eShape = (() => {
 	const [s, m] = [side.corners, mirrored(side).corners];
+	const names = side.names;
+	const [bend, zig] = [names.includes('bendLeft'), names.includes('notchCorner')]; // (the piece at the side has a bend in its outline, between the seam and its tip; or the zigzag of emupedia-logo-v4.svg)
+	const corner = (list, name) => list[names.indexOf(name)];
 	const [barTop, barBottom] = [horizontal(BAR.top), horizontal(BAR.bottom)];
-	const [lower, upper] = [meet(barBottom, hub, [350, BAR.bottom]), meet(barTop, hub, [357, BAR.top])]; // where the bar meets the hub, below and above
+	const [lower, upper] = [meet(barBottom, hub, [350, BAR.bottom]), meet(barTop, hub, [357, BAR.top])]; // where the bar meets the hub on the left, below and above
+	const upperRight = meet(barTop, hub, [663, BAR.top]); // and the top edge of the bar on the right: the hole above the bar is a half disc, the same on both sides
 	const reversed = (e) => ({ ...e, a: e.b, b: e.a, d: mul(e.d, -1) }); // (a straight edge the other way: the side of the piece that it bevels is the same)
+	const reversedArc = (e) => ({ ...e, a: e.b, b: e.a, d: mul(e.d, -1), turn: -e.turn, sweep: 1 - e.sweep }); // (an arc the other way)
+	// ("there should be symmetry": the seam above the bar on the right ran on past the hub into the hole, to the top edge of the bar; it ends on the hub now, as on the left, and the hub
+	// goes on down to the bar: mirror images of one another. "the split should be in the middle": the piece at the bottom right is split as the one on the left is, see `arm`)
+	const list = [...names.slice(0, names.indexOf('foot') + 1).map((name) => [name, corner(s, name)]), ['barLeftBottom', lower], ['barBottom', side.barEnd || meet(line(m[0], sub(m[1], m[0])), barBottom, [792, BAR.bottom])], ['tipRight', m[0]], ...(bend ? [['bendRight', corner(m, 'bendLeft')]] : []), ['seamRight', corner(m, 'seamLeft')], ['hubRight', corner(m, 'hubLeft')], ['barRightTop', upperRight], ['barLeftTop', upper], ['hubLeft', corner(s, 'hubLeft')], ['seamLeft', corner(s, 'seamLeft')], ...(bend ? [['bendLeft', corner(s, 'bendLeft')]] : [])];
+	const at = (label) => list.findIndex(([l]) => l === label);
 
 	return {
-		corners: [s[0], s[1], s[2], s[3], s[4], s[5], lower, meet(line(m[0], sub(m[1], m[0])), barBottom, [792, BAR.bottom]), m[0], m[7], meet(line(mirror(sideTop.p), [-sideTop.d[0], sideTop.d[1]]), barTop, [628, BAR.top]), upper, s[6], s[7]],
-		arcs: { 4: side.arcs[4], 6: HUB.r, 12: HUB.r },
+		corners: list.map(([, p]) => p),
+		arcs: { [at('notch')]: side.arcs[names.indexOf('notch')], [at('barLeftBottom')]: HUB.r, [at('barRightTop')]: HUB.r, [at('hubLeft')]: HUB.r },
 		standIns: () => {
-			const [was, right] = [edgesOf(side.corners, side.arcs), edgesOf(sideRight.corners, sideRight.arcs)];
+			const [was, right, topRight, wasRight] = [edgesOf(OLD.side.corners, OLD.side.arcs), edgesOf(sideRight.corners, sideRight.arcs), edgesOf(mirrored(OLD.TOP).corners, mirrored(OLD.TOP).arcs), edgesOf(mirrored(OLD.side).corners, mirrored(OLD.side).arcs)];
 
-			return { 6: was[6], 7: reversed(right[2]), 11: reversed(right[5]), 12: was[6] };
+			// (an edge by the corner that it ends at; the hub above the bar on the right has the bevel that the hub has just above it, on the piece at the top right, going on the way round: the picture
+			// has no hub edge there, the bar and the piece were one)
+			return {
+				[at('tip')]: was[0], ...(zig ? { [at('notchCorner')]: was[1], [at('tooth')]: was[3] } : { [at('lower')]: was[1], [at('waist')]: was[2] }), [at('foot')]: was[5], [at('barLeftBottom')]: was[6], [at('barBottom')]: reversed(right[2]), [at('tipRight')]: reversed(wasRight[1]),
+				[at(bend ? 'bendRight' : 'seamRight')]: reversed(wasRight[0]), ...(bend ? { [at('seamRight')]: reversed(wasRight[0]) } : {}), [at('hubRight')]: reversed(wasRight[7]), [at('barRightTop')]: reversedArc(topRight[2]),
+				[at('barLeftTop')]: reversed(right[5]), [at('hubLeft')]: was[6], [at('seamLeft')]: was[7], ...(bend ? { [at('bendLeft')]: was[0] } : {})
+			};
 		}
 	};
 })();
-const PIECES = V2 ? [TOP, mirrored(TOP), eShape, BOTTOM, bottomRight] : [TOP, mirrored(TOP), side, sideRight, BOTTOM, bottomRight];
+// The piece at the bottom right of the new logo: the mirror image of the one at the bottom left, and above the seam that is the mirror image of the seam on the left (the old logo has it: it runs
+// from the hub to the ball, between the body of the piece and its arm that hangs from the mouth) the arm, the lower part of the mirror image of the piece at the side, below the mouth. The bevel
+// of its top is that of the top of the old piece (measured where it was), the hub edge, 7 px long, takes that of the hub.
+const armAt = (mouth) => {
+	const m = mirrored(side).corners;
+	const names = side.names;
+	const notch = ballRight.r + ROUND;
+	const [first, second] = names.includes('notchCorner') ? ['notchCorner', 'tooth'] : ['lower', 'waist']; // (the line that the right side of the arm lies on, the right side of the mirror image of the piece at the side)
+	const [from, to] = [names.indexOf(second), names.indexOf('foot')];
+	const corners = [meet(line(m[names.indexOf(first)], sub(m[from], m[names.indexOf(first)])), horizontal(mouth), [788, mouth]), ...m.slice(from, to + 1), meet(horizontal(mouth), hub, [662, mouth])];
+
+	return { corners, arcs: { [1 + names.indexOf('notch') - from]: -notch, [corners.length - 1]: -HUB.r } };
+};
+const arm = armAt(MOUTH);
+// (the pieces of the new logo that have a seam for an edge measure it where it was: the picture's seams are at the old places)
+const edgesIn = (piece) => edgesOf(piece.corners, piece.arcs);
+const [topLeftV2, topRightV2, bottomLeftV2, bottomRightV2] = V2 ? [
+	{ ...TOP, standIns: () => ({ 1: edgesIn(OLD.TOP)[1], ...(RAISED ? { 0: edgesIn(OLD.TOP)[0], 7: edgesIn(OLD.TOP)[7] } : {}) }) },
+	{ ...mirrored(TOP), standIns: () => ({ 1: edgesIn(mirrored(OLD.TOP))[1], ...(RAISED ? { 0: edgesIn(mirrored(OLD.TOP))[0], 7: edgesIn(mirrored(OLD.TOP))[7] } : {}) }) },
+	{ ...BOTTOM, standIns: () => ({ 0: edgesIn(OLD.BOTTOM)[0] }) },
+	{ ...mirrored(BOTTOM), standIns: () => ({ 0: edgesIn(mirrored(OLD.BOTTOM))[0] }) }
+] : [];
+const PIECES = V2 ? [topLeftV2, topRightV2, eShape, bottomLeftV2, bottomRightV2, arm] : [TOP, mirrored(TOP), side, sideRight, BOTTOM, bottomRight];
 // (the old pieces, whose bevel the pieces of the new logo that changed take: the bottom right piece with its top at the old place)
-const OLD_BOTTOM_RIGHT = bottomRightAt(BAR.bottom + GAP);
-if (V2) { bottomRight.standIns = () => Object.fromEntries(edgesOf(OLD_BOTTOM_RIGHT.corners, OLD_BOTTOM_RIGHT.arcs).map((e, k) => [k, e])); }
+const OLD_BOTTOM_RIGHT = bottomRightAt(BAR.bottom + GAP, OLD ? OLD.side : side); // (the picture has the right side of the arm where the old piece at the side has the lower right edge, which v2 moves)
+if (V2) { arm.standIns = () => ({ 0: edgesOf(OLD_BOTTOM_RIGHT.corners, OLD_BOTTOM_RIGHT.arcs)[0], 1: edgesOf(OLD_BOTTOM_RIGHT.corners, OLD_BOTTOM_RIGHT.arcs)[1], [arm.corners.length - 2]: edgesIn(mirrored(OLD.side))[5], [arm.corners.length - 1]: edgesOf(OLD_BOTTOM_RIGHT.corners, OLD_BOTTOM_RIGHT.arcs)[9] }); }
 
 // a crystal is a polygon cut into faces that meet at one corner (the junction); the face list names corners by index, 'arc' is the face that has the arc of the outline
 const FACES = { spike: [[0, 1, 'J'], [0, 'J', 2], ['J', 1, 'arc', 2]], hook: [[2, 0, 'J'], [2, 'J', 1], ['J', 1, 'arc', 0]] };
 const hookCorner = (p) => snap(p, [ballLeft.cx, ballLeft.cy], ballLeft.r + ROUND); // on the circle round the ball
 const HOOK = { corners: [hookCorner([140.3, 763.8]), hookCorner([197.6, 835]), [44, 892.8]], arcs: { 1: -(ballLeft.r + ROUND) }, junction: [130.8, 826.9], faces: FACES.hook };
+// (emupedia-logo-v2.svg keeps the crystals as they are: "the arrows now are very different, copy them from old version" was the answer to a first try that turned them onto the lines of the seams)
 const topCorner = (p) => snap(p, [ballTop.cx, ballTop.cy], ballTop.r + ROUND);
 // The top crystal ends in an arc round its ball like the two hooks. (The picture has a notch there, two straight edges that meet in a point above the ball; the drawing was made like that
 // first, and "the top arrow is inconsistent with the others that have a bottom curve" was the answer.) The ridges are followed in the picture where it has them (`trace`: the corners
@@ -947,7 +1037,7 @@ const drawBevel = (edges, given, runOn = null) => {
 			polygonAt(u).forEach((moved, k) => {
 				const [was, is] = [sub(edges[k].b, edges[k].a), sub(moved.b, moved.a)];
 
-				if (broken < 0 && !edges[k].arc && (dot(was, is) <= 0 || Math.hypot(...is) < 1.5)) { broken = k; }
+				if (broken < 0 && (!edges[k].arc || V2) && (dot(was, is) <= 0 || Math.hypot(...is) < 1.5)) { broken = k; } // (an arc too in the new logo: the 7 px of hub at the tip of the arm)
 			});
 		}
 
@@ -1172,7 +1262,7 @@ const drawBevel = (edges, given, runOn = null) => {
 				// meet correctly"). So the inner corner of the two stripes is the point where their inner lines meet, and both end on the line from the corner of the piece to it.
 				if (a === 0 && Math.abs(b - stripes[k][0].to) < 1e-9 && !runOn) {
 					const [before, after] = [(k + edges.length - 1) % edges.length, (k + 1) % edges.length];
-					const levelOf = (i) => fractionOf(stripes[i][0].to, depth[i], rimAt(i, depth[i]));
+					const levelOf = (i) => fractionOf(Math.min(stripes[i][0].to, rimAt(i, depth[i]) || Infinity), depth[i], rimAt(i, depth[i])); // (an edge whose first stripe is a wide band, the edge along a seam: its rim is the 1 px that it is cut at)
 					const meetAt = (i, j, was) => (edges[i].arc && edges[j].arc ? null : meet(lineAt(i, levelOf(i)), lineAt(j, levelOf(j)), was));
 					const [na, nb] = [chordBefore ? null : meetAt(before, k, inner[k].a), chordAfter ? null : meetAt(k, after, inner[k].b)];
 
