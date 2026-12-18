@@ -741,7 +741,7 @@ test('the Emupedia icons (.ico) hold pictures of every size and the biggest is t
 // picture made small by 0.5 to 3 of 255 on average, the old ones by 35 to 40).
 const site = path.resolve(emuos, '../..');
 const logoFolder = path.join(emuos, 'assets/images/logos/emupedia');
-const LOGO_FILES = ['emupedia-logo.svg', 'emupedia-logo-v2.svg', 'emupedia-logo-v3.svg', 'emupedia-logo-v4.svg']; // (the drawing, and the three with some features of the old logo: the tests of their geometry run on all)
+const LOGO_FILES = ['emupedia-logo.svg', 'emupedia-logo-v2.svg', 'emupedia-logo-v3.svg', 'emupedia-logo-v4.svg', 'emupedia-logo-v5.svg']; // (the drawing, and the four with some features of the old logo or its geometry: the tests of their geometry run on all)
 const LOGO_SIZES = [16, 24, 32, 48, 58, 64, 72, 96, 114, 128, 144, 152, 168, 180, 192, 256, 512, 1024];
 const logoFile = (size) => path.join(logoFolder, `emupedia-logo-${size}.png`);
 
@@ -1721,7 +1721,7 @@ const outerSidesOf = (pieces, joined) => {
 	});
 };
 
-// emupedia-logo-v2.svg: the drawing with some features of the old logo (emupedia-logo.png), marked one at a time. (1) The bar of the "e" runs on into the piece at the side with no seam
+// emupedia-logo-v2.svg: the drawing with some features of the old logo (emupedia-logo-old.png), marked one at a time. (1) The bar of the "e" runs on into the piece at the side with no seam
 // between them ("connect"): the piece at the side, the bar and the piece at the right side are one shape, whose outline meets the hub (the circle of 163.5 px round 510, 567.5) where the
 // top edge of the bar (y = 510.8) and its bottom edge (y = 603) end, and whose bevel and face go on across the joint. (2) The mouth, between the bottom edge of the bar and the top of the
 // piece at the bottom right, is wider ("increase gap"): 24 px where the seams are 10, the old logo has 38 px of 1200 from face to face. (3) "there should be symmetry": the hole above the
@@ -1861,6 +1861,86 @@ test('emupedia-logo-v4.svg has the outline of the piece at the side that was mar
 
 	assert.equal(tops.length, 2, 'the two top pieces');
 	tops.forEach((corners) => assert.ok(corners.some((c) => (Math.abs(c[0] - 270) < 0.01 || Math.abs(c[0] - 750) < 0.01) && Math.abs(c[1] - 292.35) < 0.01), 'the tooth of the top piece is at y = 292.35, as in v3'));
+});
+
+// emupedia-logo-v5.svg: "starting from emupedia-logo-old.svg which is symmetric modify emupedia-logo-v2.svg to match and name it v5": the drawing of v2 on the geometry of the old logo, a hexagonal
+// design: one hub, six seams that are radii of it 60 degrees apart, an outer ring from which the teeth rise, three balls on the radii at 90, 210 and 330 degrees and three crystals, one shape
+// turned by 120 degrees, whose tips lie on the same radii. The old file is symmetric to a few px (its right half differs from the mirror image of its left by up to 5 px), so the drawing takes
+// the left half and mirrors it. Its scale puts the hub of the old logo (164.5 of 1200) on the hub of this drawing (163.5).
+test('emupedia-logo-v5.svg has the geometry of emupedia-logo-old.svg, mirrored: its corners, six radial seams, three balls and three crystals on the radii', () => {
+	const old = fs.readFileSync(path.join(logoFolder, 'emupedia-logo-old.svg'), 'utf8');
+	const svg = fs.readFileSync(path.join(logoFolder, 'emupedia-logo-v5.svg'), 'utf8');
+	const shift = Number(old.match(/translate\(0 (\d+)\)/)[1]); // (the old file is centred by a move of its drawing, see its first group)
+	const scale = 163.5 / 164.5;
+	const toNew = ([x, y]) => [510 + (x - 603.5) * scale, 567.5 + (y + shift - 733.5) * scale];
+	const fold = ([x, y]) => [x > 510 ? 1020 - x : x, y];
+	const vertices = (d) => { // the end points of the segments of a path of the old file, absolute
+		const tokens = [...d.replace(/\s+/g, ' ').matchAll(/([MmLlHhVvCcSsZz])|(-?\d*\.?\d+)/g)].map((m) => m[1] || Number(m[2]));
+		const out = [];
+		let [i, command, current, start] = [0, '', [0, 0], [0, 0]];
+
+		while (i < tokens.length) {
+			if (typeof tokens[i] === 'string') { command = tokens[i++]; }
+
+			const relative = command === command.toLowerCase();
+			const upper = command.toUpperCase();
+			const read = (n) => tokens.slice(i, i += n);
+			const to = (x, y) => (relative ? [current[0] + x, current[1] + y] : [x, y]);
+
+			if (upper === 'Z') { current = start; continue; }
+			if (upper === 'M' || upper === 'L') { current = to(...read(2)); out.push(current); if (upper === 'M') { start = current; command = relative ? 'l' : 'L'; } } else if (upper === 'H') { current = [relative ? current[0] + read(1)[0] : read(1)[0], current[1]]; out.push(current); } else if (upper === 'V') { current = [current[0], relative ? current[1] + read(1)[0] : read(1)[0]]; out.push(current); } else if (upper === 'C') { const p = read(6); current = to(p[4], p[5]); out.push(current); } else if (upper === 'S') { const p = read(4); current = to(p[2], p[3]); out.push(current); } else { throw new Error(`path command ${command}`); }
+		}
+
+		return out;
+	};
+	const oldVertices = ['st6', 'st7'].flatMap((name) => vertices(old.match(new RegExp(`<path class="${name}" d="([^"]*)"`))[1])).map(toNew).map(fold);
+	const shapes = [...svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1].matchAll(/<path d="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d).filter((c, i, all) => all.findIndex((o) => o.join(',') === c.join(',')) === i));
+	const [pieces, crystals] = [shapes.slice(0, 6), shapes.slice(6)];
+
+	assert.deepEqual(shapes.map((corners) => corners.length), [9, 9, 18, 9, 9, 4, 3, 3, 3], 'corners of the six pieces (the top two, the "e" with its bar, the bottom two, the arm) and of the three crystals');
+
+	// the corners of the pieces are corners of the old drawing (a corner of the right half is compared with the mirror image of the old corners: the two halves of the old file differ by a few px)
+	pieces.forEach((corners, n) => corners.forEach((c) => {
+		const near = Math.min(...oldVertices.map((v) => Math.hypot(v[0] - fold(c)[0], v[1] - fold(c)[1])));
+
+		assert.ok(near < 3.2, `piece ${n}: the corner ${c.map((v) => v.toFixed(1)).join(', ')} is ${near.toFixed(1)} px from the nearest corner of emupedia-logo-old.svg`);
+	}));
+
+	// the pieces on the right are the mirror images of the ones on the left
+	const mirrorsOf = (a, b) => a.length === b.length && a.every((c) => b.some((d) => Math.hypot(1020 - c[0] - d[0], c[1] - d[1]) < 0.02));
+
+	assert.ok(mirrorsOf(pieces[0], pieces[1]), 'the top right piece is the mirror image of the top left one');
+	assert.ok(mirrorsOf(pieces[3], pieces[4]), 'the bottom right piece is the mirror image of the bottom left one');
+
+	// the six seams are radii of the hub, 60 degrees apart: the two corners of a seam on the hub are one each side of the radius, and the same distance from it
+	const onHub = [...new Map(pieces.flat().filter((c) => Math.abs(Math.hypot(c[0] - 510, c[1] - 567.5) - 163.5) < 0.05).map((c) => [c.map((v) => v.toFixed(2)).join(','), c])).values()];
+
+	for (const degrees of [90, 150, 210, 270]) {
+		const radius = [510 + 163.5 * Math.cos(degrees * Math.PI / 180), 567.5 - 163.5 * Math.sin(degrees * Math.PI / 180)];
+		const sides = onHub.filter((c) => Math.hypot(c[0] - radius[0], c[1] - radius[1]) < 6);
+
+		assert.equal(sides.length, 2, `${sides.length} corners on the hub at the seam of ${degrees} degrees`);
+		assert.ok(Math.hypot((sides[0][0] + sides[1][0]) / 2 - radius[0], (sides[0][1] + sides[1][1]) / 2 - radius[1]) < 0.1, `the seam of ${degrees} degrees is not centred on its radius`);
+	}
+
+	// the outer ring and the teeth: every tip of a tooth is 390 of the old 1200 from the centre of the hub (the ring is 309.4)
+	const reach = (c) => Math.hypot(c[0] - 510, c[1] - 567.5);
+	const tips = pieces.flat().filter((c) => Math.abs(reach(c) - 390 * scale) < 0.05);
+
+	assert.equal(new Set(tips.map((c) => c.map((v) => v.toFixed(1)).join(','))).size, 6, 'six teeth tips on the circle 390 px out: two each on the top pieces, the "e" and the bottom pieces');
+
+	// the balls and the crystals: on the radii at 90, 210 and 330 degrees, 411.5 px from the hub, the tips of the crystals 230.8 farther
+	const balls = [...new Map([...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].filter(([, , , r]) => Math.abs(Number(r) - 52.3 * scale) < 0.05).map(([, x, y]) => [`${x},${y}`, [Number(x), Number(y)]])).values()];
+
+	assert.equal(balls.length, 3, `${balls.length} balls of the radius of the old logo (52.3 of 1200)`);
+	[90, 210, 330].forEach((degrees) => {
+		const at = (distance) => [510 + distance * scale * Math.cos(degrees * Math.PI / 180), 567.5 - distance * scale * Math.sin(degrees * Math.PI / 180)];
+		const ball = balls.find((b) => Math.hypot(b[0] - at(411.5)[0], b[1] - at(411.5)[1]) < 0.1);
+		const crystal = crystals.find((corners) => corners.some((c) => Math.hypot(c[0] - at(642.3)[0], c[1] - at(642.3)[1]) < 0.1));
+
+		assert.ok(ball, `a ball 411.5 px from the hub at ${degrees} degrees`);
+		assert.ok(crystal, `a crystal with its tip 642.3 px from the hub at ${degrees} degrees`);
+	});
 });
 
 // Where a straight edge meets an arc and the thin lines go round the corner as one (both edges one colour: the outline of the side pieces and the crystals), the first stripes of the two

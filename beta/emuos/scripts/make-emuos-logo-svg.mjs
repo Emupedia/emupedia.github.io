@@ -29,15 +29,16 @@ import { readPng } from './png-tools.mjs';
 
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = path.join(emuos, 'assets/images/logos/emupedia/emupeda-2025-logo-v2.png');
-// `--v2` draws emupedia-logo-v2.svg instead: the same logo with some features of the old one (emupedia-logo.png), see V2 below. A path as an argument is where the file is written.
+// `--v2` draws emupedia-logo-v2.svg instead: the same logo with some features of the old one (emupedia-logo-old.png), see V2 below. A path as an argument is where the file is written.
 // `--v3` is v2 with the sides of the top pieces as long as those of the pieces at the side (the tooth is raised), the other way round to v2, where the sides have the one length of the old logo.
 // `--v4` is v3 with the outline of the piece at the side redrawn as marked in green on a picture of the logo: a tip, a notch and a straight side down to the ball (see `ZIG`).
+const V5 = process.argv.includes('--v5'); // `--v5` is v2 on the geometry of the old logo, emupedia-logo-old.svg: see V5 below
 const V4 = process.argv.includes('--v4');
 const V3 = process.argv.includes('--v3') || V4;
-const V2 = process.argv.includes('--v2') || V3;
-const MODE = V4 ? 'zig' : (V3 ? 'tall' : (V2 ? 'equal' : null));
+const V2 = process.argv.includes('--v2') || V3 || V5;
+const MODE = V5 ? 'equal' : V4 ? 'zig' : (V3 ? 'tall' : (V2 ? 'equal' : null));
 const RAISED = MODE === 'tall' || MODE === 'zig'; // (the teeth of the top pieces are not the drawing's)
-const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(emuos, 'assets/images/logos/emupedia', V4 ? 'emupedia-logo-v4.svg' : (V3 ? 'emupedia-logo-v3.svg' : (V2 ? 'emupedia-logo-v2.svg' : 'emupedia-logo.svg'))));
+const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(emuos, 'assets/images/logos/emupedia', V5 ? 'emupedia-logo-v5.svg' : V4 ? 'emupedia-logo-v4.svg' : (V3 ? 'emupedia-logo-v3.svg' : (V2 ? 'emupedia-logo-v2.svg' : 'emupedia-logo.svg'))));
 
 const LIGHT = [-0.5, -0.87]; // unit vector to the light: up and to the left
 const BASE = '#ee8300'; // under the bevel, so that no seam between two facets lets the page through
@@ -79,6 +80,9 @@ const edgesOf = (corners, arcs) => {
 			const sweep = arcs[k] > 0 ? 1 : 0;
 			const chord = sub(b, a);
 			const half = Math.hypot(chord[0], chord[1]) / 2;
+
+			if (half > r + 1e-6) { throw new Error(`an arc of radius ${r} cannot join ${a.map((v) => v.toFixed(2))} and ${b.map((v) => v.toFixed(2))}, ${(2 * half).toFixed(2)} apart`); }
+
 			const side = unit([-chord[1], chord[0]]);
 			const toCentre = mul(side, Math.sqrt(r * r - half * half));
 			const middle = mul(add(a, b), 0.5);
@@ -322,7 +326,7 @@ const sideRight = (() => {
 		arcs: {}
 	};
 })();
-// emupedia-logo-v2.svg (`--v2`): the 2025 logo with some features of the old logo, the picture emupedia-logo.png, marked by the user one at a time ("let's create emupedia-logo-v2.svg that starts
+// emupedia-logo-v2.svg (`--v2`): the 2025 logo with some features of the old logo, the picture emupedia-logo-old.png, marked by the user one at a time ("let's create emupedia-logo-v2.svg that starts
 // as a basis from emupedia-logo.svg and has some features of the old one"):
 //   - the bar of the "e" is joined to the piece at the side: in the old logo the bar runs on into the piece at the left with no seam between them ("connect"), so the two pieces and the
 //     bar are one shape (`eShape`), the bar ending where it meets the hub, and the face and the bevel go on across the joint;
@@ -400,7 +404,7 @@ const [topLeftV2, topRightV2, bottomLeftV2, bottomRightV2] = V2 ? [
 	{ ...BOTTOM, standIns: () => ({ 0: edgesIn(OLD.BOTTOM)[0] }) },
 	{ ...mirrored(BOTTOM), standIns: () => ({ 0: edgesIn(mirrored(OLD.BOTTOM))[0] }) }
 ] : [];
-const PIECES = V2 ? [topLeftV2, topRightV2, eShape, bottomLeftV2, bottomRightV2, arm] : [TOP, mirrored(TOP), side, sideRight, BOTTOM, bottomRight];
+let PIECES = V2 ? [topLeftV2, topRightV2, eShape, bottomLeftV2, bottomRightV2, arm] : [TOP, mirrored(TOP), side, sideRight, BOTTOM, bottomRight];
 // (the old pieces, whose bevel the pieces of the new logo that changed take: the bottom right piece with its top at the old place)
 const OLD_BOTTOM_RIGHT = bottomRightAt(BAR.bottom + GAP, OLD ? OLD.side : side); // (the picture has the right side of the arm where the old piece at the side has the lower right edge, which v2 moves)
 if (V2) { arm.standIns = () => ({ 0: edgesOf(OLD_BOTTOM_RIGHT.corners, OLD_BOTTOM_RIGHT.arcs)[0], 1: edgesOf(OLD_BOTTOM_RIGHT.corners, OLD_BOTTOM_RIGHT.arcs)[1], [arm.corners.length - 2]: edgesIn(mirrored(OLD.side))[5], [arm.corners.length - 1]: edgesOf(OLD_BOTTOM_RIGHT.corners, OLD_BOTTOM_RIGHT.arcs)[9] }); }
@@ -415,19 +419,177 @@ const topCorner = (p) => snap(p, [ballTop.cx, ballTop.cy], ballTop.r + ROUND);
 // first, and "the top arrow is inconsistent with the others that have a bottom curve" was the answer.) The ridges are followed in the picture where it has them (`trace`: the corners
 // it has), and drawn to the corners of the drawing, which lie on the circle round the ball.
 const SPIKE = { corners: [[AXIS, 13.4], topCorner([AXIS - 54.3, 171.5]), topCorner([AXIS + 54.3, 171.5])], arcs: { 2: ballTop.r + ROUND }, junction: [AXIS, 129.5], faces: FACES.spike, trace: [[AXIS, 13.4], [AXIS - 54.3, 171.5], [AXIS + 54.3, 171.5]] };
-const CRYSTALS = [SPIKE, HOOK, mirrored(HOOK)];
-const BALLS = [ballTop, ballLeft, ballRight];
+let CRYSTALS = [SPIKE, HOOK, mirrored(HOOK)];
+let BALLS = [ballTop, ballLeft, ballRight];
+let SAMPLE = null; // (where the picture is read for the drawing at (x, y): a crystal that is not where the picture has it, see V5)
+
+// ---- emupedia-logo-v5.svg (`--v5`) --------------------------------------------------------------------------------------------------------------------------------------------
+// "starting from emupedia-logo-old.svg which is symmetric modify emupedia-logo-v2.svg to match and name it v5": the drawing of v2 (the bevels, colours and gradients measured on the 2025
+// picture) on the geometry of the old logo. The old logo is a hexagonal design: one hub (164.5 px in its canvas of 1200, the 163.5 of this drawing), six seams that are radii of it 60 degrees apart
+// (the vertical one, and the four at 30 degrees to the horizontal, and the one below), an outer ring 309.4 px from the centre that the teeth rise from to tips 390 px from it, the three balls
+// 411.5 px from it at 90, 30 and 150 degrees with a notch of 70 round each, and three crystals that are one shape turned by 120 degrees. The corners were read from the paths of that file
+// (`scripts` of this kind of work: Illustrator's paths split the arcs in two, the ends of an arc were put on its circle again here) and the two halves of the drawing made one mirror image of
+// the other (the old file is symmetric to 1 px, the right hook is 7 px shorter than the left one and the spike). The scale is the one that puts the hub of the old logo on this one: 0.9939.
+// The bevel of every edge is the stripes measured on the picture at the edge of the 2025 pieces that is the same one (`standIns`), drawn along the new edge.
+if (V5) {
+	const S = HUB.r / 164.5;
+	const rad = (d) => d * Math.PI / 180;
+	const O = (x, y) => [AXIS + (x - 603.5) * S, HUB.c[1] + (y - 733.5) * S]; // a point of the old logo (its canvas as centred), in this frame
+	const [RING, TIPR, HALF, NOTCH, BALL, BALLD] = [309.4 * S, 390 * S, 9.2 * S / 2, 70 * S, 52.3 * S, 411.5 * S];
+	const ringC = { arc: true, c: HUB.c, r: RING };
+	const ballAt = (deg) => [AXIS + BALLD * Math.cos(rad(deg)), HUB.c[1] - BALLD * Math.sin(rad(deg))]; // degrees to the horizontal, counter-clockwise, as on a page with y up
+	const [bTop, bLeft, bRight] = [ballAt(90), ballAt(210), ballAt(330)];
+	const notchOf = (b) => ({ arc: true, c: b, r: NOTCH });
+	const seamAt = (deg) => line(HUB.c, [Math.cos(rad(deg)), -Math.sin(rad(deg))]); // a seam is a line through the hub
+	const edge = (deg, n) => shifted(seamAt(deg), HALF, n); // one edge of the seam, moved HALF to the side n
+	const onRing = (p) => snap(p, HUB.c, RING);
+	const arcsOf = (corners, spec) => Object.fromEntries(spec.map(([k, c, r]) => { const a = corners[(k + corners.length - 1) % corners.length]; return [k, (cross(sub(corners[k], a), sub(c, a)) > 0 ? 1 : -1) * r]; }));
+	const xv = AXIS - HALF; // the edge of the vertical seam on the left
+	const xSide = O(353.8, 0)[0]; // the vertical side of the tooth of the top piece
+	const [yBarTop, yBarBottom, yMouth] = [HUB.c[1] - 49.85 * S, HUB.c[1] + 49.85 * S, O(0, 824.4)[1]];
+	const reversed = (e) => ({ ...e, a: e.b, b: e.a, d: mul(e.d, -1) });
+	const reversedArc = (e) => ({ ...e, a: e.b, b: e.a, d: mul(e.d, -1), turn: -e.turn, sweep: 1 - e.sweep });
+	const ref = (piece) => edgesOf(piece.corners, piece.arcs);
+
+	// the top piece on the left: F, G, H, I, J, B, C, D, E (the corners round the piece, from the foot of its vertical side)
+	const topCorners = [
+		[xSide, HUB.c[1] - Math.sqrt(RING ** 2 - (xSide - AXIS) ** 2)], // F: the vertical side meets the ring
+		meet(edge(150, [0.5, -0.866]), ringC, O(338.6, 573.6)), // G: the seam meets the ring
+		meet(edge(150, [0.5, -0.866]), hub, O(464, 646)), // H: the seam meets the hub
+		meet(vertical(xv), hub, O(598.9, 569.1)), // I: the vertical seam meets the hub
+		meet(vertical(xv), notchOf(bTop), O(598.9, 393.2)), // J: ... and the notch round the ball
+		snap(O(552.7, 372.7), bTop, NOTCH), // B: the end of the notch
+		onRing(O(523.4, 434.7)), // C: the foot of the wall of the notch, in the ring
+		onRing(O(470.2, 454.3)), // D: the foot of the tooth
+		[xSide, HUB.c[1] - Math.sqrt(TIPR ** 2 - (xSide - AXIS) ** 2)] // E: the tip of the tooth
+	];
+	const TOP5 = { corners: topCorners, arcs: arcsOf(topCorners, [[1, HUB.c, RING], [3, HUB.c, HUB.r], [5, bTop, NOTCH], [7, HUB.c, RING]]) };
+
+	// the bottom piece on the left: b, d, e, f, g, h, i, j, a
+	const bottomCorners = [
+		meet(edge(210, [0.5, 0.866]), notchOf(bLeft), O(311.9, 910.1)), // b: the seam meets the notch round the ball
+		snap(O(315.5, 957.6), bLeft, NOTCH), // d: the end of the notch
+		onRing(O(385.1, 952.5)), // e
+		onRing(O(432, 990.8)), // f: the foot of the tooth
+		snap(O(471.9, 1100.3), HUB.c, TIPR), // g: the tip
+		onRing(O(572, 1041)), // h
+		meet(vertical(xv), ringC, O(598.9, 1042.5)), // i
+		meet(vertical(xv), hub, O(598.9, 897.7)), // j
+		meet(edge(210, [0.5, 0.866]), hub, O(463.6, 820.1)) // a
+	];
+	const BOTTOM5 = { corners: bottomCorners, arcs: arcsOf(bottomCorners, [[1, bLeft, NOTCH], [3, HUB.c, RING], [6, HUB.c, RING], [8, HUB.c, HUB.r]]) };
+
+	// the "e": the piece at the side, the bar and the piece at the right side, one shape (the old logo has the bar run into both)
+	const wall = [-40.65, 59.5]; // the direction of the wall under the tooth, going down
+	const eNames = ['tip', 'lower', 'waist', 'tooth', 'notch', 'foot', 'barLeftBottom', 'barBottom', 'ringRight', 'tipRight', 'bendRight', 'seamRight', 'hubRight', 'barRightTop', 'barLeftTop', 'hubLeft', 'seamLeft', 'bendLeft'];
+	const waist = onRing(O(304.2, 811.5));
+	const upperEdge = edge(150, [-0.5, 0.866]); // the edge of the upper seam on the side of the "e"
+	const lowerEdge = edge(210, [-0.5, -0.866]); // ... and of the lower seam
+	const eCorners = [
+		O(219.9, 663.1), // the tip
+		onRing(O(294.7, 750.9)), // lower: the lower side of the tip meets the ring
+		waist, // the ring runs on down to the wall under the tooth
+		meet(line(waist, wall), notchOf(bLeft), O(263.4, 869.7)), // tooth: the wall meets the notch round the ball
+		meet(lowerEdge, notchOf(bLeft), O(307.7, 902)), // notch: the lower seam meets it
+		meet(lowerEdge, hub, O(459.1, 812.2)), // foot
+		meet(horizontal(yBarBottom), hub, O(446.5, 782.7)), // barLeftBottom: the bottom of the bar meets the hub
+		meet(horizontal(yBarBottom), ringC, O(908.5, 782.7)), // barBottom: ... and the ring on the right
+		null, null, null, null, null, null, null,
+		meet(upperEdge, hub, O(459.5, 653.8)), // hubLeft
+		meet(upperEdge, ringC, O(334.1, 581.4)), // seamLeft
+		onRing(O(321, 605.3)) // bendLeft
+	];
+	const mirrorOf = (p) => mirror(p);
+	eCorners[8] = mirrorOf(eCorners[1]); // ringRight
+	eCorners[9] = mirrorOf(eCorners[0]); // tipRight
+	eCorners[10] = mirrorOf(eCorners[17]); // bendRight
+	eCorners[11] = mirrorOf(eCorners[16]); // seamRight
+	eCorners[12] = mirrorOf(eCorners[15]); // hubRight
+	eCorners[13] = meet(horizontal(yBarTop), hub, mirrorOf(O(446.9, 683))); // barRightTop
+	eCorners[14] = meet(horizontal(yBarTop), hub, O(446.9, 683)); // barLeftTop
+	const E5 = { corners: eCorners, arcs: arcsOf(eCorners, [[2, HUB.c, RING], [4, bLeft, NOTCH], [6, HUB.c, HUB.r], [8, HUB.c, RING], [11, HUB.c, RING], [13, HUB.c, HUB.r], [15, HUB.c, HUB.r], [17, HUB.c, RING]]), names: eNames };
+	const eStand = () => {
+		const [was, right, topRight, wasRight] = [ref(OLD.side), ref(sideRight), ref(mirrored(OLD.TOP)), ref(mirrored(OLD.side))];
+		const at = (name) => eNames.indexOf(name);
+
+		return {
+			[at('tip')]: was[0], [at('lower')]: was[1], [at('waist')]: was[2], [at('tooth')]: was[3], [at('notch')]: was[4], [at('foot')]: was[5], [at('barLeftBottom')]: was[6],
+			[at('barBottom')]: reversed(right[2]), [at('tipRight')]: reversed(wasRight[1]), [at('bendRight')]: reversed(wasRight[0]), [at('hubRight')]: reversed(wasRight[7]),
+			[at('barRightTop')]: reversedArc(topRight[2]), [at('barLeftTop')]: reversed(right[5]), [at('hubLeft')]: was[6], [at('seamLeft')]: was[7]
+		};
+	};
+
+	// the arm: the lower part of the mirror image of the piece at the side, under the mouth, round the corners p0 (top right), p3 (the wall meets the notch), p2 (the seam meets it) and p1 (the mouth meets the seam)
+	const wallRight = line(mirror(waist), [-wall[0], wall[1]]);
+	const armEdge = edge(330, [0.5, -0.866]);
+	const armCorners = [
+		meet(wallRight, horizontal(yMouth), O(911.9, 824.4)),
+		meet(wallRight, notchOf(bRight), O(943.3, 872.3)),
+		meet(armEdge, notchOf(bRight), O(904.3, 900.2)),
+		meet(armEdge, horizontal(yMouth), O(773, 824.4))
+	];
+	const ARM5 = { corners: armCorners, arcs: arcsOf(armCorners, [[2, bRight, NOTCH]]) };
+
+	const [TOPL, BOTL] = [TOP5, BOTTOM5];
+	const mirrorPiece = (piece, standIns) => ({ ...mirrored(piece), standIns });
+	const [oldTop, oldBottom] = [() => ref(OLD.TOP), () => ref(OLD.BOTTOM)];
+	const topIn = (s) => ({ 0: s[0], 2: s[1], 3: s[2], 4: s[3], 5: s[4], 6: s[5], 7: s[6], 8: s[7] });
+	const bottomIn = (s) => ({ 0: s[0], 1: s[1], 2: s[2], 3: s[3], 4: s[4], 5: s[5], 7: s[6], 8: s[7] });
+	const armIn = () => { const br = ref(OLD_BOTTOM_RIGHT); return { 0: br[0], 1: br[1], 2: br[3], 3: ref(mirrored(OLD.side))[5] }; };
+
+	PIECES = [
+		{ ...TOPL, standIns: () => topIn(oldTop()) },
+		mirrorPiece(TOPL, () => topIn(ref(mirrored(OLD.TOP)))),
+		{ ...E5, standIns: eStand },
+		{ ...BOTL, standIns: () => bottomIn(oldBottom()) },
+		mirrorPiece(BOTL, () => bottomIn(ref(mirrored(OLD.BOTTOM)))),
+		{ ...ARM5, standIns: armIn }
+	];
+
+	// the balls: on the radii of the hexagon, the radius of the old logo's
+	BALLS = [{ ...ballTop, cx: bTop[0], cy: bTop[1], r: BALL }, { ...ballLeft, cx: bLeft[0], cy: bLeft[1], r: BALL }, { ...ballRight, cx: mirror(bLeft)[0], cy: bLeft[1], r: BALL }];
+
+	// the crystals: one shape, from the tip 230.8 px of the old logo from the centre of the ball to the two corners on the notch, 32.65 degrees either side of its axis; the faces and the ridges are
+	// those of the 2025 crystals (`junction` and the colours go with the corners by an affine map, see `sample`)
+	const solve3 = (m, v) => { const d = (a) => a[0] * (a[4] * a[8] - a[5] * a[7]) - a[1] * (a[3] * a[8] - a[5] * a[6]) + a[2] * (a[3] * a[7] - a[4] * a[6]); const base = d(m); return [0, 1, 2].map((k) => { const c = [...m]; for (let r = 0; r < 3; r++) { c[r * 3 + k] = v[r]; } return d(c) / base; }); };
+	const affine = (from, to) => { // x' = a x + b y + c, y' = d x + e y + f taking the three points from to the three points to
+		const m = from.flatMap(([x, y]) => [x, y, 1]);
+		const [a, b, c] = solve3(m, to.map((p) => p[0]));
+		const [d, e, f] = solve3(m, to.map((p) => p[1]));
+
+		return [a, b, c, d, e, f];
+	};
+	const applyTo = (t, [x, y]) => [t[0] * x + t[1] * y + t[2], t[3] * x + t[4] * y + t[5]];
+	const crystalOn = (reference, corners, centre) => {
+		const t = affine(reference.corners, corners);
+		const back = affine(corners, reference.corners);
+		const arcs = Object.fromEntries(Object.keys(reference.arcs).map((k) => { const a = corners[(Number(k) + 2) % 3]; return [k, (cross(sub(corners[k], a), sub(centre, a)) > 0 ? 1 : -1) * NOTCH]; }));
+
+		return { ...reference, corners, arcs, junction: applyTo(t, reference.junction), ...(reference.trace ? { trace: reference.trace.map((p) => applyTo(t, p)) } : {}), sample: (x, y) => applyTo(back, [x, y]) };
+	};
+	const tipOf = (centre, deg) => [centre[0] + 230.8 * S * Math.cos(rad(deg)), centre[1] + 230.8 * S * Math.sin(rad(deg))];
+	const baseOf = (centre, deg) => [centre[0] + NOTCH * Math.cos(rad(deg)), centre[1] + NOTCH * Math.sin(rad(deg))]; // degrees clockwise on the page
+	const spike = crystalOn(SPIKE, [tipOf(bTop, -90), baseOf(bTop, -90 - 32.65), baseOf(bTop, -90 + 32.65)], bTop);
+	const hookLeft = crystalOn(HOOK, [baseOf(bLeft, 150 + 32.65), baseOf(bLeft, 150 - 32.65), tipOf(bLeft, 150)], bLeft);
+	const hookRightRef = mirrored(HOOK);
+	const hookRight = crystalOn(hookRightRef, hookLeft.corners.map(mirror), mirror(bLeft));
+
+	CRYSTALS = [spike, hookLeft, hookRight];
+	if (process.env.DEBUG_V5) { PIECES.forEach((p, i) => console.log(i, p.corners.map((c) => c.map((v) => v.toFixed(1)).join(',')).join(' | '), JSON.stringify(p.arcs))); console.log('crystals', CRYSTALS.map((c) => c.corners.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' | '))); }
+}
 
 
 // ---- colour: what the picture has under a shape ---------------------------------------------------------------------------------------------------------------------------
 const picture = readPng(SOURCE);
 const pixel = (x, y) => {
+	if (SAMPLE) { [x, y] = SAMPLE(x, y); }
+
 	const i = (Math.min(picture.height - 1, Math.max(0, Math.round(y))) * picture.width + Math.min(picture.width - 1, Math.max(0, Math.round(x)))) * 4;
 	const a = picture.pixels[i + 3] / 255;
 
 	return [0, 1, 2].map((k) => picture.pixels[i + k] * a + 255 * (1 - a)); // over white
 };
-const solid = (x, y) => picture.pixels[(Math.min(picture.height - 1, Math.max(0, Math.round(y))) * picture.width + Math.min(picture.width - 1, Math.max(0, Math.round(x)))) * 4 + 3] >= 248; // not on the soft edge of the picture, where the colour under a half-clear pixel is not the colour of the face
+const solid = (x, y) => (SAMPLE ? ([x, y] = SAMPLE(x, y)) : 0, picture.pixels[(Math.min(picture.height - 1, Math.max(0, Math.round(y))) * picture.width + Math.min(picture.width - 1, Math.max(0, Math.round(x)))) * 4 + 3] >= 248); // not on the soft edge of the picture, where the colour under a half-clear pixel is not the colour of the face
 const hex = (c) => '#' + c.map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
 const inside = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) { c = !c; } } return c; };
 const toBorder = (poly, x, y) => { let m = Infinity; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1e-9))); m = Math.min(m, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); } return m; };
@@ -513,12 +675,14 @@ const fitFill = (points) => {
 // lie a few px off the picture's), the mean profile is cut into a few stripes of one colour each (the best cut, by dynamic programming), and each stripe is drawn as a band
 // along the edge, with the colour it has near the start of the edge and near the end (a ramp along the edge).
 const BEVEL_DEPTH = 26;
-const alphaAt = (p) => picture.pixels[(Math.min(picture.height - 1, Math.max(0, Math.round(p[1] - 0.5))) * picture.width + Math.min(picture.width - 1, Math.max(0, Math.round(p[0] - 0.5)))) * 4 + 3];
+const alphaAt = (p) => (SAMPLE ? (p = SAMPLE(p[0] - 0.5, p[1] - 0.5).map((v) => v + 0.5)) : 0, picture.pixels[(Math.min(picture.height - 1, Math.max(0, Math.round(p[1] - 0.5))) * picture.width + Math.min(picture.width - 1, Math.max(0, Math.round(p[0] - 0.5)))) * 4 + 3]);
 const colourAt = (p) => pixel(p[0] - 0.5, p[1] - 0.5);
 // Between the pixels: the four pixels round a point, weighted by how near they are (the centre of a pixel is at half a pixel). The edge of a piece in the picture is a ramp of alpha,
 // and the lines in the bevel are a pixel or two wide, so reading the nearest pixel at points that lie anywhere on the pixels (as colourAt does) blurs them and puts them off by up to
 // half a pixel, differently on each row of an oblique edge, and the mean of the rows is blurred again.
 const texels = (p) => {
+	if (SAMPLE) { p = SAMPLE(p[0] - 0.5, p[1] - 0.5).map((v) => v + 0.5); }
+
 	const [fx, fy] = [p[0] - 0.5, p[1] - 0.5];
 	const [x0, y0] = [Math.floor(fx), Math.floor(fy)];
 	const [tx, ty] = [fx - x0, fy - y0];
@@ -1614,6 +1778,7 @@ const ROOM = 0.9; // how far inside the outline of a crystal the sides of a ridg
 const seamed = (lo, hi, side) => [lo + SEAM / 2 - (side > 0 ? UNDER : 0), hi - SEAM / 2 + (side < 0 ? UNDER : 0)]; // the polygon's side edges of a line seen from lo to hi, a shadow (side not 0) reaching under the bright line on its inner side
 // a crystal: its faces, each filled from the picture, and its ridges
 for (const crystal of CRYSTALS) {
+	SAMPLE = crystal.sample || null;
 	const edges = edgesOf(crystal.corners, crystal.arcs);
 
 	ink.push(...outlinePoints(edges));
@@ -1832,6 +1997,8 @@ for (const crystal of CRYSTALS) {
 	outlines.push(`<path d="${closed(inset(edges, edges.map(() => 0.5)))}"/>`);
 }
 
+SAMPLE = null;
+
 // a ball: a rim, a disc shaded like a sphere (a radial gradient round the highlight, three stops fitted to the picture), a bright ring with a dark one against its inner edge (the
 // ring's shadow) and the soft highlight at the upper left. Measured on the picture every 15 degrees, on the two lower balls the ring's brightest line lies at 0.860 of the ball's
 // radius (48.7 of 56.6 px) and the dark line at 0.820 (46.4 px), 2.3 px inside it; on the top ball, which is bigger, at 0.823 and 0.788 (52.6 and 50.3 of 63.9 px). The dark line is a shade
@@ -1880,8 +2047,9 @@ for (const ball of BALLS) {
 // it was made from, where the ink lies 14 px from the top edge and 116 px from the bottom one (and 44 from the left, 48 from the right), so the viewBox is moved by whole pixels until the
 // middle of the box round the ink is the middle of the canvas, and the coordinates of every shape stay those of the picture.
 const [middleX, middleY] = [[0, 1].map((i) => Math.min(...ink.map((p) => p[i]))), [0, 1].map((i) => Math.max(...ink.map((p) => p[i])))].reduce((lo, hi) => lo.map((v, i) => (v + hi[i]) / 2));
-const view = [Math.round(middleX - 512), Math.round(middleY - 512)]; // the viewBox starts here: the drawing lies this far the other way
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="${view[0]} ${view[1]} 1024 1024"><defs>${defs.join('')}</defs><g fill="${BASE}">${bases.join('')}</g>${shapes.join('')}<g fill="${OUTLINE}" fill-opacity=".2">${rimTints.map((d) => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="${OUTLINE}" stroke-opacity=".2">${outlines.join('')}</g></svg>\n`;
+const VBOX = V5 ? Math.ceil((Math.max(...ink.map((p) => p[0])) - Math.min(...ink.map((p) => p[0])) + 60) / 4) * 4 : 1024; // (the old logo's gear is bigger than the 2025 one: the box of v5 is as big as the ink needs, 30 px clear all round)
+const view = [Math.round(middleX - VBOX / 2), Math.round(middleY - VBOX / 2)]; // the viewBox starts here: the drawing lies this far the other way
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="${view[0]} ${view[1]} ${VBOX} ${VBOX}"><defs>${defs.join('')}</defs><g fill="${BASE}">${bases.join('')}</g>${shapes.join('')}<g fill="${OUTLINE}" fill-opacity=".2">${rimTints.map((d) => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="${OUTLINE}" stroke-opacity=".2">${outlines.join('')}</g></svg>\n`;
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, svg);
