@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startPage } from './harness.mjs';
+
+const logosFolder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../assets/images/logos/windows');
+// the box of an SVG (its viewBox, or its width and height), in the units of its drawing: [x, y, width, height]
+const boxOfSvg = (name) => {
+	const root = /<svg\b[^>]*>/.exec(fs.readFileSync(path.join(logosFolder, name), 'utf8').replace(/^\uFEFF/, ''))[0];
+	const view = /viewBox="([^"]+)"/.exec(root);
+	const size = (key) => Number(new RegExp('\\s' + key + '="([0-9.]+)').exec(root)[1]);
+
+	return view ? view[1].split(/[\s,]+/).map(Number) : [0, 0, size('width'), size('height')];
+};
 
 // Help > About EmuOS of a folder window opens the About dialog of the year the desktop shows. What each layout says is checked in about.test.mjs; here the page
 // has to open it from the menu, draw what the rules say, keep it on the screen, and close it the ways a Windows dialog closes.
@@ -288,6 +301,124 @@ test('Help > About EmuOS opens the About dialog of the year the desktop shows', 
 
 		assert.ok(more < few, `with one more window ${more}% is less than ${few}%`);
 		await closeAbout(page);
+	});
+
+	await t.test('at Christmas (the class emuos-xmas-logo) the Windows logos of the dialog are the twins with the Santa hat on them, and only then', async () => {
+		try {
+			await page.run("$('html').addClass('emuos-xmas-logo')");
+
+			for (const [year, expected] of [[1998, { logo: 'windows-3x-xmas.svg' }], [2000, { bannerImage: 'windows-me-xmas.svg' }], [2003, { bannerLogo: 'windows-2002-2012-xmas.svg' }], [2020, { logo: 'windows-2012.svg', hero: 'windows-10-wordmark.svg' }]]) {
+				await setMode(page, true, year);
+				await openAbout(page);
+
+				const art = await logos();
+
+				for (const [name, file] of Object.entries(expected)) {
+					assert.match(art[name], new RegExp(`assets/images/logos/windows/${file.replace('.', '\\.')}`), `${year}: the ${name} is ${file}: ${art[name]}`);
+				}
+
+				await closeAbout(page);
+			}
+
+			await setMode(page, true, 1998);
+			await page.run("$('html').removeClass('emuos-xmas-logo')");
+			await openAbout(page);
+			assert.doesNotMatch((await logos()).logo, /xmas/, 'without the class the logo is the plain one');
+			await closeAbout(page);
+		} finally {
+			await page.run("$('html').removeClass('emuos-xmas-logo')");
+		}
+	});
+
+	// The twins of the logos have a margin for the hat. Shown in the box of the plain logo (contain) they would make the logo smaller, so at Christmas the box of a logo is as big as its twin at the
+	// scale of the plain logo and has negative margins that take away the difference: the layout does not move, the logo is as big as it was, and the hat reaches out over the box.
+	await t.test('at Christmas the logos of the dialog are as big as the plain ones: the box of the twin with its margins is the plain box, and the picture has the scale of the plain logo', async () => {
+		const measure = () => page.eval(`(function () {
+			var f = parseFloat;
+			var read = function (el, pseudo) {
+				var cs = getComputedStyle(el, pseudo || null);
+
+				return { w: f(cs.width), h: f(cs.height), ml: f(cs.marginLeft), mr: f(cs.marginRight), mt: f(cs.marginTop), mb: f(cs.marginBottom), lw: f(cs.getPropertyValue('--logo-w')), lh: f(cs.getPropertyValue('--logo-h')), gap: f(cs.getPropertyValue('--logo-gap')) || 0 };
+			};
+			var logo = $('.emuos-about-logo')[0];
+			var banner = $('.emuos-about-banner')[0];
+
+			// where the logo's picture starts, and the top of the nearest box that clips what is outside of it
+			var clip = null;
+
+			for (var el = logo && logo.parentElement; el && !clip; el = el.parentElement) {
+				if (getComputedStyle(el).overflowY !== 'visible') {
+					clip = el.getBoundingClientRect().top;
+				}
+			}
+
+			return { top: logo ? logo.getBoundingClientRect().top : null, clip: clip, logo: logo ? read(logo) : null, before: banner ? read(banner, '::before') : null, banner: banner ? { h: f(getComputedStyle(banner).height), size: getComputedStyle(banner).backgroundSize } : null };
+		}())`);
+		const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.06, `${what}: ${a}, expected ${b}`);
+		// the plain and the twin, in the units of the drawing: the twin has a, b more at the left and on top, and is tw by th
+		const units = (name) => {
+			const [plain, twin] = [boxOfSvg(name + '.svg'), boxOfSvg(name + '-xmas.svg')];
+
+			return { uw: plain[2], uh: plain[3], a: plain[0] - twin[0], b: plain[1] - twin[1], tw: twin[2], th: twin[3] };
+		};
+		const checkBox = (box, u, what) => {
+			const k = Math.min(box.lw / u.uw, box.lh / u.uh);
+
+			near(box.w, k * u.tw, `${what}: the width, the twin at the scale of the plain logo`);
+			near(box.h, k * u.th, `${what}: the height`);
+			near(box.ml + box.w + box.mr, box.lw + box.gap, `${what}: the box with its margins takes the width of the plain box`);
+			near(box.mt + box.h + box.mb, box.lh, `${what}: the box with its margins takes the height of the plain box`);
+			// the plain logo's drawing (what the twin has inside it) stands where it stood: centred in the plain box
+			near(box.ml + k * u.a + k * u.uw / 2, box.lw / 2, `${what}: the drawing is centred across the plain box`);
+			near(box.mt + k * u.b + k * u.uh / 2, box.lh / 2, `${what}: the drawing is centred down the plain box`);
+		};
+
+		try {
+			await page.run("$('html').addClass('emuos-xmas-logo')");
+
+			for (const [year, name, which] of [[1993, 'windows-3x', ['logo']], [1998, 'windows-3x', ['logo']], [2003, 'windows-2002-2012', ['before']], [2009, 'windows-2002-2012', ['logo', 'before']]]) {
+				await setMode(page, true, year);
+				await openAbout(page);
+
+				const got = await measure();
+
+				for (const box of which) {
+					assert.ok(got[box], `${year}: the ${box} is there`);
+					checkBox(got[box], units(name), `${year}, ${box}`);
+				}
+
+				// the hat reaches over the box of the logo and nothing that clips may cut it off (the picture has 1 or 2 px of clear margin over the hat)
+				if (which.includes('logo')) {
+					assert.ok(got.clip <= got.top + 2.5, `${year}: the logo's picture starts at ${got.top}, a box that clips starts at ${got.clip}: the hat is cut off`);
+				}
+
+				await closeAbout(page);
+			}
+
+			// Windows Me: the picture of the wordmark is 54 px high as before, so the twin is 54 * th / uh px high, and the banner is as much higher as the hat needs
+			const me = units('windows-me');
+
+			await setMode(page, true, 2000);
+			await openAbout(page);
+
+			const banner = (await measure()).banner;
+
+			near(parseFloat(banner.size.split(' ')[1]), 54 * me.th / me.uh, 'the picture of the Me banner is as big as the plain one, with the room of the hat');
+			assert.ok(banner.h >= 7 + 54 * me.th / me.uh - 0.5 && banner.h <= 7 + 54 * me.th / me.uh + 1.5, `the banner is ${banner.h} px high: 7 px under the picture and the room of the hat over the wordmark`);
+			await closeAbout(page);
+
+			// without the Christmas class the boxes are the plain ones
+			await page.run("$('html').removeClass('emuos-xmas-logo')");
+			await setMode(page, true, 1998);
+			await openAbout(page);
+
+			const plain = (await measure()).logo;
+
+			assert.deepEqual([plain.w, plain.h, plain.ml, plain.mt], [plain.lw, plain.lh, 0, 0], 'no Christmas: the box of the logo is its plain box');
+			await closeAbout(page);
+		} finally {
+			await page.run("$('html').removeClass('emuos-xmas-logo')");
+		}
 	});
 
 	await t.test('OK, Escape and Enter close it', async () => {

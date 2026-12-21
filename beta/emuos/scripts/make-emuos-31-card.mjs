@@ -5,13 +5,16 @@
 // letters) and the same width; "Version 3.1"; a flat shadow under the logo and every text; the card saved as an indexed PNG with the four corners cut.
 // Run: node scripts/make-emuos-31-card.mjs [out.png]. Environment: CARD_WIDTH (190, the width of both words), CARD_LOGO (150, its size), CARD_COLORS (8, colours of
 // the logo), CARD_GAP_LOGO (18), CARD_GAP_WORDS (14), CARD_GAP_VERSION (46), CARD_FONT, CARD_STYLE, CARD_FIRST (1.34, how much bigger the capitals are).
+// The Christmas card (emuos-31-xmas.png) has the same logo as the plain card: the gear at the same size, in the same place, with the same colours; the hat is added over it, with a few colours
+// of its own (CARD_HAT_COLORS, 6), and reaches a few pixels above the logo's square.
 // It measures the words first, so it takes a minute or two.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VARIANTS, logoSquare } from './icon-tools.mjs';
+import { VARIANTS, logoSquare, photocraft, placeLogo } from './icon-tools.mjs';
+import { readPng, writePng } from './png-tools.mjs';
 
 const CLI = 'C:/Program Files/PhotoCraft/photocraft-cli.exe';
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,6 +29,9 @@ const TARGET_WIDTH = Number(process.env.CARD_WIDTH || 190);
 const FIRST = Number(process.env.CARD_FIRST || 1.34);
 const L = Number(process.env.CARD_LOGO || 150);
 const COLORS = Number(process.env.CARD_COLORS || 8);
+const HAT_COLORS = Number(process.env.CARD_HAT_COLORS || 6);
+// the hat rises 26 of the 1024 units of the logo above the top of the logo's square, and the square gets this many rows more over it, for the hat
+const HAT_ROWS = Math.ceil(26 / 1024 * L) + 2;
 const GAP_LOGO = Number(process.env.CARD_GAP_LOGO || 18);
 const GAP_WORDS = Number(process.env.CARD_GAP_WORDS || 14);
 const GAP_VERSION = Number(process.env.CARD_GAP_VERSION || 46);
@@ -116,8 +122,48 @@ for (const variant of VARIANTS) {
 	const logoFile = path.join(tmp, `logo-${variant}.png`);
 	const squareFile = path.join(tmp, `square-${variant}.png`);
 
-	logoSquare(variant, L, squareFile);
-	run(squareFile, [['image.mode.indexedColor', { palette: 'adaptive', colors: COLORS, dither: 'none', transparency: true, forced: 'none' }]], logoFile);
+	// (rgb: the picture is made a picture of all colours again, to be read and put together here)
+	const quantise = (file, colors, out, rgb = false) => run(file, [['image.mode.indexedColor', { palette: 'adaptive', colors, dither: 'none', transparency: true, forced: 'none' }], ...(rgb ? [['image.mode.rgb']] : [])], out);
+	const rows = variant === 'xmas' ? HAT_ROWS : 0;
+
+	if (variant === 'xmas') {
+		// the plain logo and the Christmas logo, both as big as the plain card shows its logo, in a picture with the rows for the hat over it; what the Christmas logo has more or other than
+		// the plain one is the hat; the gear is cut down to the colours of the plain card, the hat to colours of its own, and the two are put together
+		const [plainFile, xmasFile, hatFile, gearFile, hatCutFile] = ['plain', 'xmas', 'hat', 'gear', 'hat-cut'].map((name) => path.join(tmp, name + '.png'));
+
+		for (const [which, file] of [['standard', plainFile], ['xmas', xmasFile]]) {
+			photocraft({ width: L, height: L + rows, background: 'transparent', name: which }, [placeLogo(which, L / 1024 * 100, [L / 2, rows + L / 2])], file);
+		}
+
+		const [plain, xmas] = [readPng(plainFile), readPng(xmasFile)];
+		const hat = new Uint8Array(xmas.pixels.length);
+
+		for (let at = 0; at < xmas.pixels.length; at += 4) {
+			const [a, b] = [plain.pixels.subarray(at, at + 4), xmas.pixels.subarray(at, at + 4)];
+			const seen = (c, k) => c[k] * c[3] / 255;
+
+			if (b[3] >= 8 && (a[3] < 8 || Math.abs(seen(a, 0) - seen(b, 0)) + Math.abs(seen(a, 1) - seen(b, 1)) + Math.abs(seen(a, 2) - seen(b, 2)) + Math.abs(a[3] - b[3]) > 30)) {
+				hat.set(b, at);
+			}
+		}
+
+		writePng(hatFile, { ...xmas, pixels: hat });
+		quantise(plainFile, COLORS, gearFile, true);
+		quantise(hatFile, HAT_COLORS, hatCutFile, true);
+
+		const [gear, cut] = [readPng(gearFile), readPng(hatCutFile)];
+
+		for (let at = 0; at < gear.pixels.length; at += 4) {
+			if (cut.pixels[at + 3] > 0) {
+				gear.pixels.set(cut.pixels.subarray(at, at + 4), at);
+			}
+		}
+
+		writePng(logoFile, gear);
+	} else {
+		logoSquare(variant, L, squareFile);
+		quantise(squareFile, COLORS, logoFile);
+	}
 
 	// the vertical layout: the block sits in the middle of the room inside the groove (y 13..412), never closer than 34 px to the top edge
 	const contentH = L + GAP_LOGO + words.EMUPEDIA.cap + GAP_WORDS + words.EMUOS.cap + GAP_VERSION + 18;
@@ -138,7 +184,7 @@ for (const variant of VARIANTS) {
 	rect(13, 13, 330, 1, LIGHT); rect(13, 13, 1, 400, LIGHT); rect(13, 412, 330, 1, LIGHT); rect(342, 13, 1, 400, LIGHT);
 	steps.push(['select.deselect']);
 
-	steps.push(['file.placeEmbedded', { path: logoFile, scale: 100, center: [177.5, logoTop + L / 2], smartObject: false }], shadow(4));
+	steps.push(['file.placeEmbedded', { path: logoFile, scale: 100, center: [177.5, logoTop + L / 2 - rows / 2], smartObject: false }], shadow(4));
 
 	// a word: its runs on one baseline, the whole centred on the card
 	const place = (name, baseline) => {

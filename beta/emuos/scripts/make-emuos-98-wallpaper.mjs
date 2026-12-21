@@ -3,12 +3,15 @@
 // The original is four huge out-of-focus panes of the Windows flag on black, a faint "Windows" in the dark blue pane, and the logotype "Microsoft Windows 98" in the
 // bottom right corner, over the yellow pane. Here the panes are the pieces of the Emupedia logo (drawn from the SVG by Chrome, see icon-tools.mjs), blown up and blurred the same way, "EmuOS" is the faint word,
 // and the logotype reads "Emupedia EmuOS 98", with the same three weights (thin, heavy, thin) and the same places as the original.
-// The Christmas logo makes its twin, emuos-98-remastered-xmas-1920x1080.png (with an out.png argument, out-xmas.png). Run: node scripts/make-emuos-98-wallpaper.mjs [out.png]. Environment (to try things): W98_SCALE (320, the logo, in percent of its 1024 px), W98_BLUR (46, the blur radius),
+// Its Christmas twin, emuos-98-remastered-xmas-1920x1080.png (with an out.png argument, out-xmas.png), is the same picture with the Santa hat on the 98 of the logotype, sharp, where the
+// owner drew it on the Windows 98 wallpaper (the panes stay the plain logo: the hat is not blurred into them). Run: node scripts/make-emuos-98-wallpaper.mjs [out.png]. Environment (to try things): W98_SCALE (320, the logo, in percent of its 1024 px), W98_BLUR (46, the blur radius),
 // W98_CX and W98_CY (the middle of the logo, 960 and 760: the logo drawn from the SVG has its mouth lower than the picture had, and at 700 the dark mouth reached under the logotype).
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VARIANTS, placeLogo } from './icon-tools.mjs';
+import { VARIANTS, drawHat, placeLogo } from './icon-tools.mjs';
 
 const CLI = 'C:/Program Files/PhotoCraft/photocraft-cli.exe';
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,6 +20,9 @@ const SCALE = Number(process.env.W98_SCALE || 320);
 const BLUR = Number(process.env.W98_BLUR || 46);
 const CX = Number(process.env.W98_CX || 960);
 const CY = Number(process.env.W98_CY || 760);
+// The hat is the one of the Windows 98 wallpaper, as it is there: 217.4 px wide, turned 16 degrees the other way (the pompom level with the fur), its middle 58 px left of the right edge of the
+// 98 (x 1832 there) and 56 px over its top (y 882 there). The 98 here ends at x 1814 and starts at y 872, so the middle of the hat is at (1756, 816).
+const HAT = { x: 1756, y: 816, w: 217.4, turn: -16 };
 
 const run = (source, steps, out) => {
 	const args = ['run', '--new', JSON.stringify(source)];
@@ -34,19 +40,25 @@ const run = (source, steps, out) => {
 	return execFileSync(CLI, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter((line) => line.startsWith('{')).map((line) => JSON.parse(line));
 };
 
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'emuos-98-'));
+
 for (const variant of VARIANTS) {
 	const out = variant === 'xmas' ? OUT.replace(/(-1920x1080)?\.png$/, (tail) => '-xmas' + tail) : OUT;
 	const results = run({ width: 1920, height: 1080, background: '#000000', name: 'emuos-98' }, [
-		// the panes: the logo, huge, and out of focus
-		placeLogo(variant, SCALE, [CX, CY]),
+		// the panes: the logo, huge, and out of focus (the plain logo, also at Christmas)
+		placeLogo('standard', SCALE, [CX, CY]),
 		['filter.blur.gaussianBlur', { radius: BLUR }],
 		// the faint word in the lower left, a little darker than the pane it lies on (all of it inside the bright part)
 		['type.create', { x: 60, y: 880, text: 'EmuOS', font: 'Franklin Gothic Heavy', size: 170, color: '#b87300' }],
 		// the logotype in the lower right: thin, heavy, thin
 		['type.create', { x: 1100, y: 855, text: 'Emupedia', font: 'Franklin Gothic Book', size: 62, color: '#0a0a0a' }],
 		['type.create', { x: 1155, y: 970, text: 'EmuOS', font: 'Franklin Gothic Heavy', size: 145, color: '#0a0a0a' }],
-		['type.create', { x: 1650, y: 970, text: '98', font: 'Franklin Gothic Book', size: 145, color: '#0a0a0a' }]
+		['type.create', { x: 1650, y: 970, text: '98', font: 'Franklin Gothic Book', size: 145, color: '#0a0a0a' }],
+		// at Christmas, the hat on the 98
+		...(variant === 'xmas' ? [['file.placeEmbedded', { path: drawHat(path.join(work, 'hat.png'), HAT.w, HAT.turn), scale: 100, center: [HAT.x, HAT.y], smartObject: false }]] : [])
 	], out);
 
 	console.log('commands:', results.length, 'written', out);
 }
+
+fs.rmSync(work, { recursive: true, force: true });

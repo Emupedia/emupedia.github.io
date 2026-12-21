@@ -20,13 +20,31 @@ export const logoSvg = (variant) => path.join(LOGOS, variant === 'xmas' ? 'emupe
 
 // Chrome draws an SVG on nothing (transparent) in a square picture of size px, shown zoom times as big as it is, its top left corner at (left, top), and writes the PNG.
 export const drawSvg = (svg, file, size, zoom = 1, left = 0, top = 0) => {
-	const work = fs.mkdtempSync(path.join(os.tmpdir(), 'emuos-svg-'));
-	const page = path.join(work, 'page.html');
 	const shown = SVG_SIZE * zoom;
 
-	fs.writeFileSync(page, `<!doctype html><body style="margin:0;background:transparent;overflow:hidden"><img src="${pathToFileURL(svg).href}" style="position:absolute;left:${left}px;top:${top}px;width:${shown}px;height:${shown}px"></body>`);
-	execFileSync(CHROME, ['--headless=new', '--screenshot=' + file, '--window-size=' + size + ',' + size, '--default-background-color=00000000', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + path.join(work, 'chrome'), pathToFileURL(page).href], { stdio: 'ignore', timeout: 60000 });
+	drawHtml(`<img src="${pathToFileURL(svg).href}" style="position:absolute;left:${left}px;top:${top}px;width:${shown}px;height:${shown}px">`, file, size, size);
+};
+
+// Chrome draws the body of a page on nothing (transparent), in a picture of width x height px, and writes the PNG. The body is positioned by the caller (absolute), the page has no margin.
+export const drawHtml = (body, file, width, height) => {
+	const work = fs.mkdtempSync(path.join(os.tmpdir(), 'emuos-html-'));
+	const page = path.join(work, 'page.html');
+
+	fs.writeFileSync(page, `<!doctype html><body style="margin:0;background:transparent;overflow:hidden">${body}</body>`);
+	execFileSync(CHROME, ['--headless=new', '--screenshot=' + file, `--window-size=${width},${height}`, '--default-background-color=00000000', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + path.join(work, 'chrome'), pathToFileURL(page).href], { stdio: 'ignore', timeout: 60000 });
 	fs.rmSync(work, { recursive: true, force: true });
+};
+
+// The Santa hat (hat/xmas-hat-v1.svg: the hat of the Christmas logo, in a square of 512 units, its artwork 480 units wide in the middle) as a PNG on nothing (transparent): its artwork w px
+// wide, flipped (the pompom hangs on the right) and turned turn degrees clockwise, in a square of 512 * w / 480 px, the middle of the hat in the middle. Writes file and returns it.
+export const HAT_FILE = path.join(LOGOS, 'hat/xmas-hat-v1.svg');
+
+export const drawHat = (file, w, turn) => {
+	const scale = w / 480;
+
+	drawHtml(`<img src="${pathToFileURL(HAT_FILE).href}" style="position:absolute;left:0;top:0;width:${512 * scale}px;height:${512 * scale}px;transform-origin:50% 50%;transform:rotate(${turn}deg) scaleX(-1)">`, file, Math.ceil(512 * scale), Math.ceil(512 * scale));
+
+	return file;
 };
 
 // The logo as a PNG in the frame of the 2025 logo picture (emupeda-2025-logo-v2-optimized.png, which the art was made from), with PAD px more on every side, because the Santa hat
@@ -64,6 +82,12 @@ export const logoSquare = (variant, size, file) => {
 	const scale = size / 1024 * 100 * (variant === 'xmas' ? XMAS_FIT : 1);
 
 	photocraft({ width: size, height: size, background: 'transparent', name: 'logo' }, [placeLogo(variant, scale, [size / 2, size / 2])], file);
+};
+
+// The logo as big as logoSquare would make the plain one, in a picture with room for the hat: size px wide, size + 2 * rows high, the 2025 frame in the middle of it (so that centred, the gear
+// stands where the plain logo's gear stands), the hat in the rows over it. For a picture that is shown at its own size, where the logo must not look smaller with the hat. Writes file.
+export const logoWithRoom = (variant, size, rows, file) => {
+	photocraft({ width: size, height: size + 2 * rows, background: 'transparent', name: 'logo' }, [placeLogo(variant, size / 1024 * 100, [size / 2, rows + size / 2])], file);
 };
 
 // Runs photocraft-cli on a picture (a file name) or on a new one (an object: width, height, background, name) with a list of [command, params] steps, and writes file.

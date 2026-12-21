@@ -36,6 +36,8 @@ const killAll = () => live.forEach((id) => { if (typeof id === 'number') { killT
 process.on('exit', killAll);
 ['SIGINT', 'SIGTERM'].forEach((signal) => process.on(signal, () => { killAll(); process.exit(1); }));
 
+// Look and feel mode is on by default in the page, and the tests were written for it off, so a saved state that has no "lookandfeel" key gets lookandfeel: false; to start with the
+// page's own default, name the key with the value undefined: { lookandfeel: undefined } (JSON leaves it out).
 // options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'real', prelude?: string (a script that runs first in every document) }
 export async function startPage(options = {}) {
 	const catalog = options.catalog || 'fixture';
@@ -226,8 +228,11 @@ export async function startPage(options = {}) {
 		}
 
 		// options.prelude: a script that runs before the page's own in every new document, to make the browser lack something (a test of what the page does without it)
-		if (storage || options.prelude) {
-			const added = await send('Page.addScriptToEvaluateOnNewDocument', { source: (options.prelude || '') + '\n' + (storage ? `try { if (window.top === window) { localStorage.setItem('simpleStorage', ${JSON.stringify(JSON.stringify(storage))}); } } catch (e) {}` : '') });
+		// the mode is off in the saved state unless the test says what it wants for it (see the options of startPage)
+		const state = storage && !('lookandfeel' in storage) ? { ...storage, lookandfeel: false } : storage;
+
+		if (state || options.prelude) {
+			const added = await send('Page.addScriptToEvaluateOnNewDocument', { source: (options.prelude || '') + '\n' + (state ? `try { if (window.top === window) { localStorage.setItem('simpleStorage', ${JSON.stringify(JSON.stringify(state))}); } } catch (e) {}` : '') });
 
 			seedId = added.identifier;
 		}

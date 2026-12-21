@@ -1,12 +1,14 @@
 /* The Christmas logo: the logo with the Santa hat, from the 20th of December (the 19th in a leap year) to the 31st, or when Christmas is chosen from the Seasonal Effects menu.
    The html element has the class emuos-xmas-logo then (Seasons.logo in seasons.js has the rule; the script at the end of index.html sets the class for the boot screens, and EmuOS
-   keeps it when the season is changed). Each picture with the logo has a twin whose name ends in -xmas (scripts/make-emuos-*.mjs make them). With Look and feel mode on (the class
-   lookandfeel-on) the art is the one of Windows, which has no Emupedia logo, so it is left alone. The boot screens are in index.html, before the style sheets load. */
+   keeps it when the season is changed). Each picture with the logo has a twin whose name ends in -xmas (scripts/make-emuos-*.mjs make those of Emupedia, and
+   scripts/make-windows-xmas-art.mjs those of Windows, which have the same hat on the Windows logo). With Look and feel mode off (no class lookandfeel-on) the art is the one of EmuOS, with
+   the mode on (the default) the one of Windows. The boot screens are in index.html, before the style sheets load. */
 
-/* the logo on the wallpapers */
+/* the logo on the wallpapers. The plain logo is 40% of the desktop high (themes/windows-3/desktop.css); its Christmas picture is 26 rows higher (400 by 426 px) for the hat, so that shown
+   at the same scale, 40% * 426 / 400, the gear is as big as the plain one */
 .theme-windows-3.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
 	background: url(../../../../../images/themes/wallpapers/windows-3x/emuos-logo-xmas.png) center no-repeat, url(../../../../../images/themes/wallpapers/windows-3x/castle.bmp);
-	background-size: auto 40%, auto;
+	background-size: auto 42.6%, auto;
 }
 
 .theme-windows-98.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
@@ -30,4 +32,87 @@
 .emuos-xmas-logo:not(.lookandfeel-on) .emuos-about-banner::before,
 .emuos-xmas-logo:not(.lookandfeel-on) .emuos-about-flat::before {
 	background-image: url(../../../../../images/logos/emupedia/emupedia-logo-xmas.svg);
+}
+
+/* With Look and feel mode on (the class lookandfeel-on, the default) the art is the one of Windows, with the same Santa hat on the Windows logo (scripts/make-windows-xmas-art.mjs). The
+   About dialog has the Windows logos too, but it asks for their twins in script (About.artPath): the logos reach the dialog in custom properties. Windows 95 has clouds on its
+   wallpaper, no logo. */
+
+/* the Windows 3.1 flag on the wallpaper: the twin's box is bigger than the card's (304 by 292 units, the card 200 by 155) so as to hold the hat, equally on every side so that the flag stays in the
+   middle, and it is shown that much bigger (40% of the desktop was the card's, 60.8% by 75.35% is the same card) */
+.theme-windows-3.emuos-xmas-logo.lookandfeel-on .emuos-desktop {
+	background: url(../../../../../images/themes/wallpapers/windows-3x/winlogo-xmas.svg) center no-repeat, url(../../../../../images/themes/wallpapers/windows-3x/castle.bmp);
+	background-size: auto;
+	background-size: 60.8% 75.35%, auto;
+}
+
+.theme-windows-98.emuos-xmas-logo.lookandfeel-on .emuos-desktop {
+	background-image: url(../../../../../images/themes/wallpapers/windows-98/windows-98-remastered-xmas-1920x1080.png);
+}
+
+.theme-windows-me.emuos-xmas-logo.lookandfeel-on .emuos-desktop {
+	background-image: url(../../../../../images/themes/wallpapers/windows-me/windows-me-remastered-xmas-1920x1080.png);
+}
+
+/* the Start button */
+.theme-windows-3.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-95.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-98.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-me.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon {
+	background-image: url(../../../../../images/themes/icons/windows-9x/start-xmas.png);
+}
+
+/* The About dialog (Look and feel mode on, the logos of Windows). The twins of the logos have a margin for the hat, so they would be shown smaller in the box of the plain logo (contain). Each box
+   is made as big as its twin at the scale of the plain logo, and moved by negative margins so that it takes the room of the plain box in the layout: the logo is as big as without the hat, and
+   the hat reaches out over the box. --x-uw, --x-uh: the size of the plain logo's drawing, --x-a, --x-b: how much the twin has more at the left and on top, --x-tw, --x-th: its size, all in the
+   units of the drawing (the boxes of the SVGs, tests/lookandfeel/art.test.mjs checks them); --logo-w and --logo-h are the box of the plain logo (themes/basic/about.css), --x-k the length of a unit. */
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-win31,
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-win9x {
+	--x-uw: 508.44;
+	--x-uh: 612.22;
+	--x-a: 0;
+	--x-b: 180;
+	--x-tw: 655;
+	--x-th: 793;
+}
+
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-winxp,
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-aero {
+	--x-uw: 170;
+	--x-uh: 150;
+	--x-a: 0;
+	--x-b: 43;
+	--x-tw: 221;
+	--x-th: 193;
+}
+
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-win31 .emuos-about-logo,
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-win9x .emuos-about-logo,
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-aero .emuos-about-logo,
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-winxp .emuos-about-banner::before,
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-aero .emuos-about-banner::before {
+	--x-k: min(var(--logo-w) / var(--x-uw), var(--logo-h) / var(--x-uh));
+	--x-left: calc((var(--logo-w) - var(--x-k) * var(--x-uw)) / 2 - var(--x-k) * var(--x-a));
+	--x-top: calc((var(--logo-h) - var(--x-k) * var(--x-uh)) / 2 - var(--x-k) * var(--x-b));
+	width: calc(var(--x-k) * var(--x-tw));
+	height: calc(var(--x-k) * var(--x-th));
+	margin: var(--x-top) calc(var(--logo-w) - var(--x-left) - var(--x-k) * var(--x-tw) + var(--logo-gap, 0px)) calc(var(--logo-h) - var(--x-top) - var(--x-k) * var(--x-th)) var(--x-left);
+	background-position: 0 0;
+	background-size: 100% 100%;
+}
+
+/* Windows Me: the banner is the picture of the wordmark, 54 px high, 7 px from the bottom of the 68 px banner; its twin has 59 of its 227 units over the wordmark's 168, so it is 54 * 227 / 168 px
+   high, and the banner is 12 px higher to have room for the hat */
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-winme .emuos-about-banner {
+	height: 80px;
+	background-position: left 12px bottom 7px;
+	background-size: auto calc(54px * 227 / 168);
+}
+
+/* Windows 3.1, 95 and 98: the hat reaches up over the box of the logo, into the padding of the dialog (14 px at the top), but the main part of the dialog (which scrolls when it must) clips what is
+   outside of it: it starts at the top of the dialog, and has the padding itself */
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-win31 .emuos-about-main,
+.emuos-xmas-logo .emuos-about-brand-windows.emuos-about-win9x .emuos-about-main {
+	margin-top: -14px;
+	padding-top: 14px;
 }

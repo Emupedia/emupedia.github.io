@@ -90,7 +90,7 @@ The user asked for the EmuOS-logo boot images and wallpapers (found, unused sinc
 
 - Wired: the 95, 98 and Me boot screens, the three pictures of the theme chooser, and the Windows Me wallpaper. The chooser tiles are CSS backgrounds (no `<img>` that waits for a script), so only the pictures of the mode in use are downloaded. Not wired, because no EmuOS version exists: the Windows 3.x boot screen and wallpaper, the Windows 98 wallpaper (it carries the Windows 98 logo in both modes), the Windows 7 boot animation. The 95 wallpaper has no logo.
 - How: the html element has the class `lookandfeel-on` with the mode on. The page script of index.html sets it before anything else runs (it reads the saved state itself), `EmuOS._syncLookAndFeelClass` keeps it right when the mode is toggled. The style sheets draw EmuOS art by default and the Windows art under that class.
-- Your call: the default mode is off, so visitors on those three themes now see the EmuOS art unless the mode is on.
+- Your call: the default mode was off, so visitors on those three themes saw the EmuOS art unless the mode was on. Since 2026-12-21 the mode is on by default, so they see the Windows art unless they switch it off.
 
 ## Revision 5 (2026-12-14): no theme chooser, Windows Me by default
 
