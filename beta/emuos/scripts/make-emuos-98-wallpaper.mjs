@@ -20,9 +20,10 @@ const SCALE = Number(process.env.W98_SCALE || 320);
 const BLUR = Number(process.env.W98_BLUR || 46);
 const CX = Number(process.env.W98_CX || 960);
 const CY = Number(process.env.W98_CY || 760);
-// The hat is the one of the Windows 98 wallpaper, as it is there: 217.4 px wide, turned 16 degrees the other way (the pompom level with the fur), its middle 58 px left of the right edge of the
-// 98 (x 1832 there) and 56 px over its top (y 882 there). The 98 here ends at x 1814 and starts at y 872, so the middle of the hat is at (1756, 816).
-const HAT = { x: 1756, y: 816, w: 217.4, turn: -16 };
+// The hat is the one of the Windows 98 wallpaper (scripts/make-windows-xmas-art.mjs), in the same place on the 98: 217.4 px wide, turned 16 degrees the other way (the pompom level with the fur),
+// and it hides as much of the 98 as there: about 4 percent of its pixels (the owner wants most of the 98 to show; the digits differ in shape, so the same distance from their tops would hide
+// another share). There the hat is at (1774, 823), 59 px over the top of the 98 (y 882); here the 98 runs from x 1656 to 1814 and starts at y 872, and the hat is at (1747, 810).
+const HAT = { x: 1747, y: 810, w: 217.4, turn: -16 };
 
 const run = (source, steps, out) => {
 	const args = ['run', '--new', JSON.stringify(source)];

@@ -93,8 +93,10 @@ export const PICTURES = [
 	{ file: 'themes/boot/windows-95/windows-95-transparent.png', ...onCard([[921.6, 367.6], [1035.4, 403.1], [862.3, 510.5], [976.2, 546.5]]) },
 	{ file: 'themes/boot/windows-98/windows-98-transparent.png', ...onCard([[928.2, 350.4], [1049.5, 384.9], [868.7, 507.3], [988, 542.1]]) },
 	{ file: 'themes/boot/windows-me/windows-me-transparent.png', ...onCard([[967.5, 311], [1021.9, 328], [939, 380], [993.5, 396.8]]) },
-	// (no flag: the hat rests on the 98 of the logotype, where the owner drew it: fitted to their drawing, the turn is 16 degrees the other way, which puts the pompom level with the fur)
-	{ file: 'themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png', hat: { x: 1774, y: 826, w: 217.4 }, turn: -16, rgb: true },
+	// (no flag: the hat rests on the 98 of the logotype, where the owner drew it: fitted to their drawing, the turn is 16 degrees the other way, which puts the pompom level with the fur; 3 px
+	// higher than in the drawing, so that as much of the 98 shows as on the EmuOS wallpaper: the hat hides about 4 percent of the pixels of the 98 on both (the digits differ in shape, so the same
+	// distance from their tops would hide a different share: 8 percent here at the drawn place))
+	{ file: 'themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png', hat: { x: 1774, y: 823, w: 217.4 }, turn: -16, rgb: true },
 	{ file: 'themes/wallpapers/windows-me/windows-me-remastered-1920x1080.png', flag: [1422, 812, 1562, 910], turn: LEANING }
 ];
 // the Start button is 16 px: the flag stays as it is and the hat, as big as the corner allows, is over its top right corner
