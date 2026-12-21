@@ -64,37 +64,116 @@
 	toastr.options.extendedTimeOut = 0;
 	toastr.options.showMethod = 'slideDown';
 
+	// The update check. GitHub Pages builds index.html with the revision of the commit it was built from ($sys.version), so the page on the server says which build is live: it is asked again,
+	// with a conditional request (cache: 'no-cache': a 304 costs nothing, and a changed page is what the browser keeps from then on), and its revision is compared with the one that runs.
+	// (Not the latest commit of the repository: that is ahead of the site until the build is done, and an announcement of a build that is not live gives a reload that changes nothing.)
+	function liveVersion() {
+		return fetch(location.href.split('#')[0], { cache: 'no-cache', credentials: 'same-origin' }).then(function(response) {
+			return response.ok ? response.text() : '';
+		}).then(function(html) {
+			var found = /\$sys\.version\s*=\s*'([0-9a-f]{7,40})'/.exec(html);
+
+			return found ? found[1] : '';
+		}).catch(function() {
+			return '';
+		});
+	}
+
+	// The server lets the browser keep every file for ten minutes, and a reload asks again for the page only: it would bring the new page with the old scripts, styles and data (and the new
+	// page may need the new scripts). So before the reload each file of this site that the page has loaded is asked again with a conditional request: the files that changed replace the ones
+	// in the cache of the browser, the others cost a 304. Media and the frames of games are not part of the build. A slow network does not hold the reload for more than a few seconds.
+	function refreshLoaded() {
+		var skip = /^(audio|video|track|iframe|frame|embed|object|beacon|navigation)$/;
+		var entries = window.performance && performance.getEntriesByType ? performance.getEntriesByType('resource') : [];
+		var seen = {};
+		var urls = [];
+		var next = 0;
+		var running = 0;
+		var i;
+
+		function add(url) {
+			if (!seen[url]) {
+				seen[url] = true;
+				urls.push(url);
+			}
+		}
+
+		add(location.href.split('#')[0]);
+
+		for (i = 0; i < entries.length; i++) {
+			try {
+				if (!skip.test(entries[i].initiatorType) && new URL(entries[i].name).origin === location.origin) {
+					add(entries[i].name);
+				}
+			} catch (error) {
+				// not a URL that can be asked again
+			}
+		}
+
+		return new Promise(function(resolve) {
+			var timer = setTimeout(resolve, 8000);
+
+			function pump() {
+				var url;
+
+				while (running < 8 && next < urls.length) {
+					url = urls[next++];
+					running++;
+
+					// the body is read to the end: that is what puts the answer in the cache of the browser
+					fetch(url, { cache: 'no-cache', credentials: 'same-origin' }).then(function(response) {
+						return response.arrayBuffer();
+					}).catch(function() {}).then(function() {
+						running--;
+						pump();
+					});
+				}
+
+				if (!running && next >= urls.length) {
+					clearTimeout(timer);
+					resolve();
+				}
+			}
+
+			pump();
+		});
+	}
+
+	function updateNow() {
+		$('html').css('cursor', 'progress');
+		refreshLoaded().then(function() {
+			location.reload();
+		});
+	}
+
+	// resolves to true when a build other than the running one is live (and the announcement is shown), to false when not or when that cannot be told
+	function checkForUpdate() {
+		// a copy that was not built by GitHub Pages has no revision, and so nothing to compare
+		if (!window.fetch || !window.Promise || typeof $sys === 'undefined' || !$sys.version || $sys.version === '{{ site.github.build_revision }}') {
+			return Promise.resolve(false);
+		}
+
+		return liveVersion().then(function(live) {
+			if (!live || live === $sys.version) {
+				return false;
+			}
+
+			toastr.options.onclick = updateNow;
+			toastr.info('New update available, click here to reload');
+			toastr.options.onclick = function() {};
+
+			return true;
+		});
+	}
+
+	if (typeof $sys !== 'undefined' && $sys.api) {
+		$sys.api.check_for_update = checkForUpdate;
+	}
+
 	// noinspection JSUnusedAssignment
 	clearInterval(versionCheckInterval);
 	// noinspection JSUnusedAssignment
-	versionCheckInterval = setInterval(function() {
-		$sys.api.fetch('https://api.github.com/repos/Emupedia/emupedia.github.io/commits/master', function(data) {
-			try {
-				// noinspection JSUnresolvedVariable
-				data = JSON.parse(data.target.response);
-			} catch(error) {
-				console.log(error)
-			}
-
-			// noinspection JSUnresolvedVariable
-			if (typeof data.sha !== 'undefined' && typeof $sys.version !== 'undefined') {
-				// noinspection JSUnresolvedVariable
-				if (data.sha !== null && $sys.version !== null) {
-					// noinspection JSUnresolvedVariable
-					if (data.sha !== '' && $sys.version !== '' && $sys.version !== '{{ site.github.build_revision }}') {
-						// noinspection JSUnresolvedVariable
-						if (data.sha !== $sys.version) {
-							toastr.options.onclick = function() {
-								location.reload();
-							};
-							toastr.info('New update available, click here to reload');
-							toastr.options.onclick = function() {};
-						}
-					}
-				}
-			}
-		});
-	}, 5 * 60 * 1000);
+	versionCheckInterval = setInterval(checkForUpdate, 5 * 60 * 1000);
 
 	function copyToClipboard(text, el) {
 		if ('clipboard' in navigator) {
