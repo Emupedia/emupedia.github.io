@@ -598,8 +598,8 @@
 			/* region Christmas logo */
 
 			/* The Christmas logo (the logo with the Santa hat) from the 20th of December, the 19th in a leap year, to the 31st, or when Christmas is chosen from the Seasonal Effects menu: the
-			   html element has the class emuos-xmas-logo, which the script at the end of the page sets (the rule is in seasons.js, Seasons.logo). With Look and feel mode on the boot
-			   screens are the ones of Windows, which have no Emupedia logo, so they are left as they are. */
+			   html element has the class emuos-xmas-logo, which the script at the end of the page sets (the rule is in seasons.js, Seasons.logo). With Look and feel mode off the boot
+			   screens have the Emupedia logo with the hat; with it on (the default) they have the logo of Windows, with the same hat on it (scripts/make-windows-xmas-art.mjs). */
 			.emuos.boot.emuos-xmas-logo.theme-windows-3:not(.lookandfeel-on) .emuos-boot {
 				background-image: url(assets/images/themes/boot/emuos-3/emuos-31-xmas.png);
 			}
@@ -614,6 +614,27 @@
 
 			.emuos.boot.emuos-xmas-logo.theme-windows-me:not(.lookandfeel-on) .emuos-boot {
 				background-image: url(assets/images/themes/boot/emuos-me/emuos-me-transparent-xmas.png);
+			}
+
+			/* the twin of the card has a clear margin over and under it for the hat (355 by 499 px, the card is 355 by 425): shown 105.67% high, the card is 90% of the screen high as the plain card is
+			   (90 * 499 / 425). The hat needs 7% of the screen over the card, which the centred card does not have (5%), so the picture is put at the top: the card is 2.8% lower, the margin under it
+			   is off the screen */
+			.emuos.boot.emuos-xmas-logo.theme-windows-3.lookandfeel-on .emuos-boot {
+				background-image: url(assets/images/themes/boot/windows-3/win31-xmas.png);
+				background-position: center top;
+				background-size: auto 105.67%;
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-95.lookandfeel-on .emuos-boot .emuos-boot-container {
+				background-image: url(assets/images/themes/boot/windows-95/windows-95-transparent-xmas.png);
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-98.lookandfeel-on .emuos-boot .emuos-boot-container {
+				background-image: url(assets/images/themes/boot/windows-98/windows-98-transparent-xmas.png);
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-me.lookandfeel-on .emuos-boot {
+				background-image: url(assets/images/themes/boot/windows-me/windows-me-transparent-xmas.png);
 			}
 
 			/* endregion */
@@ -1309,15 +1330,16 @@
 					boot(theme, true);
 				}
 
-				// Look and feel mode, as the browser keeps it: only a stored true turns it on (EmuOS._getLookAndFeelSettings reads it the same way). It decides which art
-				// the boot screens draw, so it is read before any other script has run; the class lookandfeel-on tells the style sheets.
+				// Look and feel mode, as the browser keeps it: it is on by default, and only a stored false turns it off, which the menu item saves when the visitor switches it off
+				// (EmuOS._getLookAndFeelSettings reads it the same way). A browser that keeps nothing, or keeps rubbish, has the default. It decides which art the boot screens
+				// draw, so it is read before any other script has run; the class lookandfeel-on tells the style sheets.
 				function lookAndFeelOn() {
 					try {
 						var stored = global.JSON.parse(global.localStorage.getItem('simpleStorage'));
 
-						return stored !== null && typeof stored === 'object' && stored.lookandfeel === true;
+						return !(stored !== null && typeof stored === 'object' && stored.lookandfeel === false);
 					} catch (e) {
-						return false;
+						return true;
 					}
 				}
 

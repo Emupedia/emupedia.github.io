@@ -132,3 +132,42 @@ test('Look and feel switch, era menu, theme hook and live refresh', async (t) =>
 		assert.equal(JSON.stringify((await page.storage())['desktopIconOrder:flat']), saved);
 	});
 });
+
+// Look and feel mode is on by default: a visitor who never chose has it, with the menu item ticked and nothing saved about it, and switching it off is what gets saved (false).
+// The page script in index.html and EmuOS read the saved state the same way (art.test.mjs runs the script; the other tests here start with the mode off, see harness.mjs).
+test('Look and feel mode is on for a visitor who never chose, and switching it off is remembered', async (t) => {
+	const page = await startPage({ storage: { theme: 'windows-95', lookandfeel: undefined } });
+
+	t.after(() => page.close());
+
+	await t.test('on at the first start: the disguises, the class of the Windows art, the item ticked, and no choice saved', async () => {
+		assert.equal(await labelOf(page, 'WordCraft'), 'Microsoft Word 95');
+		assert.equal(await page.eval("$('html').hasClass('lookandfeel-on')"), true);
+		assert.equal((await page.storage()).lookandfeel, undefined, 'nothing is saved about it');
+
+		await page.openDesktopMenu();
+		assert.ok((await page.checked('Themes')).includes('Look and feel mode'), 'the item is ticked');
+	});
+
+	await t.test('switching it off saves false, takes the disguises and the class away, and the item is not ticked', async () => {
+		await choose(page, 'Themes', 'Look and feel mode');
+		assert.equal(await labelOf(page, 'WordCraft'), 'WordCraft');
+		assert.equal(await page.eval("$('html').hasClass('lookandfeel-on')"), false);
+		assert.equal((await page.storage()).lookandfeel, false);
+
+		await page.openDesktopMenu();
+		assert.ok(!(await page.checked('Themes')).includes('Look and feel mode'), 'the item is not ticked');
+	});
+
+	await t.test('a visitor who switched it off has it off at the next start, one who switched it on again has it on', async () => {
+		await page.reload(await page.storage());
+		assert.equal(await labelOf(page, 'WordCraft'), 'WordCraft');
+		assert.equal(await page.eval("$('html').hasClass('lookandfeel-on')"), false);
+
+		await choose(page, 'Themes', 'Look and feel mode');
+		assert.equal((await page.storage()).lookandfeel, true);
+		await page.reload(await page.storage());
+		assert.equal(await labelOf(page, 'WordCraft'), 'Microsoft Word 95');
+		assert.equal(await page.eval("$('html').hasClass('lookandfeel-on')"), true);
+	});
+});

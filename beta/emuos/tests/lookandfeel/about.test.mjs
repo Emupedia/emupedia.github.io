@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 // The rules of the About EmuOS dialog: which year it shows, which Windows layout that year gets, what each layout says, and the two numbers the old layouts
 // show. Pure arithmetic and text, so it is checked here without a page; about.ui.test.mjs checks that the page draws what these rules say.
@@ -371,10 +376,19 @@ test('the EmuOS dialog has no Windows art, and the file of every art key is a fi
 
 	for (const key of ['windows-3x', 'windows-me', 'windows-2002-2012', 'windows-2012', 'windows-2021', 'windows-8-wordmark', 'windows-10-wordmark', 'windows-11-wordmark']) {
 		assert.equal(About.artPath(key), `assets/images/logos/windows/${key}.svg`);
+		assert.equal(About.artPath(key, false), `assets/images/logos/windows/${key}.svg`);
+		// at Christmas: the twin with the Santa hat on the logo, for the logos that have one (the project has no theme of Windows 8, 10 or 11 yet, so those have none)
+		const twin = ['windows-3x', 'windows-me', 'windows-2002-2012'].includes(key);
+
+		assert.equal(About.artPath(key, true), `assets/images/logos/windows/${key}${twin ? '-xmas' : ''}.svg`);
+		assert.equal(fs.existsSync(path.join(emuos, `assets/images/logos/windows/${key}-xmas.svg`)), twin, key + (twin ? ' has a Christmas twin' : ' has no Christmas twin, and the file of the plain logo is asked for'));
+		assert.ok(fs.existsSync(path.join(emuos, About.artPath(key, true))), key + ': the file asked for at Christmas is there');
 	}
 
 	assert.equal(About.artPath(null), null);
+	assert.equal(About.artPath(null, true), null);
 	assert.equal(About.artPath('../../x'), null, 'only the logos that exist');
+	assert.equal(About.artPath('../../x', true), null, 'also at Christmas');
 });
 
 // ---- the name of the Help menu item that opens the dialog ----

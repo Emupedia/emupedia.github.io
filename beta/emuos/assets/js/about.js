@@ -26,9 +26,14 @@
 	// The Windows logos of the Windows layouts: key -> file, in assets/images/logos/windows (SOURCES.md there says where each comes from).
 	var ART = ['windows-3x', 'windows-me', 'windows-2002-2012', 'windows-2012', 'windows-2021', 'windows-8-wordmark', 'windows-10-wordmark', 'windows-11-wordmark'];
 
-	// The path of a logo from the page, or null for a key that is not one of the logos.
-	function artPath(key) {
-		return ART.indexOf(key) === -1 ? null : 'assets/images/logos/windows/' + key + '.svg';
+	// The logos that have a twin with the Santa hat on them, for the Christmas season (scripts/make-windows-xmas-art.mjs makes them). The logos of Windows 8, 10 and 11 have none yet: the
+	// project has no theme of those Windows, they are only shown when a year is chosen from the menu of eras. Add the twin and the key to this list when there is a theme.
+	var XMAS_ART = ['windows-3x', 'windows-me', 'windows-2002-2012'];
+
+	// The path of a logo from the page, or null for a key that is not one of the logos. In the Christmas season (xmas true) it is the twin of the logo that has the Santa hat on it, for
+	// the logos that have one.
+	function artPath(key, xmas) {
+		return ART.indexOf(key) === -1 ? null : 'assets/images/logos/windows/' + key + (xmas && XMAS_ART.indexOf(key) !== -1 ? '-xmas' : '') + '.svg';
 	}
 
 	function isYear(value) {

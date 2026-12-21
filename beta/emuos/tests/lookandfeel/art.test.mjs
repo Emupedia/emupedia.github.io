@@ -67,21 +67,28 @@ test('the page script of index.html was found', () => {
 	assert.ok(script, 'the script of index.html that starts the page');
 });
 
-test('boot class: with Look and feel mode on the boot screen gets lookandfeel-on, without it the class is not there', () => {
+// Look and feel mode is on by default: a visitor who never chose gets the boot screen with lookandfeel-on (the Windows art), and only what the menu item saves when it is switched
+// off, a stored false, takes the class away.
+test('boot class: the mode is on by default, so the boot screen gets lookandfeel-on, and a stored false is what takes the class away', () => {
 	assert.equal(start({ theme: 'windows-95', lookandfeel: true }), 'emuos boot theme-windows-95 lookandfeel-on');
 	assert.equal(start({ theme: 'windows-98', lookandfeel: true }), 'emuos boot theme-windows-98 lookandfeel-on');
 	assert.equal(start({ theme: 'windows-me', lookandfeel: true }), 'emuos boot theme-windows-me lookandfeel-on');
 	assert.equal(start({ theme: 'windows-95', lookandfeel: false }), 'emuos boot theme-windows-95');
-	assert.equal(start({ theme: 'windows-98' }), 'emuos boot theme-windows-98');
+	assert.equal(start({ theme: 'windows-98', lookandfeel: false }), 'emuos boot theme-windows-98');
+	assert.equal(start({ theme: 'windows-98' }), 'emuos boot theme-windows-98 lookandfeel-on', 'a visitor who never chose');
 });
 
-test('boot class: only a stored true turns the mode on, as in the page', () => {
-	for (const value of ['true', 1, 'yes', null, [], {}]) {
-		assert.equal(start({ theme: 'windows-95', lookandfeel: value }), 'emuos boot theme-windows-95', JSON.stringify(value));
+test('boot class: only a stored false turns the mode off, as in the page: anything else that is stored, or not stored, is the default, on', () => {
+	for (const value of [true, 'true', 'false', 1, 0, 'yes', 'no', null, [], {}]) {
+		assert.equal(start({ theme: 'windows-95', lookandfeel: value }), 'emuos boot theme-windows-95 lookandfeel-on', JSON.stringify(value));
 	}
 
 	for (const raw of ['', 'not json', 'null', '[]', '"lookandfeel"', '42']) {
-		assert.doesNotMatch(start(raw), /lookandfeel-on/, JSON.stringify(raw));
+		assert.match(start(raw), /lookandfeel-on/, JSON.stringify(raw));
+	}
+
+	for (const storage of [false, 'throws']) {
+		assert.match(run(undefined, undefined, { storage }).className, /lookandfeel-on/, 'a browser that keeps nothing: ' + storage);
 	}
 });
 
@@ -90,32 +97,33 @@ test('boot class: only a stored true turns the mode on, as in the page', () => {
 // head into the Christmas ones.
 test('boot class: from 20 December (19 in a leap year) to 31 December the html element has emuos-xmas-logo, on the days around them it has not', () => {
 	for (const [now, xmas] of [['2026-12-19T12:00:00', false], ['2026-12-20T00:00:00', true], ['2026-12-31T23:59:00', true], ['2027-01-01T00:00:00', false], ['2028-12-18T12:00:00', false], ['2028-12-19T12:00:00', true], ['2026-06-15T12:00:00', false]]) {
-		assert.equal(start({ theme: 'windows-98' }, undefined, { now }), 'emuos boot theme-windows-98' + (xmas ? ' emuos-xmas-logo' : ''), now);
+		assert.equal(start({ theme: 'windows-98', lookandfeel: false }, undefined, { now }), 'emuos boot theme-windows-98' + (xmas ? ' emuos-xmas-logo' : ''), now);
 	}
 
 	assert.equal(start({ theme: 'windows-95', lookandfeel: true }, undefined, { now: '2026-12-24T12:00:00' }), 'emuos boot theme-windows-95 lookandfeel-on emuos-xmas-logo', 'after lookandfeel-on');
+	assert.equal(start({ theme: 'windows-98' }, undefined, { now: '2026-12-24T12:00:00' }), 'emuos boot theme-windows-98 lookandfeel-on emuos-xmas-logo', 'with the mode on by default');
 });
 
 test('boot class: the season the visitor chose decides: Christmas shows the Christmas logo on any day, every other choice and Off the standard one, an unknown one leaves it to the date', () => {
 	const summer = { now: '2026-06-15T12:00:00' };
 	const winter = { now: '2026-12-25T12:00:00' };
 
-	assert.equal(start({ theme: 'windows-98', season: 'christmas' }, undefined, summer), 'emuos boot theme-windows-98 emuos-xmas-logo');
+	assert.equal(start({ theme: 'windows-98', lookandfeel: false, season: 'christmas' }, undefined, summer), 'emuos boot theme-windows-98 emuos-xmas-logo');
 
 	for (const season of ['off', 'newyear', 'halloween', 'easter', 'valentines', 'april1st']) {
-		assert.equal(start({ theme: 'windows-98', season }, undefined, winter), 'emuos boot theme-windows-98', season + ' on Christmas Day');
+		assert.equal(start({ theme: 'windows-98', lookandfeel: false, season }, undefined, winter), 'emuos boot theme-windows-98', season + ' on Christmas Day');
 	}
 
-	assert.equal(start({ theme: 'windows-98', season: 'bogus' }, undefined, winter), 'emuos boot theme-windows-98 emuos-xmas-logo');
-	assert.equal(start({ theme: 'windows-98', season: 'bogus' }, undefined, summer), 'emuos boot theme-windows-98');
+	assert.equal(start({ theme: 'windows-98', lookandfeel: false, season: 'bogus' }, undefined, winter), 'emuos boot theme-windows-98 emuos-xmas-logo');
+	assert.equal(start({ theme: 'windows-98', lookandfeel: false, season: 'bogus' }, undefined, summer), 'emuos boot theme-windows-98');
 });
 
 test('boot class: a browser that keeps nothing, or keeps rubbish, leaves the Christmas logo to the date', () => {
 	const winter = { now: '2026-12-25T12:00:00' };
 
 	for (const storage of [false, 'throws']) {
-		assert.equal(run(undefined, undefined, { ...winter, storage }).className, 'emuos boot theme-windows-me emuos-xmas-logo', String(storage));
-		assert.equal(run(undefined, undefined, { storage }).className, 'emuos boot theme-windows-me', String(storage) + ' in June');
+		assert.equal(run(undefined, undefined, { ...winter, storage }).className, 'emuos boot theme-windows-me lookandfeel-on emuos-xmas-logo', String(storage));
+		assert.equal(run(undefined, undefined, { storage }).className, 'emuos boot theme-windows-me lookandfeel-on', String(storage) + ' in June');
 	}
 
 	for (const raw of ['', 'not json', 'null', '[]', '42']) {
@@ -145,7 +153,7 @@ test('saved theme: a visitor with a theme boots it, at once, and nothing is writ
 	for (const theme of ['windows-95', 'windows-98', 'windows-me', 'windows-3', 'basic']) {
 		const result = run({ theme });
 
-		assert.deepEqual(result.classes, ['emuos boot theme-' + theme, 'emuos post'], theme + ': the POST class, then the boot class, without the POST screens');
+		assert.deepEqual(result.classes, ['emuos boot theme-' + theme + ' lookandfeel-on', 'emuos post'], theme + ': the POST class, then the boot class (the mode is on by default), without the POST screens');
 		assert.equal(result.scripts, 1, theme + ': the system is loaded');
 		assert.deepEqual(result.written, [], theme + ': the saved state is left alone');
 	}
@@ -155,7 +163,7 @@ test('default theme: a visitor with no saved theme gets Windows Me, with no choo
 	for (const stored of [undefined, {}, { theme: '' }, { theme: null }, { theme: 5 }, { lookandfeel: false }, 'not json', 'null', '[]', '42']) {
 		const result = run(stored);
 
-		assert.equal(result.className, 'emuos boot theme-windows-me', JSON.stringify(stored));
+		assert.equal(result.className, 'emuos boot theme-windows-me' + (stored && stored.lookandfeel === false ? '' : ' lookandfeel-on'), JSON.stringify(stored));
 		assert.ok(result.classes.every((value) => !/startup/.test(value)), JSON.stringify(stored) + ': no chooser: ' + result.classes.join(' | '));
 		assert.equal(result.scripts, 1, JSON.stringify(stored) + ': the system is loaded');
 	}
@@ -173,7 +181,7 @@ test('default theme: it is the first start, with the POST screen, and a sound th
 	const result = run(undefined);
 
 	assert.equal(result.classes.at(-1), 'emuos post', 'the POST screen first');
-	assert.equal(result.classes[0], 'emuos boot theme-windows-me', 'then the boot of the theme');
+	assert.equal(result.classes[0], 'emuos boot theme-windows-me lookandfeel-on', 'then the boot of the theme');
 
 	let unhandled = null;
 	const note = (reason) => { unhandled = reason; };
@@ -184,16 +192,16 @@ test('default theme: it is the first start, with the POST screen, and a sound th
 
 	await new Promise((resolve) => setImmediate(resolve));
 	process.off('unhandledRejection', note);
-	assert.equal(refused.className, 'emuos boot theme-windows-me', 'it boots without the sound');
+	assert.equal(refused.className, 'emuos boot theme-windows-me lookandfeel-on', 'it boots without the sound');
 	assert.equal(unhandled, null, 'the refusal is handled');
-	assert.equal(run(undefined, undefined, { sound: () => { throw new Error('no audio'); } }).className, 'emuos boot theme-windows-me', 'also when play() throws');
+	assert.equal(run(undefined, undefined, { sound: () => { throw new Error('no audio'); } }).className, 'emuos boot theme-windows-me lookandfeel-on', 'also when play() throws');
 });
 
 test('default theme: a browser that keeps nothing still boots Windows Me', () => {
 	for (const storage of [false, 'throws']) {
 		const result = run(undefined, undefined, { storage });
 
-		assert.equal(result.className, 'emuos boot theme-windows-me', String(storage));
+		assert.equal(result.className, 'emuos boot theme-windows-me lookandfeel-on', String(storage));
 		assert.equal(result.scripts, 1, String(storage));
 		assert.deepEqual(result.written, [], String(storage));
 	}
@@ -205,19 +213,21 @@ test('boot class: $sys.setTheme boots the theme it is given with the mode the br
 	assert.deepEqual(run({ theme: 'windows-me' }, 'windows-98').written, [{ theme: 'windows-98' }]);
 });
 
-test('POST screen: the last line says which system starts, Windows with Look and feel mode on and EmuOS without it', () => {
+test('POST screen: the last line says which system starts, Windows with Look and feel mode on (the default) and EmuOS when it was switched off', () => {
 	// a first start: no saved theme, so the screens run; the mode is read from what the browser keeps
-	for (const stored of [undefined, {}, { lookandfeel: false }, { lookandfeel: 'true' }, { lookandfeel: 1 }, 'not json']) {
+	for (const stored of [{ lookandfeel: false }]) {
 		const screen = run(stored).screen;
 
 		assert.match(screen, /Starting EmuOS\.\.\./, JSON.stringify(stored) + ': EmuOS starts');
 		assert.doesNotMatch(screen, /Windows/, JSON.stringify(stored) + ': no Windows on the screen');
 	}
 
-	const on = run({ lookandfeel: true }).screen;
+	for (const stored of [undefined, {}, { lookandfeel: true }, { lookandfeel: 'true' }, { lookandfeel: 1 }, 'not json']) {
+		const screen = run(stored).screen;
 
-	assert.match(on, /Starting Windows\.\.\./, 'the mode on: Windows starts');
-	assert.doesNotMatch(on, /EmuOS/, 'the mode on: no EmuOS on the screen');
+		assert.match(screen, /Starting Windows\.\.\./, JSON.stringify(stored) + ': Windows starts');
+		assert.doesNotMatch(screen, /EmuOS/, JSON.stringify(stored) + ': no EmuOS on the screen');
+	}
 });
 
 test('the page has no theme chooser any more', () => {
@@ -478,6 +488,145 @@ test('the EmuOS Windows 98 wallpaper has the size of the original and a bright g
 	assert.ok(dark > 300, 'the logotype is there: ' + dark + ' black samples');
 	assert.ok(sum / ground >= 120, 'the ground of the logotype is bright, its mean is ' + Math.round(sum / ground));
 	assert.ok(low / ground <= 0.12, 'little of the ground is dark: ' + Math.round(100 * low / ground) + '%');
+});
+
+// The Christmas twin of that wallpaper is the same picture with the Santa hat on the 98 of the logotype, as the owner drew it on the Windows 98 wallpaper: sharp (the panes are the plain logo,
+// not the logo with a hat blurred), over the top of the digits, its pompom past the 8.
+test('the Christmas twin of the EmuOS Windows 98 wallpaper is the plain picture with the hat on the 98, and nothing else changed', () => {
+	const folder = path.join(emuos, 'assets/images/themes/wallpapers/windows-98');
+	const [plain, twin] = [readPng(path.join(folder, 'emuos-98-remastered-1920x1080.png')), readPng(path.join(folder, 'emuos-98-remastered-xmas-1920x1080.png'))];
+	const box = [1620, 710, 1900, 920];
+	let [inside, outside, red, lowest] = [0, 0, 0, 0];
+
+	assert.deepEqual([twin.width, twin.height], [plain.width, plain.height]);
+
+	for (let y = 0; y < plain.height; y++) {
+		for (let x = 0; x < plain.width; x++) {
+			const [p, q] = [plain.pixel(x, y), twin.pixel(x, y)];
+			const inBox = x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
+
+			if (p.join() !== q.join()) {
+				if (inBox) {
+					inside++;
+					lowest = Math.max(lowest, y);
+				} else {
+					outside++;
+				}
+			}
+
+			if (inBox && q[0] > 150 && q[1] < 70 && q[2] < 80 && q[3] > 200) {
+				red++;
+			}
+		}
+	}
+
+	assert.equal(outside, 0, `${outside} pixels differ from the plain wallpaper outside the box of the hat ${box.join(', ')}: the panes are the plain logo`);
+	assert.ok(inside > 15000, `${inside} pixels differ inside the box, the hat is missing`);
+	assert.ok(red >= 5000, `${red} red pixels in the box, the hat has at least 5000`);
+	// the digits are at x 1656..1814 and from y 872: the fur lies on them (the hat is placed on them as it is on the 98 of the Windows wallpaper)
+	assert.ok(lowest >= 872 && lowest <= 905, `the hat reaches down to y = ${lowest}, it sits on the top of the 98 (y = 872)`);
+});
+
+// The logo on the bricks of the EmuOS Windows 3.1 wallpaper is shown at its own size in the middle. The Christmas one has the gear of the plain one, as big and in the same place, with the hat over it:
+// it is 13 rows higher over and under the picture (the hat rises 10 px over the plain logo's frame), so that centred it stands where the plain one stands.
+test('the Christmas logo of the EmuOS Windows 3.1 wallpaper is the plain logo with the hat: the gear as big and in the same place', () => {
+	const folder = path.join(emuos, 'assets/images/themes/wallpapers/windows-3x');
+	const [plain, twin] = [readPng(path.join(folder, 'emuos-logo.png')), readPng(path.join(folder, 'emuos-logo-xmas.png'))];
+	const rows = (twin.height - plain.height) / 2;
+	const box = [130, 5, 370, 175];
+	const seen = (c, k) => c[k] * c[3] / 255;
+	let [inside, outside, red] = [0, 0, 0];
+
+	assert.equal(twin.width, plain.width);
+	assert.ok(Number.isInteger(rows) && rows >= 11, `${rows} rows more over and under the picture`);
+
+	for (let y = 0; y < twin.height; y++) {
+		for (let x = 0; x < twin.width; x++) {
+			const q = twin.pixel(x, y);
+			const p = y - rows >= 0 && y - rows < plain.height ? plain.pixel(x, y - rows) : [0, 0, 0, 0];
+			const inBox = x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
+
+			if (Math.abs(seen(p, 0) - seen(q, 0)) + Math.abs(seen(p, 1) - seen(q, 1)) + Math.abs(seen(p, 2) - seen(q, 2)) + Math.abs(p[3] - q[3]) > 24) {
+				if (inBox) {
+					inside++;
+				} else {
+					outside++;
+				}
+			}
+
+			if (inBox && q[3] > 200 && q[0] > 150 && q[1] < 70 && q[2] < 70) {
+				red++;
+			}
+		}
+	}
+
+	// shown at the scale of the plain logo: the plain one is a percent of the desktop high (themes/windows-3/desktop.css), the Christmas one that percent times its height over the plain height
+	const sizeIn = (file, pattern) => pattern.exec(fs.readFileSync(path.join(emuos, file), 'utf8'));
+	const plainRule = sizeIn('assets/styles/css/themes/windows-3/desktop.css', /emuos-logo\.png\)[^}]*background-size: auto ([0-9.]+)%, auto;/);
+	const twinRule = sizeIn('assets/styles/css/themes/seasonal/xmas/logo.css', /emuos-logo-xmas\.png\)[^}]*background-size: auto ([0-9.]+)%, auto;/);
+
+	assert.ok(plainRule && twinRule, 'the rules that size the logo on the wallpaper');
+	assert.ok(Math.abs(Number(twinRule[1]) - Number(plainRule[1]) * twin.height / plain.height) < 0.06, `the Christmas logo is shown ${twinRule[1]}% high, the plain one ${plainRule[1]}%: it should be ${(Number(plainRule[1]) * twin.height / plain.height).toFixed(2)}%`);
+	assert.equal(outside, 0, `${outside} pixels differ from the plain logo (moved down by ${rows} rows) outside the box of the hat ${box.join(', ')}: the gear is the plain one`);
+	assert.ok(inside > 8000, `${inside} pixels differ inside the box, the hat is missing`);
+	assert.ok(red >= 4500, `${red} red pixels in the box, the hat has at least 4500`);
+});
+
+// The Christmas card is the plain card with the hat over its logo: the gear is the plain card's (its size, its place and every one of its colours, which the hat's own colours must not take
+// from it), the hat reaches a few rows above the logo.
+test('the Christmas twin of the EmuOS Windows 3.1 card has the gear of the plain card, with all its colours, and the hat over it', () => {
+	const folder = path.join(emuos, 'assets/images/themes/boot/emuos-3');
+	const [plain, twin] = [readPng(path.join(folder, 'emuos-31.png')), readPng(path.join(folder, 'emuos-31-xmas.png'))];
+	const box = [150, 48, 246, 120];
+	const orange = (c) => c[3] > 0 && c[0] > 200 && c[2] < 140;
+	// the orange and yellow of the gear in the logo's part of the card (inside the groove of the frame, above the words)
+	const colours = (png) => {
+		const found = new Set();
+
+		for (let y = 14; y < 215; y++) {
+			for (let x = 14; x < 341; x++) {
+				if (orange(png.pixel(x, y))) {
+					found.add(png.pixel(x, y).join());
+				}
+			}
+		}
+
+		return found;
+	};
+	let [inside, outside, red] = [0, 0, 0];
+
+	assert.deepEqual([twin.width, twin.height], [plain.width, plain.height]);
+
+	for (let y = 0; y < plain.height; y++) {
+		for (let x = 0; x < plain.width; x++) {
+			const [p, q] = [plain.pixel(x, y), twin.pixel(x, y)];
+			const inBox = x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
+
+			if (p.join() !== q.join()) {
+				if (inBox) {
+					inside++;
+				} else {
+					outside++;
+				}
+			}
+
+			if (inBox && q[0] > 170 && q[0] < 230 && q[1] < 60 && q[2] < 60) {
+				red++;
+			}
+		}
+	}
+
+	assert.equal(outside, 0, `${outside} pixels differ from the plain card outside the box of the hat ${box.join(', ')}: the gear, the words and the frame are the plain card's`);
+	assert.ok(inside > 1500, `${inside} pixels differ inside the box, the hat is missing`);
+	assert.ok(red >= 800, `${red} red pixels of the cap in the box, the hat has at least 800`);
+
+	const [gear, gearInTwin] = [colours(plain), colours(twin)];
+
+	assert.ok(gear.size >= 7, `the plain gear has ${gear.size} colours`);
+
+	for (const colour of gear) {
+		assert.ok(gearInTwin.has(colour), `the colour ${colour} of the plain gear is in the Christmas card: the hat's colours did not take it`);
+	}
 });
 
 // The pictures that show the Emupedia logo use the one of 2025 (flat bevelled gears in orange and yellow, no outline), not the old one (a sun with a thick black outline
@@ -2558,4 +2707,210 @@ test('every favicon, touch icon and share picture that the pages and the manifes
 
 		assert.equal(sizeOf(file).join('x'), icon.sizes, `manifest: ${icon.src} has the size ${icon.sizes}`);
 	}
+});
+
+// The Windows logo with the Santa hat (scripts/make-windows-xmas-art.mjs). With Look and feel mode on (the default) the boot screens, the wallpapers, the Start button and the About dialog show
+// the logo of Windows; at Christmas (the class emuos-xmas-logo) they show these twins, which are the same pictures with the hat on the logo, where the user drew it on the Windows 98
+// logo: mostly above the right half of the flag, its fur lying over the top right corner of the flag, its pompom hanging out past the flag's right edge, about 0.64 of the flag wide. art.ui.test.mjs checks that
+// the style sheets pick them.
+const imagesFolder = path.join(emuos, 'assets/images');
+const twinName = (file) => file.replace(/(\.[a-z]+)$/, '-xmas$1').replace('-1920x1080-xmas.png', '-xmas-1920x1080.png');
+// each picture, the box that holds the hat in the coordinates of the plain picture (it may reach outside it: a twin can be grown by a clear margin to hold the whole hat, the boot card is), and the least number of red pixels the hat has there
+const WINDOWS_TWINS = [
+	['themes/boot/windows-3/win31.png', [175, -55, 350, 100], 3500],
+	['themes/boot/windows-95/windows-95-transparent.png', [945, 160, 1290, 510], 18000],
+	['themes/boot/windows-98/windows-98-transparent.png', [950, 125, 1320, 495], 15000],
+	['themes/boot/windows-me/windows-me-transparent.png', [970, 200, 1155, 390], 4200],
+	['themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png', [1650, 730, 1910, 925], 5200],
+	['themes/wallpapers/windows-me/windows-me-remastered-1920x1080.png', [1485, 745, 1615, 865], 1200]
+];
+
+test('the Windows art has twins with the Santa hat on the logo: the same picture (with a clear margin round it where the hat needs room) but for the hat, which lies up and to the right of the flag', () => {
+	for (const [file, box, redMin] of WINDOWS_TWINS) {
+		const [plain, twin] = [readPng(path.join(imagesFolder, file)), readPng(path.join(imagesFolder, twinName(file)))];
+		const [padX, padY] = [(twin.width - plain.width) / 2, (twin.height - plain.height) / 2];
+		let [inside, outside, red] = [0, 0, 0];
+
+		assert.ok(Number.isInteger(padX) && Number.isInteger(padY) && padX >= 0 && padY >= 0, `${file}: the twin is the picture with the same margin on both sides: ${twin.width} x ${twin.height} from ${plain.width} x ${plain.height}`);
+		// (what is seen: the colours times the opacity, so that the colour of a clear pixel, which nothing shows, does not count)
+		const seen = (c, k) => c[k] * c[3] / 255;
+
+		for (let Y = 0; Y < twin.height; Y++) {
+			for (let X = 0; X < twin.width; X++) {
+				const [x, y] = [X - padX, Y - padY];
+				const q = twin.pixel(X, Y);
+				const p = x >= 0 && y >= 0 && x < plain.width && y < plain.height ? plain.pixel(x, y) : [0, 0, 0, 0];
+				const inBox = x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
+
+				if (Math.abs(seen(p, 0) - seen(q, 0)) + Math.abs(seen(p, 1) - seen(q, 1)) + Math.abs(seen(p, 2) - seen(q, 2)) + Math.abs(p[3] - q[3]) > 24) {
+					if (inBox) {
+						inside++;
+					} else {
+						outside++;
+					}
+				}
+
+				if (q[3] > 200 && q[0] > 150 && q[1] < 70 && q[2] < 70 && inBox) {
+					red++;
+				}
+			}
+		}
+
+		assert.equal(outside, 0, `${file}: ${outside} pixels differ from the plain picture outside the box ${box.join(', ')} where the hat is`);
+		assert.ok(inside > redMin, `${file}: ${inside} pixels differ inside the box, the hat is missing`);
+		assert.ok(red >= redMin, `${file}: ${red} red pixels in the box, the hat has at least ${redMin}`);
+	}
+});
+
+// the picture of the wallpaper of Windows 98 has 256 colours; a hat put on it as it is gets the nearest of them (an orange red), so the twin is made a picture of all colours first
+test('the wallpaper of Windows 98 with the hat has the red of the hat (206, 36, 39), not the nearest colour of the 256 of the plain picture', () => {
+	const twin = readPng(path.join(imagesFolder, twinName('themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png')));
+	let hat = 0;
+
+	for (let y = 730; y < 925; y++) {
+		for (let x = 1650; x < 1910; x++) {
+			const p = twin.pixel(x, y);
+
+			if (p[3] > 200 && Math.abs(p[0] - 206) < 12 && Math.abs(p[1] - 36) < 12 && Math.abs(p[2] - 39) < 12) {
+				hat++;
+			}
+		}
+	}
+
+	assert.ok(hat >= 3000, `${hat} pixels of the red of the cap, the hat has more than 3000 (a hat in the colours of the plain picture has none)`);
+});
+
+// The card with the hat is as big as the card without it (the owner does not want the logo to look smaller at Christmas): the same percent of the screen high as the plain card (90). The hat needs more room
+// over the card than the centred card has, so the picture is put at the top of the screen, and the margin of the picture under the card falls off the screen.
+test('the boot card of Windows 3.1 with the hat is shown as big as the plain card, at the top of the screen, and the whole card is on the screen', () => {
+	const [plain, twin] = [readPng(path.join(imagesFolder, 'themes/boot/windows-3/win31.png')), readPng(path.join(imagesFolder, 'themes/boot/windows-3/win31-xmas.png'))];
+	const html = fs.readFileSync(path.join(emuos, 'index.html'), 'utf8');
+	const base = /emuos.boot.theme-windows-3 .emuos-boot {[^}]*background-size: auto ([0-9.]+)%/.exec(html);
+	const rule = /emuos-xmas-logo.theme-windows-3.lookandfeel-on .emuos-boot {([^}]*)}/.exec(html);
+	const size = rule && /background-size: auto ([0-9.]+)%/.exec(rule[1]);
+	const padTop = (twin.height - plain.height) / 2;
+
+	assert.ok(base && size, 'a rule that sizes the plain card, and one that sizes the card with the hat');
+	assert.ok(/background-position: center top;/.test(rule[1]), 'the picture is put at the top of the screen');
+
+	const percent = Number(size[1]) * plain.height / twin.height;
+
+	assert.ok(Math.abs(percent - Number(base[1])) < 0.1, `the card is ${percent.toFixed(1)} percent of the screen high, the plain card ${base[1]}`);
+	// the card's bottom edge (the picture's top margin and the card, in percent of the screen) is on the screen
+	assert.ok((padTop + plain.height) * Number(size[1]) / twin.height <= 100, `the card ends at ${((padTop + plain.height) * Number(size[1]) / twin.height).toFixed(1)} percent of the screen high`);
+});
+
+// The Windows 3.1 card is pixelated overall (8 colours, hard edges, hard shadows), so its hat is too: a few colours of its own, no anti-aliasing, and the flat shadow of the card under it (the
+// hat of the EmuOS card is made the same way). A smooth hat on that card looks out of place.
+test('the Windows 3.1 card with the hat is pixelated like the card: at most 16 colours, no half-transparent pixel, a flat shadow under the hat', () => {
+	const folder = path.join(imagesFolder, 'themes/boot/windows-3');
+	const [plain, twin] = [readPng(path.join(folder, 'win31.png')), readPng(path.join(folder, 'win31-xmas.png'))];
+	const padY = (twin.height - plain.height) / 2;
+	let shadow = 0;
+
+	assert.ok(twin.colors.length <= 16, `${twin.colors.length} colours, at most 16: ${twin.colors.join(' ')}`);
+	assert.deepEqual(twin.partial, [], 'half-transparent pixels (anti-aliasing)');
+
+	// pixels of the colour of the card's shadows that the plain card does not have: the shadow of the hat
+	for (let y = 0; y < plain.height; y++) {
+		for (let x = 0; x < plain.width; x++) {
+			if (twin.pixel(x, y + padY).join() === '63,135,163,255' && plain.pixel(x, y).join() !== '63,135,163,255') {
+				shadow++;
+			}
+		}
+	}
+
+	assert.ok(shadow >= 150, `${shadow} pixels of the card's shadow colour (#3f87a3) are new in the twin: the hat has a flat shadow`);
+});
+
+test('the Windows logos of the wallpaper of Windows 3.1 and of the About dialog have SVG twins with the hat: the same drawing, a box that only grows, the hat a group of its own paths', () => {
+	const files = ['themes/wallpapers/windows-3x/winlogo.svg', ...['windows-3x', 'windows-me', 'windows-2002-2012'].map((name) => `logos/windows/${name}.svg`)];
+	const boxOf = (root) => {
+		const view = /viewBox="([^"]+)"/.exec(root);
+		const size = (name) => Number((new RegExp('\\s' + name + '="([0-9.e+-]+)').exec(root) || [])[1]);
+
+		return (view ? view[1].split(/[\s,]+/).map(Number) : [0, 0, size('width'), size('height')]);
+	};
+
+	for (const file of files) {
+		const plain = fs.readFileSync(path.join(imagesFolder, file), 'utf8').replace(/^﻿/, '');
+		const twin = fs.readFileSync(path.join(imagesFolder, twinName(file)), 'utf8');
+		const [plainRoot, twinRoot] = [/<svg\b[^>]*>/.exec(plain)[0], /<svg\b[^>]*>/.exec(twin)[0]];
+		const body = plain.slice(plain.indexOf(plainRoot) + plainRoot.length).replace(/<\/svg>\s*$/, '');
+		const [a, b] = [boxOf(plainRoot), boxOf(twinRoot)];
+
+		assert.ok(twin.includes(body), `${file}: the drawing is in the twin as it is`);
+		assert.ok(/<g id="hat" transform="translate\([^)]*\) rotate\((8|0)\) scale\(-[0-9.]+ [0-9.]+\) translate\(-256 -256\)">/.test(twin), `${file}: the hat is a group with the transform of the hat as drawn on the Windows logo (flipped, turned 8 degrees, or not turned on the Me wordmark)`);
+		assert.ok((twin.match(/<path id="hat-/g) || []).length >= 10, `${file}: the paths of the hat have ids that start with hat-`);
+		assert.ok(!/<image\b|data:image\//.test(twin.slice(twin.indexOf('<g id="hat"'))), `${file}: the hat is paths, no picture`);
+		assert.ok(b[0] <= a[0] && b[1] <= a[1] && b[0] + b[2] >= a[0] + a[2] && b[1] + b[3] >= a[1] + a[3], `${file}: the box of the twin ${b.join(' ')} holds the box of the drawing ${a.join(' ')}`);
+		assert.ok(b[3] > a[3], `${file}: the box grew upwards, for the hat`);
+	}
+
+	// the wallpaper of Windows 3.1 keeps the flag where it was: the box grew equally on every side, and the style sheet shows it that much bigger than the card was (40 percent)
+	const plainBox = boxOf(/<svg\b[^>]*>/.exec(fs.readFileSync(path.join(imagesFolder, 'themes/wallpapers/windows-3x/winlogo.svg'), 'utf8'))[0]);
+	const twinBox = boxOf(/<svg\b[^>]*>/.exec(fs.readFileSync(path.join(imagesFolder, 'themes/wallpapers/windows-3x/winlogo-xmas.svg'), 'utf8'))[0]);
+	const css = fs.readFileSync(path.join(emuos, 'assets/styles/css/themes/seasonal/xmas/logo.css'), 'utf8');
+	const size = /winlogo-xmas\.svg[\s\S]*?background-size: ([0-9.]+)% ([0-9.]+)%, auto;/.exec(css);
+
+	assert.ok(size, 'the style sheet sizes the wallpaper of the twin');
+	assert.deepEqual([twinBox[0] + twinBox[2] / 2, twinBox[1] + twinBox[3] / 2], [plainBox[0] + plainBox[2] / 2, plainBox[1] + plainBox[3] / 2], 'the card is still in the middle of its box');
+	assert.ok(Math.abs(Number(size[1]) - 40 * twinBox[2] / plainBox[2]) < 0.06 && Math.abs(Number(size[2]) - 40 * twinBox[3] / plainBox[3]) < 0.06, `the style sheet shows the twin ${size[1]}% by ${size[2]}%, the box grew to ${(40 * twinBox[2] / plainBox[2]).toFixed(1)}% by ${(40 * twinBox[3] / plainBox[3]).toFixed(1)}% of what the card had`);
+});
+
+// The About dialog shows the twins of the Windows logos as big as the plain ones: logo.css makes the box of a twin as big as the twin is at the scale of the plain logo (about.ui.test.mjs checks the
+// page). The sizes it works from are in the CSS, and must be the boxes of the SVG files, or the logo would be too small or too big the next time the hat is moved.
+test('the Christmas rules of the About dialog hold the sizes of the twins of the logos: the numbers in logo.css are the boxes of the SVG files', () => {
+	const css = fs.readFileSync(path.join(emuos, 'assets/styles/css/themes/seasonal/xmas/logo.css'), 'utf8');
+	const boxOfFile = (file) => {
+		const root = /<svg\b[^>]*>/.exec(fs.readFileSync(path.join(imagesFolder, file), 'utf8').replace(/^﻿/, ''))[0];
+		const view = /viewBox="([^"]+)"/.exec(root);
+		const size = (key) => Number(new RegExp('\\s' + key + '="([0-9.]+)').exec(root)[1]);
+
+		return view ? view[1].split(/[\s,]+/).map(Number) : [0, 0, size('width'), size('height')];
+	};
+
+	for (const [name, layout] of [['windows-3x', 'win31'], ['windows-2002-2012', 'winxp']]) {
+		const [plain, twin] = [boxOfFile(`logos/windows/${name}.svg`), boxOfFile(`logos/windows/${name}-xmas.svg`)];
+		const expected = { uw: plain[2], uh: plain[3], a: plain[0] - twin[0], b: plain[1] - twin[1], tw: twin[2], th: twin[3] };
+		const block = new RegExp(`emuos-about-brand-windows\\.emuos-about-${layout},[^{]*\\{([^}]*)\\}`).exec(css);
+
+		assert.ok(block, `${name}: the rule that holds its sizes`);
+
+		for (const [key, value] of Object.entries(expected)) {
+			const written = new RegExp(`--x-${key}: ([0-9.]+);`).exec(block[1]);
+
+			assert.ok(written && Math.abs(Number(written[1]) - value) < 0.01, `${name}: --x-${key} is ${written && written[1]} in logo.css, the SVG files say ${value}`);
+		}
+	}
+
+	// Windows Me: the twin of the wordmark is 54 * th / uh px high (the plain one is 54), and the banner has the 7 px under it and the room above that the hat needs
+	const [plain, twin] = [boxOfFile('logos/windows/windows-me.svg'), boxOfFile('logos/windows/windows-me-xmas.svg')];
+	const me = /emuos-about-winme \.emuos-about-banner \{([^}]*)\}/.exec(css);
+	const size = me && /background-size: auto calc\(54px \* ([0-9.]+) \/ ([0-9.]+)\);/.exec(me[1]);
+	const height = me && /height: ([0-9.]+)px;/.exec(me[1]);
+
+	assert.ok(size && height, 'a rule for the banner of Windows Me');
+	assert.deepEqual([Number(size[1]), Number(size[2])], [twin[3], plain[3]], 'the size of the picture of the Me banner: the heights of the twin and of the plain wordmark');
+	assert.ok(Math.abs(Number(height[1]) - (7 + 54 * twin[3] / plain[3])) < 1.5, `the Me banner is ${height[1]} px high, the picture is ${(54 * twin[3] / plain[3]).toFixed(1)} px with 7 px under it`);
+});
+
+test('the flag of the Start button of Windows has a twin with the hat: 16 px, the flag as it was, a hat over its top right corner', () => {
+	const [plain, twin] = [readPng(path.join(imagesFolder, 'themes/icons/windows-9x/start.png')), readPng(path.join(imagesFolder, 'themes/icons/windows-9x/start-xmas.png'))];
+	let [red, white] = [0, 0];
+
+	assert.deepEqual([twin.width, twin.height], [16, 16]);
+
+	for (let y = 0; y < 16; y++) {
+		for (let x = 0; x < 16; x++) {
+			const q = twin.pixel(x, y);
+
+			if (q[3] > 160 && q[0] > 150 && q[1] < 90 && q[2] < 90 && y < 8 && x > 5) { red++; }
+
+			if (q[3] > 160 && q[0] > 200 && q[1] > 200 && q[2] > 200 && y < 8 && x > 5 && plain.pixel(x, y)[0] < 100) { white++; }
+		}
+	}
+
+	assert.ok(red >= 8, `${red} red pixels in the upper right of the twin, the hat`);
+	assert.ok(white >= 3, `${white} pale pixels of the fur over what was dark in the flag`);
 });

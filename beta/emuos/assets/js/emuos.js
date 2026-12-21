@@ -2001,10 +2001,11 @@
 		return typeof value === 'boolean' ? value : true;
 	};
 
-	// Look and feel mode. What the browser keeps: "lookandfeel" (on or off), "lookandfeelYear" (the chosen era's first year, or "default"; missing follows the theme)
+	// Look and feel mode. What the browser keeps: "lookandfeel" (on or off; the mode is on by default, so only a stored false turns it off, which is what the menu item saves
+	// when it is switched off: the page script in index.html reads it the same way), "lookandfeelYear" (the chosen era's first year, or "default"; missing follows the theme)
 	// and "lookandfeelLooks" (a year per app name, the user's own picks). Anything else stored under those keys is ignored.
 	EmuOS.prototype._getLookAndFeelSettings = function() {
-		var settings = { enabled: false, year: undefined, looks: {} };
+		var settings = { enabled: true, year: undefined, looks: {} };
 
 		if (typeof simplestorage === 'undefined' || typeof simplestorage.get !== 'function') {
 			return settings;
@@ -2013,7 +2014,7 @@
 		var year = simplestorage.get('lookandfeelYear');
 		var looks = simplestorage.get('lookandfeelLooks');
 
-		settings.enabled = simplestorage.get('lookandfeel') === true;
+		settings.enabled = simplestorage.get('lookandfeel') !== false;
 
 		if (year === 'default' || LookAndFeel.isYear(year)) {
 			settings.year = year;
@@ -3728,7 +3729,7 @@
 		// the logos of the Windows of the year reach the style sheet as custom properties holding the whole address (an address in a custom property is read against
 		// the page that uses it, so it must not be a relative one); without them the layouts draw the Emupedia logo
 		$.each({ logo: lines.art.logo, bannerLogo: lines.art.bannerLogo, bannerImage: lines.art.bannerImage, hero: lines.art.hero }, function(name, key) {
-			var path = About.artPath(key);
+			var path = About.artPath(key, self.$html.hasClass('emuos-xmas-logo'));
 			var link;
 
 			if (path) {

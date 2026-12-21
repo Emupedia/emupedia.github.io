@@ -5,13 +5,14 @@
 // Run: node scripts/make-emuos-theme-art.mjs
 //   assets/images/themes/icons/emuos/start.png, start-xmas.png   32x32, the Start button icon (the logo), shown at 16 px
 //   assets/images/themes/emuos/start-95.png, -98, -me         21x105, white "EmuOS" and the number of the theme, reading from the bottom up
-//   assets/images/themes/wallpapers/windows-3x/emuos-logo.png, emuos-logo-xmas.png   400x400, the logo over the bricks of the Windows 3.1 wallpaper
+//   assets/images/themes/wallpapers/windows-3x/emuos-logo.png, emuos-logo-xmas.png   400x400 (the Christmas one 400x426: 13 rows more over and under, the hat is in the upper ones), the logo over the bricks
+//                                                                                    of the Windows 3.1 wallpaper
 //   assets/images/themes/windows-95/win95start.png, windows-me/winmestart.png   21x105, white "Windows" and "95" or "Me", as windows-98/win98start.png
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VARIANTS, logoSquare } from './icon-tools.mjs';
+import { VARIANTS, logoSquare, logoWithRoom } from './icon-tools.mjs';
 
 const CLI = 'C:/Program Files/PhotoCraft/photocraft-cli.exe';
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,7 +38,13 @@ for (const variant of VARIANTS) {
 	const twin = variant === 'xmas' ? '-xmas' : '';
 
 	logoSquare(variant, 32, path.join(images, `icons/emuos/start${twin}.png`));
-	logoSquare(variant, 400, path.join(images, `wallpapers/windows-3x/emuos-logo${twin}.png`));
+	// the wallpaper shows the picture at its own size, in the middle: the Christmas one is as high as the plain one and 2 * 13 rows more (the hat rises 26 of 1024 units, 10 px of 400, over the logo),
+	// so the gear stands where it stood and is as big as it was
+	if (variant === 'xmas') {
+		logoWithRoom(variant, 400, 13, path.join(images, `wallpapers/windows-3x/emuos-logo${twin}.png`));
+	} else {
+		logoSquare(variant, 400, path.join(images, `wallpapers/windows-3x/emuos-logo${twin}.png`));
+	}
 }
 
 // the banner: a 105x21 document with the text, turned a quarter to the left. "EmuOS" is 61 px wide at 19 pt, the number follows it after two pixels.

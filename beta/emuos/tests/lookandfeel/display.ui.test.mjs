@@ -99,7 +99,13 @@ test('Look and feel display', async (t) => {
 		await page.reload({ ...on95, lookandfeelYear: 'abc', lookandfeelLooks: 'x' });
 		assert.equal(byName(await page.desktopIcons(), 'WordCraft').label, 'Microsoft Word 95');
 
-		await page.reload({ theme: 'windows-95', lookandfeel: 'yes' });
+		// the mode is on by default: only a stored false turns it off, a stored value that is not a boolean is the default
+		for (const junk of ['yes', 'no', 0, null, [], {}]) {
+			await page.reload({ theme: 'windows-95', lookandfeel: junk });
+			assert.equal(byName(await page.desktopIcons(), 'WordCraft').label, 'Microsoft Word 95', JSON.stringify(junk));
+		}
+
+		await page.reload({ theme: 'windows-95', lookandfeel: false });
 		assert.equal(byName(await page.desktopIcons(), 'WordCraft').label, 'WordCraft');
 		assert.deepEqual(page.errors.slice(before), []);
 	});

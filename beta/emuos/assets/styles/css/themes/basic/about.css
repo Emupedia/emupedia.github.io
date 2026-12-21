@@ -80,9 +80,12 @@
 	gap: 14px;
 }
 
+/* (the size of a logo box is kept in --logo-w and --logo-h: the Christmas rules of themes/seasonal/xmas/logo.css make the twin of the logo, which has room for the hat, as big as the plain one) */
 .emuos-about-win31 .emuos-about-logo {
-	width: 48px;
-	height: 52px;
+	--logo-w: 48px;
+	--logo-h: 52px;
+	width: var(--logo-w);
+	height: var(--logo-h);
 }
 
 .emuos-about-win31 .emuos-about-license-lead {
@@ -145,8 +148,10 @@
 }
 
 .emuos-about-win9x .emuos-about-logo {
-	width: 50px;
-	height: 50px;
+	--logo-w: 50px;
+	--logo-h: 50px;
+	width: var(--logo-w);
+	height: var(--logo-h);
 }
 
 .emuos-about-win9x .emuos-about-license-lead {
@@ -289,10 +294,13 @@
 }
 
 .emuos-about-winxp .emuos-about-banner::before {
+	--logo-w: 52px;
+	--logo-h: 52px;
+	--logo-gap: 12px;
 	content: '';
-	width: 52px;
-	height: 52px;
-	margin-right: 12px;
+	width: var(--logo-w);
+	height: var(--logo-h);
+	margin-right: var(--logo-gap);
 }
 
 .emuos-about-winxp .emuos-about-wordmark {
@@ -369,10 +377,13 @@
 }
 
 .emuos-about-aero .emuos-about-banner::before {
+	--logo-w: 56px;
+	--logo-h: 56px;
+	--logo-gap: 14px;
 	content: '';
-	width: 56px;
-	height: 56px;
-	margin-right: 14px;
+	width: var(--logo-w);
+	height: var(--logo-h);
+	margin-right: var(--logo-gap);
 }
 
 .emuos-about-aero .emuos-about-wordmark {
@@ -388,8 +399,10 @@
 }
 
 .emuos-about-aero .emuos-about-logo {
-	width: 48px;
-	height: 48px;
+	--logo-w: 48px;
+	--logo-h: 48px;
+	width: var(--logo-w);
+	height: var(--logo-h);
 }
 
 .emuos-about-aero .emuos-about-paragraph {

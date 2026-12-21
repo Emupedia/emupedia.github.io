@@ -12,7 +12,7 @@ The user has not said who it is for or what success looks like beyond the look d
 
 ## Goals
 
-- A "Look and feel mode" switch that is off by default.
+- A "Look and feel mode" switch. It was off by default; since 2026-12-21 it is on by default, at the owner's request: a visitor who never chose has it, and only a stored false (what the menu item saves when it is switched off) turns it off.
 - A "Look and feel era" choice. Each disguised app carries a timeline of eras. An era is a period, from year X to year Y, in which the app had one name and one look (the user's wording). The chosen period selects the era of every app. "Follow Theme" is the starting choice: the theme sets the year (Basic has none, so each app shows its default look). "Default" ignores the theme and shows each app's default look.
 - Switching the theme changes the disguised icons to the era that fits the theme (the user's request): Windows 3.1, 95, 98 and ME each have a year in the catalog. The user will add every Windows version up to the present as a theme later, so each new theme gets its year with no code change.
 - A per-icon look: the user right-clicks an icon, chooses "Look and feel" and picks one of that app's eras. It overrides the global period for that icon until the user chooses "Follow look and feel era". It is saved in the browser.

@@ -178,6 +178,18 @@
 		"shortcut": true,
 		"share": true
 	} , {
+		"name": "Halo: Combat Evolved",
+		"icon": "assets/images/icons/desktop/haloce",
+		"link": "/emupedia-game-halo1/",
+		"credits": "Emupedia Port<hr />Author: <a href=\"https://github.com/Emupedia\" target=\"_blank\">github.com/Emupedia</a><br />Repository: <a href=\"https://github.com/Emupedia/emupedia-game-halo1/tree/wasm-port\" target=\"_blank\">github.com/Emupedia/emupedia-game-halo1</a><br />License: <a href=\"https://github.com/Emupedia/emupedia-game-halo1/blob/wasm-port/LICENSE\" target=\"_blank\">AGPL-3.0</a><br /><br />Decompilation and WebAssembly Port<hr />Author: <a href=\"https://github.com/OpenCommunityEdition\" target=\"_blank\">github.com/OpenCommunityEdition</a><br />Repository: <a href=\"https://github.com/OpenCommunityEdition/OpenCE\" target=\"_blank\">github.com/OpenCommunityEdition/OpenCE</a><br />License: <a href=\"https://github.com/OpenCommunityEdition/OpenCE/blob/main/LICENSE\" target=\"_blank\">AGPL-3.0</a><br /><br />All other assets<hr />Copyright Microsoft (Bungie, Microsoft Game Studios, Halo Studios)",
+		"newtab": true,
+		"disclaimer_abandoned": true,
+		"width": 940,
+		"height": 480,
+		"new": true,
+		"shortcut": true,
+		"share": true
+	} , {
 		"name": "Raptor: Call of the Shadows",
 		"icon": "assets/images/icons/desktop/raptor",
 		"link": "/emupedia-game-raptor/",
@@ -4858,6 +4870,17 @@
 			"newtab": true,
 			"shortcut": true,
 			"share": true
+		} , {
+			"name": "Halo: Combat Evolved",
+			"icon": "assets/images/icons/desktop/haloce",
+			"link": "/emupedia-game-halo1/",
+			"credits": "Emupedia Port<hr />Author: <a href=\"https://github.com/Emupedia\" target=\"_blank\">github.com/Emupedia</a><br />Repository: <a href=\"https://github.com/Emupedia/emupedia-game-halo1/tree/wasm-port\" target=\"_blank\">github.com/Emupedia/emupedia-game-halo1</a><br />License: <a href=\"https://github.com/Emupedia/emupedia-game-halo1/blob/wasm-port/LICENSE\" target=\"_blank\">AGPL-3.0</a><br /><br />Decompilation and WebAssembly Port<hr />Author: <a href=\"https://github.com/OpenCommunityEdition\" target=\"_blank\">github.com/OpenCommunityEdition</a><br />Repository: <a href=\"https://github.com/OpenCommunityEdition/OpenCE\" target=\"_blank\">github.com/OpenCommunityEdition/OpenCE</a><br />License: <a href=\"https://github.com/OpenCommunityEdition/OpenCE/blob/main/LICENSE\" target=\"_blank\">AGPL-3.0</a><br /><br />All other assets<hr />Copyright Microsoft (Bungie, Microsoft Game Studios, Halo Studios)",
+			"newtab": true,
+			"disclaimer_abandoned": true,
+			"width": 940,
+			"height": 480,
+			"new": true,
+			"share": true
 		}]
 	} , {
 		"name": "Windows Games",
@@ -5093,6 +5116,17 @@
 			"width": 640,
 			"height": 480,
 			"newtab": true,
+			"share": true
+		} , {
+			"name": "Halo: Combat Evolved",
+			"icon": "assets/images/icons/desktop/haloce",
+			"link": "/emupedia-game-halo1/",
+			"credits": "Emupedia Port<hr />Author: <a href=\"https://github.com/Emupedia\" target=\"_blank\">github.com/Emupedia</a><br />Repository: <a href=\"https://github.com/Emupedia/emupedia-game-halo1/tree/wasm-port\" target=\"_blank\">github.com/Emupedia/emupedia-game-halo1</a><br />License: <a href=\"https://github.com/Emupedia/emupedia-game-halo1/blob/wasm-port/LICENSE\" target=\"_blank\">AGPL-3.0</a><br /><br />Decompilation and WebAssembly Port<hr />Author: <a href=\"https://github.com/OpenCommunityEdition\" target=\"_blank\">github.com/OpenCommunityEdition</a><br />Repository: <a href=\"https://github.com/OpenCommunityEdition/OpenCE\" target=\"_blank\">github.com/OpenCommunityEdition/OpenCE</a><br />License: <a href=\"https://github.com/OpenCommunityEdition/OpenCE/blob/main/LICENSE\" target=\"_blank\">AGPL-3.0</a><br /><br />All other assets<hr />Copyright Microsoft (Bungie, Microsoft Game Studios, Halo Studios)",
+			"newtab": true,
+			"disclaimer_abandoned": true,
+			"width": 940,
+			"height": 480,
+			"new": true,
 			"share": true
 		} , {
 			"name": "Diablo 1",

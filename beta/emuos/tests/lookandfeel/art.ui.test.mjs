@@ -157,7 +157,7 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 // The Christmas logo: with the class emuos-xmas-logo on the html element (the page script sets it before the boot screen is drawn, EmuOS keeps it, Seasons.logo has the rule, see
 // art.test.mjs and seasons.test.mjs) every picture that has the logo is its twin with the Santa hat (the name ends in -xmas), and the About dialog shows emupedia-logo-xmas.svg.
 // With Look and feel mode on the art is Windows', which has no Emupedia logo, and is left as it is. Every picture the style sheets name is a file.
-test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Start button and About dialog draw the Christmas pictures; with Look and feel mode on, Windows\' art stays', async (t) => {
+test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Start button and About dialog draw the Christmas pictures: the Emupedia logo with the hat with Look and feel mode off, the Windows logo with the hat with it on', async (t) => {
 	const page = await startPage({ storage: { theme: 'windows-me' } });
 	const XMAS = ' emuos-xmas-logo';
 	const urls = new Set();
@@ -166,41 +166,49 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 
 	const note = (value) => { for (const match of String(value).matchAll(/url\("([^"]+)"\)/g)) { urls.add(match[1]); } return value; };
 
-	await t.test('boot screens: the Christmas card, overlays and Me screen with the mode off, the same Windows art as without the class with it on', async () => {
+	await t.test('boot screens: the Christmas card, overlays and Me screen with the mode off, the Windows ones with the hat with it on', async () => {
 		const christmas = { 'windows-3': ['behind', /boot\/emuos-3\/emuos-31-xmas\.png/], 'windows-95': ['over', /boot\/emuos-95\/emuos-95-transparent-xmas\.png/], 'windows-98': ['over', /boot\/emuos-98\/emuos-98-transparent-xmas\.png/], 'windows-me': ['behind', /boot\/emuos-me\/emuos-me-transparent-xmas\.png/] };
+
+		const windows = { 'windows-3': ['behind', /boot\/windows-3\/win31-xmas\.png/], 'windows-95': ['over', /boot\/windows-95\/windows-95-transparent-xmas\.png/], 'windows-98': ['over', /boot\/windows-98\/windows-98-transparent-xmas\.png/], 'windows-me': ['behind', /boot\/windows-me\/windows-me-transparent-xmas\.png/] };
 
 		for (const [theme, [layer, pattern]] of Object.entries(christmas)) {
 			const off = await bootArt(page, theme, false, XMAS);
 			const on = await bootArt(page, theme, true, XMAS);
 
 			assert.match(note(off[layer]), pattern, `${theme}, mode off`);
-			assert.deepEqual(on, await bootArt(page, theme, true), `${theme}, mode on: the same as without the class`);
-			assert.doesNotMatch(on[layer], /xmas/, `${theme}, mode on`);
+			assert.match(note(on[windows[theme][0]]), windows[theme][1], `${theme}, mode on: the Windows art with the hat`);
+			assert.doesNotMatch((await bootArt(page, theme, true))[windows[theme][0]], /xmas/, `${theme}, mode on, without the class: the plain Windows art`);
 			assert.doesNotMatch((await bootArt(page, theme, false))[layer], /xmas/, `${theme}: without the class the picture is the plain one`);
 		}
 
 		assert.deepEqual(await bootArt(page, 'windows-7', false, XMAS), await bootArt(page, 'windows-7', false), 'windows-7 has no EmuOS art');
 	});
 
-	await t.test('wallpapers: the Christmas ones of Windows 3.1, 98 and Me with the mode off, the Windows ones with it on', async () => {
+	await t.test('wallpapers: the Christmas ones of Windows 3.1, 98 and Me with the mode off, the Windows ones with the hat with it on (Windows 95 has clouds, no logo)', async () => {
 		const wall = "getComputedStyle($('.emuos-desktop')[0]).backgroundImage";
 		const expected = { 'windows-3': /wallpapers\/windows-3x\/emuos-logo-xmas\.png/, 'windows-98': /wallpapers\/windows-98\/emuos-98-remastered-xmas-1920x1080\.png/, 'windows-me': /wallpapers\/windows-me\/emuos-me-remastered-xmas-1920x1080\.png/ };
 
+		const windows = { 'windows-3': /wallpapers\/windows-3x\/winlogo-xmas\.svg/, 'windows-98': /wallpapers\/windows-98\/windows-98-remastered-xmas-1920x1080\.png/, 'windows-me': /wallpapers\/windows-me\/windows-me-remastered-xmas-1920x1080\.png/ };
+
 		for (const [theme, pattern] of Object.entries(expected)) {
 			assert.match(note(await themed(page, theme, false, wall, XMAS)), pattern, theme);
-			assert.doesNotMatch(await themed(page, theme, true, wall, XMAS), /xmas/, `${theme}, mode on`);
+			assert.match(note(await themed(page, theme, true, wall, XMAS)), windows[theme], `${theme}, mode on: the Windows wallpaper with the hat`);
+			assert.doesNotMatch(await themed(page, theme, true, wall), /xmas/, `${theme}, mode on, without the class`);
 			assert.doesNotMatch(await themed(page, theme, false, wall), /xmas/, `${theme}, without the class`);
 		}
 
 		assert.match(await themed(page, 'windows-3', false, wall, XMAS), /windows-3x\/castle\.bmp/, 'the bricks are under the Christmas logo too');
+		assert.match(await themed(page, 'windows-3', true, wall, XMAS), /windows-3x\/castle\.bmp/, 'and under the Windows flag with the hat');
+		assert.doesNotMatch(await themed(page, 'windows-95', true, wall, XMAS), /xmas/, 'the clouds of Windows 95 have no logo to put a hat on');
 	});
 
-	await t.test('Start button: the Christmas logo on every theme that has the button with the mode off, the Windows flag with it on', async () => {
+	await t.test('Start button: the Christmas logo on every theme that has the button with the mode off, the Windows flag with the hat with it on', async () => {
 		const icon = "getComputedStyle(document.querySelector('.emuos-taskbar-start-button .ui-button-icon')).backgroundImage";
 
 		for (const theme of ['windows-3', 'windows-95', 'windows-98', 'windows-me']) {
 			assert.match(note(await themed(page, theme, false, icon, XMAS)), /icons\/emuos\/start-xmas\.png/, `${theme}, mode off`);
-			assert.match(await themed(page, theme, true, icon, XMAS), /icons\/windows-9x\/start\.png/, `${theme}, mode on`);
+			assert.match(note(await themed(page, theme, true, icon, XMAS)), /icons\/windows-9x\/start-xmas\.png/, `${theme}, mode on`);
+			assert.match(await themed(page, theme, true, icon), /icons\/windows-9x\/start\.png/, `${theme}, mode on, without the class`);
 			assert.match(await themed(page, theme, false, icon), /icons\/emuos\/start\.png/, `${theme}, without the class`);
 		}
 	});
