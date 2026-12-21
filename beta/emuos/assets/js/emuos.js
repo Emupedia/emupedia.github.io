@@ -1121,6 +1121,8 @@
 				}
 
 				if (ui.cmd === 'basic' || ui.cmd === 'windows-3' || ui.cmd === 'windows-95' || ui.cmd === 'windows-98' || ui.cmd === 'windows-me') {
+					// the look and feel era is Follow Theme unless it is chosen, and choosing a theme is choosing its era: an era picked under another theme (a year, or Default) does not stay
+					self._setLookAndFeelSetting('lookandfeelYear', undefined);
 					self._refreshLookAndFeel();
 				}
 
@@ -2017,7 +2019,7 @@
 	};
 
 	// Look and feel mode. What the browser keeps: "lookandfeel" (on or off; the mode is on by default, so only a stored false turns it off, which is what the menu item saves
-	// when it is switched off: the page script in index.html reads it the same way), "lookandfeelYear" (the chosen era's first year, or "default"; missing follows the theme)
+	// when it is switched off: the page script in index.html reads it the same way), "lookandfeelYear" (the chosen era's first year, or "default"; missing follows the theme, which is what choosing a theme brings back)
 	// and "lookandfeelLooks" (a year per app name, the user's own picks). Anything else stored under those keys is ignored.
 	EmuOS.prototype._getLookAndFeelSettings = function() {
 		var settings = { enabled: true, year: undefined, looks: {} };

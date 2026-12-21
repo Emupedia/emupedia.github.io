@@ -73,6 +73,32 @@ test('Look and feel switch, era menu, theme hook and live refresh', async (t) =>
 		assert.equal(await labelOf(page, 'AniCraft'), 'Adobe Animate');
 	});
 
+	await t.test('the era is Follow Theme to start with, and choosing a theme puts it back to Follow Theme', async () => {
+		await page.reload({ theme: 'windows-95', lookandfeel: true });
+		await page.openDesktopMenu();
+		assert.deepEqual(await page.checked('Themes', 'Look and feel era'), ['Follow Theme'], 'the start');
+
+		// an era that was chosen (here the 2007-2015 one) holds until another theme is chosen: then the era is the one of the theme
+		await page.reload({ theme: 'windows-95', lookandfeel: true, lookandfeelYear: 2007 });
+		await page.openDesktopMenu();
+		assert.deepEqual(await page.checked('Themes', 'Look and feel era'), ['2007–2015']);
+		assert.equal(await labelOf(page, 'WordCraft'), 'Microsoft Office Word 2007');
+
+		await page.chooseMenu('Themes', 'Windows 98');
+		assert.equal((await page.storage()).lookandfeelYear, undefined, 'the choice is dropped from what the browser keeps');
+		assert.equal(await labelOf(page, 'WordCraft'), 'Microsoft Word 97', 'the look is the one of the theme');
+		await page.openDesktopMenu();
+		assert.deepEqual(await page.checked('Themes', 'Look and feel era'), ['Follow Theme']);
+
+		// Default is an era like the others: it too gives way to the theme that is chosen next
+		await page.chooseMenu('Themes', 'Look and feel era', 'Default');
+		assert.equal((await page.storage()).lookandfeelYear, 'default');
+		await choose(page, 'Themes', 'Windows ME');
+		assert.equal((await page.storage()).lookandfeelYear, undefined);
+		await page.openDesktopMenu();
+		assert.deepEqual(await page.checked('Themes', 'Look and feel era'), ['Follow Theme']);
+	});
+
 	await t.test('an open app window is retitled and keeps its id', async () => {
 		await page.reload({ theme: 'windows-95', lookandfeel: true });
 		await page.run("$('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === 'WordCraft'; }).first().trigger('dblclick')");

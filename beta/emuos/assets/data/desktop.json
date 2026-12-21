@@ -185,7 +185,7 @@
 		"newtab": true,
 		"disclaimer_abandoned": true,
 		"width": 940,
-		"height": 480,
+		"height": 590,
 		"new": true,
 		"shortcut": true,
 		"share": true
@@ -4878,7 +4878,7 @@
 			"newtab": true,
 			"disclaimer_abandoned": true,
 			"width": 940,
-			"height": 480,
+			"height": 590,
 			"new": true,
 			"share": true
 		}]
@@ -5125,7 +5125,7 @@
 			"newtab": true,
 			"disclaimer_abandoned": true,
 			"width": 940,
-			"height": 480,
+			"height": 590,
 			"new": true,
 			"share": true
 		} , {
