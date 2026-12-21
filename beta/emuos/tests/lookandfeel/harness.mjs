@@ -1,6 +1,7 @@
 // Headless Chrome harness for the Look and feel UI tests: serves the repository root over HTTP, swaps in the fixture catalog,
 // drives the page over the DevTools protocol.
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -38,7 +39,8 @@ process.on('exit', killAll);
 
 // Look and feel mode is on by default in the page, and the tests were written for it off, so a saved state that has no "lookandfeel" key gets lookandfeel: false; to start with the
 // page's own default, name the key with the value undefined: { lookandfeel: undefined } (JSON leaves it out).
-// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'real', prelude?: string (a script that runs first in every document), isolation?: true (the page keeps its default, cross-origin isolated; without it a page is not, see emuosIsolated below) }
+// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'real', prelude?: string (a script that runs first in every document), isolation?: true (the page keeps its default, cross-origin isolated; without it a page is not, see emuosIsolated below),
+//   serve?: (pathname, body: Buffer, request) => string | Buffer | undefined (what to send instead of the file, called on every request: a test plays a deploy by changing it), cacheControl?: string (default 'max-age=3600'; GitHub Pages sends 'max-age=600') }
 export async function startPage(options = {}) {
 	const catalog = options.catalog || 'fixture';
 	const catalogs = { fixture: path.join(here, 'fixture-desktop.json'), demo: path.join(here, 'demo-desktop.json'), icons: path.join(here, 'icons-desktop.json'), start: path.join(here, 'start-desktop.json'), big: path.join(here, 'big-desktop.json') };
@@ -66,9 +68,30 @@ export async function startPage(options = {}) {
 			return;
 		}
 
+		let body = fs.readFileSync(file);
+
+		// options.serve: a test that plays a deploy changes what the server says between two loads of the page
+		if (options.serve) {
+			const replaced = options.serve(url.pathname, body, req);
+
+			if (replaced !== undefined) {
+				body = Buffer.from(replaced);
+			}
+		}
+
 		// the files do not change while a test runs, so the browser may keep them: a reload then does not fetch and compile 2.6 MB of scripts again
-		res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'max-age=3600' });
-		res.end(fs.readFileSync(file));
+		// (GitHub Pages sends max-age=600 and a validator, as options.cacheControl does when a test wants the same)
+		const etag = '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 20) + '"';
+		const headers = { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': options.cacheControl || 'max-age=3600', ETag: etag };
+
+		if (req.headers['if-none-match'] === etag) {
+			res.writeHead(304, headers);
+			res.end();
+			return;
+		}
+
+		res.writeHead(200, headers);
+		res.end(body);
 	});
 
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

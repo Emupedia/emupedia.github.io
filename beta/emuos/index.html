@@ -1262,6 +1262,10 @@
 		<!-- endregion -->
 
 		<script type="text/javascript">
+			/* The update check (emuos.js) asks again for each file of this site that the page loaded, and the browser keeps the list of them in a buffer of 250 entries unless it is made bigger. */
+			try { window.performance.setResourceTimingBufferSize(3000); } catch (e) {}
+		</script>
+		<script type="text/javascript">
 			/* Cross-origin isolation (coi-sw.js says what it is for and what it costs): on by default, so that the games that need threads and shared memory (Halo) can start in a window of EmuOS.
 			   ?coi=0 turns it off and keeps it off in this browser, ?coi=1 turns it on again. On: the worker is registered, and when it controls the page (the first visit is not) the page is loaded
 			   once more, so that its own response has the two headers. One reload at most in a visit: a browser that cannot be isolated this way (credentialless is Chromium and Firefox) is not
@@ -1338,6 +1342,11 @@
 					if (!global.crossOriginIsolated && registration.active && !worker.controller) {
 						reload();
 					}
+
+					// a new version of the worker is asked for at every visit instead of on the schedule of the browser (a register() of the same file does not ask, and the browser asks at least once
+					// a day), and it takes over at once (skipWaiting and claim in the worker). The worker keeps no file, so an old one has nothing stale to serve: the update is only of its code.
+					// To switch the worker off for every visitor, put false in "var on" above: the next visit drops it.
+					registration.update().catch(function() {});
 				}).catch(function() {});
 			}(window));
 		</script>

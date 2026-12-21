@@ -15,6 +15,9 @@ A page at the top of a tab gets them only in /beta/emuos/: the rest of the site 
 
 Only the documents and workers of this site are answered here (those are what the headers are read from); everything else, and everything from another site, is left to the browser.
 A page that this worker controls is the page that the headers are on, so the first visit loads once without them and again with them (index.html reloads it).
+
+The worker keeps no copy of anything (no Cache Storage): each answer is the answer of fetch(request), which follows the request as the browser made it (a reload asks the server again, an update
+check does too), so the worker cannot serve a file that is out of date or hold an update of EmuOS back. A new version of this file is looked for at every visit (index.html) and takes over at once.
 */
 
 'use strict';
