@@ -1,16 +1,17 @@
 /*
 COI-SW.JS
 
-On by default (index.html registers this worker; ?coi=0 removes it and keeps it off in that browser, ?coi=1 turns it on again).
+On by default (beta/emuos/index.html registers this worker; ?coi=0 removes it and keeps it off in that browser, ?coi=1 turns it on again).
 
 It gives EmuOS the two headers that make a page cross-origin isolated, which GitHub Pages cannot send:
 
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
 
-A page that is isolated can start the games that need threads and shared memory (Halo, for one) in a window of its own. The cost is that every frame of another site must then
-send the same headers or be marked credentialless (emuos.js does that, in Chromium); same-origin frames outside this folder (the games of emupedia.net) get no header from this worker
-(it covers only this folder), so one of them that does not send them itself will not load.
+A page that is isolated can start the games that need threads and shared memory (Halo, for one) in a window of its own. The cost is that every frame of the page must then send the same
+headers or be marked credentialless. The frames of other sites are marked in emuos.js (in Chromium); the frames of this site, the games and apps of emupedia.net, get the headers here, which
+is why this file is at the root of the site and its scope is the whole site: a document that a frame loads from this site, and every worker of this site, is answered with the headers.
+A page at the top of a tab gets them only in /beta/emuos/: the rest of the site is left as it is, though its requests pass through this worker (it answers none of them).
 
 Only the documents and workers of this site are answered here (those are what the headers are read from); everything else, and everything from another site, is left to the browser.
 A page that this worker controls is the page that the headers are on, so the first visit loads once without them and again with them (index.html reloads it).
@@ -26,12 +27,21 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(self.clients.claim());
 });
 
-const WITH_HEADERS = /^(document|iframe|frame|worker|sharedworker)$/;
+const EMUOS = '/beta/emuos/';
+const IN_A_FRAME_OR_WORKER = /^(iframe|frame|worker|sharedworker)$/;
 
 self.addEventListener('fetch', (event) => {
 	const request = event.request;
+	const url = new URL(request.url);
 
-	if (new URL(request.url).origin !== self.location.origin || !(request.mode === 'navigate' || WITH_HEADERS.test(request.destination))) {
+	if (url.origin !== self.location.origin) {
+		return;
+	}
+
+	// a page at the top of a tab: only EmuOS; a frame or a worker of this site: always (the page around a frame may be EmuOS, or a game that EmuOS shows, which has its own frames and workers)
+	const top = request.mode === 'navigate' && request.destination === 'document';
+
+	if (!(top ? url.pathname.startsWith(EMUOS) : IN_A_FRAME_OR_WORKER.test(request.destination))) {
 		return;
 	}
 
