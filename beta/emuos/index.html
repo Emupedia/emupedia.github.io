@@ -1301,24 +1301,41 @@
 				};
 
 				if (!on) {
-					worker.getRegistration().then(function(registration) {
-						if (registration && registration.active && /coi-sw\.js$/.test(registration.active.scriptURL)) {
-							registration.unregister().then(function() {
+					// off: every worker of this kind is dropped (the one of the site, and the one of the first version, which covered only this folder), and the page loaded again without it
+					worker.getRegistrations().then(function(list) {
+						var mine = list.filter(function(registration) {
+							var active = registration.active || registration.waiting || registration.installing;
+
+							return active && /coi-sw\.js$/.test(active.scriptURL);
+						});
+
+						return Promise.all(mine.map(function(registration) {
+							return registration.unregister();
+						})).then(function() {
+							if (mine.length) {
 								global.location.reload();
-							});
-						}
+							}
+						});
 					}).catch(function() {});
 
 					return;
 				}
 
-				if (global.crossOriginIsolated) {
-					return;
+				// the worker of the first version covered only this folder: the one of the site (at its root, so that the games of the site get the headers too) takes its place
+				worker.getRegistrations().then(function(list) {
+					list.forEach(function(registration) {
+						if (/\/beta\/emuos\/$/.test(registration.scope)) {
+							registration.unregister();
+						}
+					});
+				}).catch(function() {});
+
+				if (!global.crossOriginIsolated) {
+					worker.addEventListener('controllerchange', reload);
 				}
 
-				worker.addEventListener('controllerchange', reload);
-				worker.register('coi-sw.js').then(function(registration) {
-					if (registration.active && !worker.controller) {
+				worker.register('/coi-sw.js', { scope: '/' }).then(function(registration) {
+					if (!global.crossOriginIsolated && registration.active && !worker.controller) {
 						reload();
 					}
 				}).catch(function() {});

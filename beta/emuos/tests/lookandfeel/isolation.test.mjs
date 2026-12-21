@@ -7,14 +7,18 @@ import { fileURLToPath } from 'node:url';
 // Cross-origin isolation is on by default, and ?coi=0 turns it off (coi-sw.js, index.html, credentialless() in emuos.js). isolation.ui.test.mjs runs it in Chrome; these check the parts.
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (file) => fs.readFileSync(path.join(emuos, file), 'utf8');
+// the worker is at the root of the site (its scope is the whole site, so that the games of the site, which EmuOS shows in frames, get the headers too)
+const workerFile = path.resolve(emuos, '../../coi-sw.js');
 
 test('the worker adds the two headers of isolation to the documents and workers of this site, and nothing else', () => {
-	const worker = read('coi-sw.js');
+	const worker = fs.readFileSync(workerFile, 'utf8');
 
 	assert.match(worker, /headers\.set\('Cross-Origin-Embedder-Policy', 'credentialless'\)/, 'credentialless, not require-corp: the frames of other sites need less');
 	assert.match(worker, /headers\.set\('Cross-Origin-Opener-Policy', 'same-origin'\)/);
 	assert.match(worker, /!== self\.location\.origin/, 'the requests of other sites are left to the browser');
-	assert.match(worker, /document\|iframe\|frame\|worker\|sharedworker/, 'only documents and workers carry the headers');
+	assert.match(worker, /iframe\|frame\|worker\|sharedworker/, 'the frames and workers of the site carry the headers');
+	assert.match(worker, /const EMUOS = '\/beta\/emuos\/'/, 'a page at the top of a tab only in EmuOS');
+	assert.match(worker, /top \? url\.pathname\.startsWith\(EMUOS\)/, 'the rest of the site is not made isolated');
 	assert.match(worker, /skipWaiting\(\)/);
 	assert.match(worker, /clients\.claim\(\)/);
 });
@@ -29,7 +33,8 @@ test('the page registers the worker unless it was turned off: ?coi=0, kept in th
 	assert.match(script[0], /var on = true;/, 'on unless it is turned off');
 	assert.match(script[0], /localStorage\.getItem\('emuosIsolated'\) !== '0'/, 'only a stored 0 turns it off');
 	assert.match(script[0], /global\.top !== global/, 'not in a frame: a page that another page shows is left alone');
-	assert.match(script[0], /register\('coi-sw\.js'\)/);
+	assert.match(script[0], /register\('\/coi-sw\.js', \{ scope: '\/' \}\)/, 'the worker of the site root');
+	assert.match(script[0], /\\\/beta\\\/emuos\\\/\$\//, 'the worker of the first version, which covered only this folder, is dropped');
 	assert.match(script[0], /unregister\(\)/, 'a worker of an earlier visit is dropped when it is off');
 	assert.match(script[0], /sessionStorage\.getItem\('emuosIsolatedReload'\)/, 'one reload at most, so that a browser that cannot be isolated this way does not reload for ever');
 	assert.ok(html.indexOf('coi-sw.js') < html.indexOf('</head>'), 'it runs in the head, before the page boots');

@@ -4,8 +4,8 @@ import http from 'node:http';
 import { startPage, sleep } from './harness.mjs';
 
 // Cross-origin isolation (coi-sw.js): on by default, so a plain visit ends with the page loaded once more under the worker and isolated; ?coi=0 turns it off and keeps it off, ?coi=1 on again.
-// What it means for the frames: a frame of another site shows only when it is marked credentialless (emuos.js does that), a page of this site shows when the worker covers it (this folder) or
-// when it sends the headers itself. The harness turns it off for every other test (the option isolation: true keeps the page's default).
+// What it means for the frames: a frame of another site shows only when it is marked credentialless (emuos.js does that), a page of this site shows because the worker, which covers the whole site,
+// adds the headers to what a frame loads. A page at the top of a tab is made isolated only in EmuOS. The harness turns it off for every other test (the option isolation: true keeps the page's default).
 const desktop = "typeof $ === 'function' && document.querySelectorAll('a.emuos-desktop-icon').length > 0 && !document.documentElement.classList.contains('boot')";
 
 // the page reloads itself while the worker takes over: reads fail now and then, so they are tried again
@@ -70,7 +70,35 @@ test('the harness keeps a page out of isolation unless the test asks for it', as
 	assert.equal(await page.eval("localStorage.getItem('emuosIsolated')"), '0');
 });
 
-test('in an isolated page a frame of another site shows only when it is credentialless, and a page of this site only where the worker covers it', async (t) => {
+test('the worker covers the site, but only EmuOS is made isolated at the top of a tab: another page of the site is left as it is', async (t) => {
+	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true });
+
+	t.after(() => page.close());
+	await until(page, `window.crossOriginIsolated === true && !!navigator.serviceWorker.controller && ${desktop}`);
+	assert.equal(await page.eval('navigator.serviceWorker.getRegistrations().then(function (list) { return list.map(function (r) { return r.scope.replace(location.origin, ""); }).join(); })'), '/', 'one worker, with the scope of the site');
+
+	await page.eval("location.href = '/404.html'");
+	await until(page, "location.pathname === '/404.html' && document.readyState === 'complete'");
+	assert.equal(await page.eval('window.crossOriginIsolated'), false, 'a page outside the folder of EmuOS has no headers from the worker');
+});
+
+test('the worker of the first version, which covered only the folder of EmuOS, is dropped on the next visit and the one of the site stays', async (t) => {
+	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true });
+
+	t.after(() => page.close());
+	await until(page, `window.crossOriginIsolated === true && !!navigator.serviceWorker.controller && ${desktop}`);
+
+	// the first version registered its worker with the scope of the folder, and that is what a visitor of the live site has: the same file, registered narrower, stands in for it
+	await page.eval("navigator.serviceWorker.register('/coi-sw.js', { scope: '/beta/emuos/' }).then(function (r) { return navigator.serviceWorker.ready.then(function () { return true; }); })");
+	await until(page, "navigator.serviceWorker.getRegistrations().then(function (list) { return list.length === 2; })");
+
+	await page.eval('location.href = location.pathname');
+	await sleep(1500);
+	await until(page, `navigator.serviceWorker.getRegistrations().then(function (list) { return list.length === 1 && list[0].scope === location.origin + '/'; })`);
+	await until(page, `window.crossOriginIsolated === true && ${desktop}`);
+});
+
+test('in an isolated page a frame of another site shows only when it is credentialless, and a page of this site always', async (t) => {
 	// 127.0.0.2 is another origin than 127.0.0.1, which the harness's server has; the page it serves says that it has loaded
 	const other = http.createServer((request, response) => {
 		response.writeHead(200, { 'Content-Type': 'text/html' });
@@ -111,8 +139,8 @@ test('in an isolated page a frame of another site shows only when it is credenti
 		assert.equal(await frame(site, true), true, 'credentialless');
 	});
 
-	await t.test('a page inside the folder of the worker shows, and a page of this site outside it only when it sends the headers itself', async () => {
-		assert.equal(await frame(origin + '/beta/emuos/coi-sw.js', false), true, 'the worker adds the headers to what it covers');
-		assert.equal(await frame(origin + '/404.html', false), false, 'a page outside the folder has no headers from the worker: it shows only when it sends them itself (Halo does)');
+	await t.test('a page of this site shows, inside the folder of EmuOS or outside it (the games of the site): the worker, which covers the site, adds the headers to what a frame loads', async () => {
+		assert.equal(await frame(origin + '/beta/emuos/manifest.webmanifest', false), true, 'inside');
+		assert.equal(await frame(origin + '/404.html', false), true, 'outside');
 	});
 });
