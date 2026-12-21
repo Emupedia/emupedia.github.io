@@ -1260,6 +1260,70 @@
 		<!-- endregion -->
 
 		<!-- endregion -->
+
+		<script type="text/javascript">
+			/* Cross-origin isolation (coi-sw.js says what it is for and what it costs): on by default, so that the games that need threads and shared memory (Halo) can start in a window of EmuOS.
+			   ?coi=0 turns it off and keeps it off in this browser, ?coi=1 turns it on again. On: the worker is registered, and when it controls the page (the first visit is not) the page is loaded
+			   once more, so that its own response has the two headers. One reload at most in a visit: a browser that cannot be isolated this way (credentialless is Chromium and Firefox) is not
+			   reloaded again. Off: a worker of an earlier visit is dropped. Not in a frame: a page that another page shows is not made isolated. */
+			(function(global) {
+				var worker = global.navigator.serviceWorker;
+				var asked = /[?&]coi=([01])(?:[&#]|$)/.exec(global.location.search);
+				var on = true;
+
+				try {
+					if (asked) {
+						// the choice changed (off, then on again in the same visit): the one reload is allowed again
+						if (global.localStorage.getItem('emuosIsolated') !== asked[1]) {
+							global.sessionStorage.removeItem('emuosIsolatedReload');
+						}
+
+						global.localStorage.setItem('emuosIsolated', asked[1]);
+					}
+
+					on = global.localStorage.getItem('emuosIsolated') !== '0';
+				} catch (e) {}
+
+				if (!worker || !global.isSecureContext || global.top !== global) {
+					return;
+				}
+
+				var reload = function() {
+					try {
+						if (global.sessionStorage.getItem('emuosIsolatedReload')) {
+							return;
+						}
+
+						global.sessionStorage.setItem('emuosIsolatedReload', '1');
+					} catch (e) {}
+
+					global.location.reload();
+				};
+
+				if (!on) {
+					worker.getRegistration().then(function(registration) {
+						if (registration && registration.active && /coi-sw\.js$/.test(registration.active.scriptURL)) {
+							registration.unregister().then(function() {
+								global.location.reload();
+							});
+						}
+					}).catch(function() {});
+
+					return;
+				}
+
+				if (global.crossOriginIsolated) {
+					return;
+				}
+
+				worker.addEventListener('controllerchange', reload);
+				worker.register('coi-sw.js').then(function(registration) {
+					if (registration.active && !worker.controller) {
+						reload();
+					}
+				}).catch(function() {});
+			}(window));
+		</script>
 	</head>
 	<body>
 		<div class="emuos-boot">

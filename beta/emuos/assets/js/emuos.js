@@ -147,6 +147,21 @@
 
 	window.copyToClipboard = copyToClipboard;
 
+	// A page that is cross-origin isolated (index.html: on by default, ?coi=0 turns it off) can only show the frame of another site when the frame sends the isolation headers too, which most sites do not, or when it is
+	// marked credentialless (Chromium): the frame then loads without the cookies and saved data of its own site. So the attribute is only set where it is needed: when the page is isolated and the
+	// frame is of another origin. It is a string to put in the tag, with the space in front.
+	function credentialless(src) {
+		if (window.crossOriginIsolated !== true) {
+			return '';
+		}
+
+		try {
+			return new URL(String(src), location.href).origin === location.origin ? '' : ' credentialless';
+		} catch (e) {
+			return '';
+		}
+	}
+
 	function youtubeEmbedUrl(src) {
 		if (typeof src !== 'string') {
 			return src;
@@ -508,7 +523,7 @@
 						self.widget({
 							title: $(this).data('name'),
 							icon: $(this).data('icon'),
-							content: '<iframe id="' + $(this).data('name') + '" width="100%" height="100%" src="' + $(this).data('link') + '" onload="this.focus();this.contentWindow.focus();" frameborder="0" referrerpolicy="same-origin" allowTransparency="true" allow="autoplay; fullscreen; accelerometer; gyroscope; geolocation; microphone; camera; midi; encrypted-media; clipboard-read; clipboard-write; cross-origin-isolated" sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe>',
+							content: '<iframe id="' + $(this).data('name') + '" width="100%" height="100%" src="' + $(this).data('link') + '" onload="this.focus();this.contentWindow.focus();" frameborder="0"' + credentialless($(this).data('link')) + ' referrerpolicy="same-origin" allowTransparency="true" allow="autoplay; fullscreen; accelerometer; gyroscope; geolocation; microphone; camera; midi; encrypted-media; clipboard-read; clipboard-write; cross-origin-isolated" sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe>',
 							width: $(this).data('width'),
 							height: $(this).data('height'),
 							top: $(this).data('top'),
@@ -782,7 +797,7 @@
 							height: 350,
 							right: '0px',
 							bottom: '28px',
-							content: '<iframe id="Chat" width="100%" height="100%" src="' + frontend + '" frameborder="0" allowTransparency="true" allow="autoplay; fullscreen; accelerometer; gyroscope; geolocation; microphone; camera; midi; encrypted-media; clipboard-read; clipboard-write; cross-origin-isolated" sandbox="allow-forms allow-downloads allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe>'
+							content: '<iframe id="Chat" width="100%" height="100%" src="' + frontend + '" frameborder="0"' + credentialless(frontend) + ' allowTransparency="true" allow="autoplay; fullscreen; accelerometer; gyroscope; geolocation; microphone; camera; midi; encrypted-media; clipboard-read; clipboard-write; cross-origin-isolated" sandbox="allow-forms allow-downloads allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe>'
 						});
 
 						chat.find('iframe').one('load', function() {
@@ -805,7 +820,7 @@
 					height: 350,
 					right: '0px',
 					bottom: '28px',
-					content: '<iframe id="Chat" width="100%" height="100%" src="' + frontend + '" frameborder="0" allowTransparency="true" allow="autoplay; fullscreen; accelerometer; gyroscope; geolocation; microphone; camera; midi; encrypted-media; clipboard-read; clipboard-write; cross-origin-isolated" sandbox="allow-forms allow-downloads allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe>'
+					content: '<iframe id="Chat" width="100%" height="100%" src="' + frontend + '" frameborder="0"' + credentialless(frontend) + ' allowTransparency="true" allow="autoplay; fullscreen; accelerometer; gyroscope; geolocation; microphone; camera; midi; encrypted-media; clipboard-read; clipboard-write; cross-origin-isolated" sandbox="allow-forms allow-downloads allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe>'
 				});
 
 				chat.find('iframe').one('load', function() {
@@ -2782,7 +2797,7 @@
 			self.widget({
 				title: name,
 				icon: icon,
-				content: '<iframe id="' + name + '" width="100%" height="100%" src="' + link + '" onload="this.focus();this.contentWindow.focus();" frameborder="0" referrerpolicy="same-origin" allowTransparency="true" allow="autoplay; fullscreen; accelerometer; gyroscope; geolocation; microphone; camera; midi; encrypted-media; clipboard-read; clipboard-write; cross-origin-isolated" sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe>',
+				content: '<iframe id="' + name + '" width="100%" height="100%" src="' + link + '" onload="this.focus();this.contentWindow.focus();" frameborder="0"' + credentialless(link) + ' referrerpolicy="same-origin" allowTransparency="true" allow="autoplay; fullscreen; accelerometer; gyroscope; geolocation; microphone; camera; midi; encrypted-media; clipboard-read; clipboard-write; cross-origin-isolated" sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe>',
 				width: item.width,
 				height: item.height,
 				top: item.top,
@@ -6055,7 +6070,7 @@
 		}
 
 		// noinspection HtmlDeprecatedAttribute,JSUnresolvedVariable,JSUnresolvedFunction
-		var win = $('<div class="iframe" data-title="'+ title +'" data-lookandfeel-key="' + key + '"><iframe id="' + key + '" src="' + src + '" onload="this.focus();this.contentWindow.focus();" frameborder="0" referrerpolicy="' + referrerPolicy + '" allowTransparency="true" allow="' + allowAttr + '"' + allowFullscreen + ' sandbox="allow-forms allow-downloads allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
+		var win = $('<div class="iframe" data-title="'+ title +'" data-lookandfeel-key="' + key + '"><iframe id="' + key + '" src="' + src + '" onload="this.focus();this.contentWindow.focus();" frameborder="0"' + credentialless(src) + ' referrerpolicy="' + referrerPolicy + '" allowTransparency="true" allow="' + allowAttr + '"' + allowFullscreen + ' sandbox="allow-forms allow-downloads allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
 
 		self.$body.append(win);
 

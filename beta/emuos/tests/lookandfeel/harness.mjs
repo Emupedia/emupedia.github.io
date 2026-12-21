@@ -38,7 +38,7 @@ process.on('exit', killAll);
 
 // Look and feel mode is on by default in the page, and the tests were written for it off, so a saved state that has no "lookandfeel" key gets lookandfeel: false; to start with the
 // page's own default, name the key with the value undefined: { lookandfeel: undefined } (JSON leaves it out).
-// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'real', prelude?: string (a script that runs first in every document) }
+// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'real', prelude?: string (a script that runs first in every document), isolation?: true (the page keeps its default, cross-origin isolated; without it a page is not, see emuosIsolated below) }
 export async function startPage(options = {}) {
 	const catalog = options.catalog || 'fixture';
 	const catalogs = { fixture: path.join(here, 'fixture-desktop.json'), demo: path.join(here, 'demo-desktop.json'), icons: path.join(here, 'icons-desktop.json'), start: path.join(here, 'start-desktop.json'), big: path.join(here, 'big-desktop.json') };
@@ -231,11 +231,12 @@ export async function startPage(options = {}) {
 		// the mode is off in the saved state unless the test says what it wants for it (see the options of startPage)
 		const state = storage && !('lookandfeel' in storage) ? { ...storage, lookandfeel: false } : storage;
 
-		if (state || options.prelude) {
-			const added = await send('Page.addScriptToEvaluateOnNewDocument', { source: (options.prelude || '') + '\n' + (state ? `try { if (window.top === window) { localStorage.setItem('simpleStorage', ${JSON.stringify(JSON.stringify(state))}); } } catch (e) {}` : '') });
+		// the page is cross-origin isolated by default (a worker, and one reload while it takes over); a test has none of that unless it says isolation: true, so it is turned off in the saved choice
+		// (localStorage emuosIsolated, '0') the way the mode is turned off above, and the choice a test makes itself (?coi=1) is left alone
+		const isolation = options.isolation === true ? '' : "try { if (window.top === window && localStorage.getItem('emuosIsolated') === null) { localStorage.setItem('emuosIsolated', '0'); } } catch (e) {}";
+		const added = await send('Page.addScriptToEvaluateOnNewDocument', { source: (options.prelude || '') + '\n' + isolation + '\n' + (state ? `try { if (window.top === window) { localStorage.setItem('simpleStorage', ${JSON.stringify(JSON.stringify(state))}); } } catch (e) {}` : '') });
 
-			seedId = added.identifier;
-		}
+		seedId = added.identifier;
 	};
 	// Something the page does in answer to an action shows within a second or two; eight seconds leaves room for a machine that is busy.
 	const waitFor = async (expression, timeout = 8000) => {

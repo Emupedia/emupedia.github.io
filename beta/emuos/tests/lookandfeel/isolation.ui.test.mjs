@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { startPage, sleep } from './harness.mjs';
+
+// Cross-origin isolation (coi-sw.js): on by default, so a plain visit ends with the page loaded once more under the worker and isolated; ?coi=0 turns it off and keeps it off, ?coi=1 on again.
+// What it means for the frames: a frame of another site shows only when it is marked credentialless (emuos.js does that), a page of this site shows when the worker covers it (this folder) or
+// when it sends the headers itself. The harness turns it off for every other test (the option isolation: true keeps the page's default).
+const desktop = "typeof $ === 'function' && document.querySelectorAll('a.emuos-desktop-icon').length > 0 && !document.documentElement.classList.contains('boot')";
+
+// the page reloads itself while the worker takes over: reads fail now and then, so they are tried again
+const until = async (page, expression, timeout = 25000) => {
+	const end = Date.now() + timeout;
+
+	while (Date.now() < end) {
+		try {
+			if (await page.eval(expression)) {
+				return;
+			}
+		} catch (error) { /* the page is loading */ }
+
+		await sleep(150);
+	}
+
+	throw new Error('timed out waiting for: ' + expression);
+};
+
+test('cross-origin isolation is on by default, and ?coi=0 and ?coi=1 turn it off and on', async (t) => {
+	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true });
+
+	t.after(() => page.close());
+
+	await t.test('a plain visit: the worker takes over, the page loads once more, and it is isolated', async () => {
+		await until(page, `window.crossOriginIsolated === true && !!navigator.serviceWorker.controller && ${desktop}`);
+		assert.equal(await page.eval('typeof SharedArrayBuffer'), 'function');
+		assert.equal(await page.eval("sessionStorage.getItem('emuosIsolatedReload')"), '1', 'one reload');
+		assert.equal(await page.eval("localStorage.getItem('emuosIsolated')"), null, 'nothing is kept unless a choice was made');
+	});
+
+	await t.test('the next visit is isolated at once', async () => {
+		await page.eval('location.href = location.pathname');
+		await sleep(1500);
+		await until(page, `window.crossOriginIsolated === true && ${desktop}`);
+	});
+
+	await t.test('?coi=0: the worker is dropped, the page is not isolated, and the choice is kept for the next visit', async () => {
+		await page.eval("location.href = location.pathname + '?coi=0'");
+		await until(page, `window.crossOriginIsolated === false && !navigator.serviceWorker.controller && localStorage.getItem('emuosIsolated') === '0' && ${desktop}`);
+		assert.equal(await page.eval('navigator.serviceWorker.getRegistrations().then(function (list) { return list.length; })'), 0, 'no worker is left');
+
+		await page.eval('location.href = location.pathname');
+		await sleep(2500);
+		await until(page, desktop);
+		assert.equal(await page.eval('window.crossOriginIsolated'), false, 'still off');
+	});
+
+	await t.test('?coi=1: on again', async () => {
+		await page.eval("location.href = location.pathname + '?coi=1'");
+		await until(page, `window.crossOriginIsolated === true && !!navigator.serviceWorker.controller && localStorage.getItem('emuosIsolated') === '1' && ${desktop}`);
+	});
+});
+
+test('the harness keeps a page out of isolation unless the test asks for it', async (t) => {
+	const page = await startPage({ storage: { theme: 'windows-98' } });
+
+	t.after(() => page.close());
+	await sleep(2500);
+	assert.equal(await page.eval('window.crossOriginIsolated'), false);
+	assert.equal(await page.eval('!!navigator.serviceWorker.controller'), false);
+	assert.equal(await page.eval("localStorage.getItem('emuosIsolated')"), '0');
+});
+
+test('in an isolated page a frame of another site shows only when it is credentialless, and a page of this site only where the worker covers it', async (t) => {
+	// 127.0.0.2 is another origin than 127.0.0.1, which the harness's server has; the page it serves says that it has loaded
+	const other = http.createServer((request, response) => {
+		response.writeHead(200, { 'Content-Type': 'text/html' });
+		response.end('<script>parent.postMessage("loaded", "*")</script>a page of another site');
+	});
+
+	await new Promise((resolve) => other.listen(0, '127.0.0.2', resolve));
+	t.after(() => other.close());
+
+	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true });
+
+	t.after(() => page.close());
+	await sleep(1500);
+	await until(page, `window.crossOriginIsolated === true && ${desktop}`);
+
+	// adds a frame and tells whether it showed: a page of another site says so by a message, a page of this site is read
+	const frame = (src, credentialless) => page.eval(`new Promise(function (resolve) {
+		var f = document.createElement('iframe');
+		var done = false;
+		var finish = function (value) { if (!done) { done = true; window.removeEventListener('message', heard); resolve(value); } };
+		var heard = function (e) { if (e.data === 'loaded' && e.source === f.contentWindow) { finish(true); } };
+
+		window.addEventListener('message', heard);
+		f.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:60px;z-index:99999';
+		${credentialless ? "f.setAttribute('credentialless', '');" : ''}
+		f.onload = function () {
+			try { finish(!!f.contentDocument && !!f.contentDocument.body && f.contentDocument.URL.indexOf('chrome-error') === -1); } catch (e) { setTimeout(function () { finish(false); }, 1500); }
+		};
+		f.src = ${JSON.stringify(src)};
+		document.body.appendChild(f);
+		setTimeout(function () { finish(false); }, 6000);
+	})`);
+	const origin = await page.eval('location.origin');
+	const site = `http://127.0.0.2:${other.address().port}/`;
+
+	await t.test('a frame of another site does not show without the attribute, and shows with it', async () => {
+		assert.equal(await frame(site, false), false, 'without credentialless the other site would have to send the headers');
+		assert.equal(await frame(site, true), true, 'credentialless');
+	});
+
+	await t.test('a page inside the folder of the worker shows, and a page of this site outside it only when it sends the headers itself', async () => {
+		assert.equal(await frame(origin + '/beta/emuos/coi-sw.js', false), true, 'the worker adds the headers to what it covers');
+		assert.equal(await frame(origin + '/404.html', false), false, 'a page outside the folder has no headers from the worker: it shows only when it sends them itself (Halo does)');
+	});
+});

@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Cross-origin isolation is on by default, and ?coi=0 turns it off (coi-sw.js, index.html, credentialless() in emuos.js). isolation.ui.test.mjs runs it in Chrome; these check the parts.
+const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const read = (file) => fs.readFileSync(path.join(emuos, file), 'utf8');
+
+test('the worker adds the two headers of isolation to the documents and workers of this site, and nothing else', () => {
+	const worker = read('coi-sw.js');
+
+	assert.match(worker, /headers\.set\('Cross-Origin-Embedder-Policy', 'credentialless'\)/, 'credentialless, not require-corp: the frames of other sites need less');
+	assert.match(worker, /headers\.set\('Cross-Origin-Opener-Policy', 'same-origin'\)/);
+	assert.match(worker, /!== self\.location\.origin/, 'the requests of other sites are left to the browser');
+	assert.match(worker, /document\|iframe\|frame\|worker\|sharedworker/, 'only documents and workers carry the headers');
+	assert.match(worker, /skipWaiting\(\)/);
+	assert.match(worker, /clients\.claim\(\)/);
+});
+
+test('the page registers the worker unless it was turned off: ?coi=0, kept in this browser, removes it, and ?coi=1 turns it on again', () => {
+	const html = read('index.html');
+	const script = /Cross-origin isolation \(coi-sw\.js[\s\S]*?<\/script>/.exec(html);
+
+	assert.ok(script, 'the registration script');
+	assert.match(script[0], /\[\?&\]coi=\(\[01\]\)/, 'the query');
+	assert.match(script[0], /localStorage\.setItem\('emuosIsolated'/, 'the choice is kept');
+	assert.match(script[0], /var on = true;/, 'on unless it is turned off');
+	assert.match(script[0], /localStorage\.getItem\('emuosIsolated'\) !== '0'/, 'only a stored 0 turns it off');
+	assert.match(script[0], /global\.top !== global/, 'not in a frame: a page that another page shows is left alone');
+	assert.match(script[0], /register\('coi-sw\.js'\)/);
+	assert.match(script[0], /unregister\(\)/, 'a worker of an earlier visit is dropped when it is off');
+	assert.match(script[0], /sessionStorage\.getItem\('emuosIsolatedReload'\)/, 'one reload at most, so that a browser that cannot be isolated this way does not reload for ever');
+	assert.ok(html.indexOf('coi-sw.js') < html.indexOf('</head>'), 'it runs in the head, before the page boots');
+});
+
+test('every iframe of a game or a site is marked credentialless when the page is isolated and the frame is of another origin', () => {
+	const script = read('assets/js/emuos.js');
+	const helper = /function credentialless\(src\) \{[\s\S]*?\n\t\}/.exec(script);
+
+	assert.ok(helper, 'the helper');
+	assert.match(helper[0], /window\.crossOriginIsolated !== true[\s\S]*return '';/, 'nothing is added while the page is not isolated');
+	assert.match(helper[0], /location\.origin \? '' : ' credentialless'/, 'a frame of the same origin is left as it is');
+
+	// the five places that write an iframe that may hold a game: each puts the helper in the tag
+	const tags = [...script.matchAll(/<iframe id="[^>]*?frameborder="0"' \+ credentialless\(/g)];
+
+	assert.equal(tags.length, 5, `${tags.length} iframe tags have the helper, there are five that hold a game or the chat`);
+});
