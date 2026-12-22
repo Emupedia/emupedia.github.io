@@ -153,6 +153,37 @@
 		return out;
 	}
 
+	// The icon to show where the page would show icon (a path with no extension): the catalog's iconEras table maps an icon to the looks it has in other times,
+	// { "<icon>": [{ "from": 1995, "to": 1996, "icon": "<another icon>" }] } ("to" missing: to the present). With the mode on, the year is the era that was chosen
+	// (not "default"), else the year of the theme; the first era that holds it gives its icon. No table, no entry, no era for the year, or the mode off: the icon itself.
+	function iconFor(table, icon, ctx) {
+		var list = table && typeof table === 'object' && Object.prototype.hasOwnProperty.call(table, icon) ? table[icon] : null;
+		var year = null;
+		var i;
+
+		if (!ctx || ctx.enabled !== true || !Array.isArray(list)) {
+			return icon;
+		}
+
+		if (isYear(ctx.choice)) {
+			year = ctx.choice;
+		} else if (ctx.choice !== 'default' && isYear(ctx.themeYear)) {
+			year = ctx.themeYear;
+		}
+
+		if (year === null) {
+			return icon;
+		}
+
+		for (i = 0; i < list.length; i++) {
+			if (list[i] && isYear(list[i].from) && year >= list[i].from && (!isYear(list[i].to) || year <= list[i].to) && typeof list[i].icon === 'string') {
+				return list[i].icon;
+			}
+		}
+
+		return icon;
+	}
+
 	// Calls visit(entry) for every entry in the catalog, going into the items of folders.
 	function walk(icons, visit) {
 		if (!Array.isArray(icons)) {
@@ -252,8 +283,8 @@
 		return out;
 	}
 
-	// The problems in a catalog ({icons, lookandfeelThemes}) as a list of messages, empty when it is clean.
-	// options.iconExists(file) is asked about "<icon>.svg", "<icon>.ico" and "<icon>.png" for every era icon, when given:
+	// The problems in a catalog ({icons, lookandfeelThemes, iconEras}) as a list of messages, empty when it is clean.
+	// options.iconExists(file) is asked about "<icon>.svg", "<icon>.ico" and "<icon>.png" for every era icon, and for every icon of iconEras and its eras, when given:
 	// an era icon needs an .svg, or both an .ico and a .png.
 	function validate(catalog, options) {
 		var problems = [];
@@ -261,6 +292,27 @@
 		var iconExists = options && typeof options.iconExists === 'function' ? options.iconExists : null;
 		var themes;
 		var id;
+
+		// an icon needs an .svg, or both an .ico and a .png
+		function checkFiles(label, icon) {
+			var hasIco;
+			var hasPng;
+
+			if (!iconExists || iconExists(icon + '.svg')) {
+				return;
+			}
+
+			hasIco = iconExists(icon + '.ico');
+			hasPng = iconExists(icon + '.png');
+
+			if (!hasIco && !hasPng) {
+				problems.push(label + ': icon file missing: ' + icon + '.svg, or ' + icon + '.ico and ' + icon + '.png');
+			} else if (!hasIco) {
+				problems.push(label + ': icon file missing: ' + icon + '.ico');
+			} else if (!hasPng) {
+				problems.push(label + ': icon file missing: ' + icon + '.png');
+			}
+		}
 
 		walk(catalog && catalog.icons, function (entry) {
 			var name = typeof entry.name === 'string' ? entry.name : '(unnamed)';
@@ -294,17 +346,8 @@
 							problems.push(name + ': era ' + era.from + ' ends before it starts (to ' + era.to + ')');
 						}
 
-						if (iconExists && typeof era.icon === 'string' && !iconExists(era.icon + '.svg')) {
-							var hasIco = iconExists(era.icon + '.ico');
-							var hasPng = iconExists(era.icon + '.png');
-
-							if (!hasIco && !hasPng) {
-								problems.push(name + ': icon file missing: ' + era.icon + '.svg, or ' + era.icon + '.ico and ' + era.icon + '.png');
-							} else if (!hasIco) {
-								problems.push(name + ': icon file missing: ' + era.icon + '.ico');
-							} else if (!hasPng) {
-								problems.push(name + ': icon file missing: ' + era.icon + '.png');
-							}
+						if (typeof era.icon === 'string') {
+							checkFiles(name, era.icon);
 						}
 
 						prev = era;
@@ -326,6 +369,56 @@
 				}
 			}
 		});
+
+		if (catalog && typeof catalog.iconEras !== 'undefined') {
+			if (!catalog.iconEras || typeof catalog.iconEras !== 'object' || Array.isArray(catalog.iconEras)) {
+				problems.push('iconEras: must be an object');
+			} else {
+				Object.keys(catalog.iconEras).forEach(function (key) {
+					var list = catalog.iconEras[key];
+					var label = 'iconEras: ' + key;
+					var last = null;
+					var era;
+					var i;
+
+					checkFiles('iconEras', key);
+
+					if (!Array.isArray(list) || !list.length) {
+						problems.push(label + ' must be a non-empty list');
+						return;
+					}
+
+					for (i = 0; i < list.length; i++) {
+						era = list[i];
+
+						if (!era || !isYear(era.from)) {
+							problems.push(label + ': era ' + i + ' has no integer from');
+							continue;
+						}
+
+						if (last !== null) {
+							if (era.from <= last.from) {
+								problems.push(label + ': eras are not sorted by from (' + era.from + ' after ' + last.from + ')');
+							} else if (isYear(last.to) && last.to >= era.from) {
+								problems.push(label + ': era ' + last.from + ' overlaps era ' + era.from);
+							}
+						}
+
+						if (isYear(era.to) && era.to < era.from) {
+							problems.push(label + ': era ' + era.from + ' ends before it starts (to ' + era.to + ')');
+						}
+
+						if (typeof era.icon !== 'string') {
+							problems.push(label + ': era ' + era.from + ' has no icon');
+						} else {
+							checkFiles('iconEras', era.icon);
+						}
+
+						last = era;
+					}
+				});
+			}
+		}
 
 		if (catalog && typeof catalog.lookandfeelThemes !== 'undefined') {
 			themes = catalog.lookandfeelThemes;
@@ -351,6 +444,7 @@
 		eraFor: eraFor,
 		yearFor: yearFor,
 		resolve: resolve,
+		iconFor: iconFor,
 		walk: walk,
 		hasAny: hasAny,
 		periods: periods,

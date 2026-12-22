@@ -1,0 +1,38 @@
+# The Windows 95 open folder (1995-1998), 32 x 27 pixels, from Logopedia's "Windows Folder 1995 open.svg"
+#   https://static.wikia.nocookie.net/logopedia/images/f/fa/Windows_Folder_1995_open.svg   (sha256 of the file as the browser serialises it: 87a598ea11dcd0e5d9c9e7907e0b54c73b75a88f2b24d1820f6f6b892ffe9d91)
+# The SVG draws every pixel as a piece of a line 16.1478 units wide; this is its lines read into a grid. It is a picture of Microsoft's.
+# Format (scripts/pixel-svg.mjs, readPix): a letter and a colour for each letter, ---, then the rows between bars (a space is clear).
+a #808080
+b #ffffff
+c #ffff00
+d #c0c0c0
+e #000000
+f #808000
+---
+|       aaaaaaaaa                |
+|      abbbbbbbbba               |
+|     abcdcdcdcdcda              |
+|    abcdcdcdcdcdcda             |
+|   abcdcdcdcdcdcdcdaaaaaaaaaaa  |
+|   abdcdcdcdcdcdcdcbbbbbbbbbbbe |
+|   abcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|   abdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|   abcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+| aadddddddddddddddddddddddddcdfe|
+|abbbbbbbbbbbbbbbbbbbbbbbbbbeacfe|
+|acdcdcdcdcdcdcdcdcdcdcdcdcdaedfe|
+|adcdcdcdcdcdcdcdcdcdcdcdcdcaecfe|
+|acdcdcdcdcdcdcdcdcdcdcdcdcdceafe|
+|adcdcdcdcdcdcdcdcdcdcdcdcdcdeafe|
+| adcdcdcdcdcdcdcdcdcdcdcdcdcaefe|
+| acdcdcdcdcdcdcdcdcdcdcdcdcdaefe|
+| adcdcdcdcdcdcdcdcdcdcdcdcdcdefe|
+| acdcdcdcdcdcdcdcdcdcdcdcdcdcefe|
+|  acdcdcdcdcdcdcdcdcdcdcdcdcdaee|
+|  adcdcdcdcdcdcdcdcdcdcdcdcdcaee|
+|  acdcdcdcdcdcdcdcdcdcdcdcdcddee|
+|  adcdcdcdcdcdcdcdcdcdcdcdcdcdee|
+|   adcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|   acdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|   afffffffffffffffffffffffffffe|
+|    eeeeeeeeeeeeeeeeeeeeeeeeeee |

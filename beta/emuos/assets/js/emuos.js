@@ -2,7 +2,7 @@
 
 (function (factory) {
 	if (typeof define === 'function' && define.amd) {
-		define(['jquery', 'router', 'toastr', 'optional!simplestorage', 'optional!moment-timezone', 'optional!octokat', 'optional!esheep', 'optional!clippy', 'optional!fireworks', 'lookandfeel', 'iconformats', 'menufit', 'seasons', 'about', 'effects', 'screeneffect'], factory);
+		define(['jquery', 'router', 'toastr', 'optional!simplestorage', 'optional!moment-timezone', 'optional!octokat', 'optional!esheep', 'optional!clippy', 'optional!fireworks', 'lookandfeel', 'iconformats', 'menufit', 'seasons', 'about', 'effects', 'screeneffect', 'featured'], factory);
 	} else { // noinspection DuplicatedCode
 		if (typeof module === 'object' && module.exports) {
 			module.exports = function(root, jQuery) {
@@ -22,7 +22,7 @@
 			factory(jQuery);
 		}
 	}
-} (function ($, Router, toastr, simplestorage, moment, Octokat, eSheep, clippy, Fireworks, LookAndFeel, IconFormats, MenuFit, Seasons, About, Effects, ScreenEffect) {
+} (function ($, Router, toastr, simplestorage, moment, Octokat, eSheep, clippy, Fireworks, LookAndFeel, IconFormats, MenuFit, Seasons, About, Effects, ScreenEffect, Featured) {
 	var root = location.hostname === 'localhost' ? 'https://emupedia.net' : '';
 	var hash = location.hash.toString();
 	var resizeTimeout = null;
@@ -193,6 +193,8 @@
 		self.disclaimer_abandoned = '<br /><br />Disclaimer<hr />This software does not represent in anyway the original product, it only represents an attempt to recreate the original look &amp; feel of the product using modern web technologies for educational and digital archiving purposes, because the original product no longer works on modern computer hardware without modifications.<br /><br />Through the Library of Congress, some key <a target="_blank" href="https://www.copyright.gov/1201/docs/librarian_statement_01.html">exemptions</a> to the DMCA have been granted to allow for video game preservation.<br /><br />If you own the copyrights to a title and would like to request removal please note that we process all correct and complete removal requests within 5 working days. You may send an email to dmca [at] emupedia.net for all DMCA Takedown notices / Removal Requests.<br /><br />The author(s) and/or any of it\'s maintainers are in no way associated with or endorsed by the copyright holders.';
 
 		self.options = $.extend(true, {}, options);
+		// the Recent updates folder holds a copy of every entry that says featured (featured.js); the entries stay in their own folders
+		Featured.fill(self.options.icons);
 		self._foldersByPath = {};
 		self.useFolders = self._getUseFoldersSetting();
 		self.desktopIconSize = self._getDesktopIconSizeSetting();
@@ -771,6 +773,7 @@
 		});
 
 		self._restoreFolderWindows();
+		self._openRecentUpdates();
 
 		if (typeof self.options.network !== 'undefined') {
 			if (typeof self.options.network.start === 'function') {
@@ -1143,6 +1146,43 @@
 				}
 			}
 		});
+
+		// The first right click is for EmuOS: its context menu opens. A right click while an EmuOS context menu is open (the desktop's, a folder's, a window's) is for the browser: the click is
+		// let through, so that the browser shows its own menu, and the EmuOS menu closes. Whether a menu was open is taken at the mousedown, since the plugin of the menu closes it on a
+		// mousedown outside it, before the contextmenu event comes; the contextmenu event is stopped on the way down, before any handler of EmuOS can cancel it.
+		var nativeMenuNext = false;
+
+		if (self._nativeMenuListeners) {
+			document.removeEventListener('mousedown', self._nativeMenuListeners.mousedown, true);
+			document.removeEventListener('contextmenu', self._nativeMenuListeners.contextmenu, true);
+		}
+
+		self._nativeMenuListeners = {
+			mousedown: function(e) {
+				nativeMenuNext = e.button === 2 && $('ul.ui-contextmenu:visible').length > 0;
+			},
+			contextmenu: function(e) {
+				if (!nativeMenuNext) {
+					return;
+				}
+
+				nativeMenuNext = false;
+
+				// a mousedown on the menu itself does not close it, so every menu that is open is closed here
+				$(':moogle-contextmenu').each(function() {
+					try {
+						$(this).contextmenu('close');
+					} catch (error) {
+						// a menu that is gone
+					}
+				});
+
+				e.stopPropagation();
+			}
+		};
+
+		document.addEventListener('mousedown', self._nativeMenuListeners.mousedown, true);
+		document.addEventListener('contextmenu', self._nativeMenuListeners.contextmenu, true);
 
 		self.$html.on('mousemove', function (e) {
 			var parentOffset = $(e.target).offset();
@@ -2148,8 +2188,8 @@
 
 		self._syncLookAndFeelClass();
 
-		// the live site must not be redrawn by a theme switch while no catalog entry has a lookandfeel block
-		if (!self._lookAndFeelAvailable()) {
+		// the live site must not be redrawn by a theme switch while no catalog entry has a lookandfeel block (and no icon has looks of its own: iconEras)
+		if (!self._lookAndFeelAvailable() && !(self.options.iconEras && Object.keys(self.options.iconEras).length)) {
 			return;
 		}
 		var themed = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me');
@@ -2466,6 +2506,11 @@
 			var icon = icons[i] || {};
 			var isFolder = icon.folder === true || Array.isArray(icon.items);
 
+			// every featured entry is on the desktop in its own place when the folders are off, so the folder that lists them has nothing to add
+			if (Featured.collects(icon)) {
+				continue;
+			}
+
 			if (isFolder) {
 				if (icon.no_flatten === true && !expandNoFlatten) {
 					flattened.push(icon);
@@ -2639,8 +2684,62 @@
 		}
 	};
 
+	// The Recent updates window is the folder of the catalog that says "collect": "featured" (featured.js fills it with a copy of every featured entry). The browser keeps one key for it,
+	// "recentUpdatesClosed": the signature of the list that the visitor closed the window with. At the start the window opens when that is not the list the catalog has now, so that a visitor
+	// sees it when something new is featured, and not again until then; the desktop icon opens it any time. A window that was open when the page was left is restored with the others.
+	EmuOS.prototype._recentUpdatesFolder = function() {
+		for (var path in this._foldersByPath) {
+			if (Object.prototype.hasOwnProperty.call(this._foldersByPath, path) && Featured.collects(this._foldersByPath[path].entry)) {
+				return this._foldersByPath[path];
+			}
+		}
+
+		return null;
+	};
+
+	EmuOS.prototype._openRecentUpdates = function() {
+		var definition = this.useFolders ? this._recentUpdatesFolder() : null;
+
+		if (!definition || !definition.items.length || typeof simplestorage === 'undefined' || typeof simplestorage.get !== 'function') {
+			return;
+		}
+
+		if (simplestorage.get('recentUpdatesClosed') === Featured.signature(definition.items)) {
+			return;
+		}
+
+		// singleinstance: a window that was restored just now is the one that is open
+		this.folder({
+			title: definition.title,
+			icon: definition.icon,
+			items: definition.items,
+			path: definition.path,
+			width: definition.width,
+			height: definition.height,
+			description: definition.description,
+			singleinstance: true
+		});
+	};
+
+	// path is the folder that the window was opened as
+	EmuOS.prototype._rememberRecentUpdatesClosed = function(path) {
+		var definition = this._foldersByPath[path];
+
+		if (!definition || !Featured.collects(definition.entry) || typeof simplestorage === 'undefined' || typeof simplestorage.set !== 'function') {
+			return;
+		}
+
+		simplestorage.set('recentUpdatesClosed', Featured.signature(definition.items));
+	};
+
 	// The address of the file to show for an icon path: its svg when the catalog's iconFormats lists one, otherwise its ico (png in Internet Explorer).
+	// With Look and feel mode on, an icon that the catalog's iconEras has a look of the era for is shown as that look (lookandfeel.js, iconFor): the plain folder is the Windows 95
+	// folder under the Windows 95 theme. The table is asked first, so that the settings are read only for the few icons that are in it.
 	EmuOS.prototype._iconUrl = function(icon) {
+		if (this.options.iconEras && Object.prototype.hasOwnProperty.call(this.options.iconEras, icon)) {
+			icon = LookAndFeel.iconFor(this.options.iconEras, icon, this._lookAndFeelContext());
+		}
+
 		return IconFormats.url(icon, this.options.iconFormats, $sys.browser.isIE);
 	};
 
@@ -2888,13 +2987,28 @@
 		var location = this._getFolderLocation($folder);
 		var title = this._folderDisplayTitle(location.path, location.title);
 		var $windowWidget = this._getFolderWindowWidget($folder);
+		var iconUrl = this._iconUrl(location.icon);
+		var themed = this.$html.hasClass('theme-basic') || this.$html.hasClass('theme-windows-95') || this.$html.hasClass('theme-windows-98') || this.$html.hasClass('theme-windows-me');
 
 		location.title = title;
 		$folder.find('.emuos-folder-address-input').first().val(this._formatFolderAddress(location.path));
 		$folder.find('.emuos-folder-sidebar-title').first().text(title);
 
+		// the icon of the folder is the look of the era too (iconEras): the address bar, the side panel, the title bar and the taskbar button
+		$folder.find('.emuos-folder-address-icon').css('background-image', 'url(' + iconUrl + ')');
+		$folder.find('.emuos-folder-sidebar-head .icon').css('background-image', 'url(' + iconUrl + ')');
+
 		if ($windowWidget.length) {
 			$windowWidget.window('option', 'title', title);
+
+			// not through the option: a change of "icons" makes the window redraw its buttons, and a folder window has no help button to redraw
+			var instance = $windowWidget.window('instance');
+
+			if (instance && instance.options.icons) {
+				instance.options.icons.main = themed ? iconUrl : '';
+				instance.options.icons.taskbar = iconUrl;
+				instance._setWindowIcon();
+			}
 		}
 	};
 
@@ -5665,6 +5779,7 @@
 				var currentLocation = $folder.data('folderLocation');
 
 				self._removeFolderWindowState(currentLocation ? currentLocation.path : path);
+				self._rememberRecentUpdatesClosed(path);
 			}
 		});
 

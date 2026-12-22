@@ -1,0 +1,56 @@
+{
+	"format": {
+		"version": "1.0"
+	},
+	"lookandfeelThemes": {
+		"windows-3": 1992,
+		"windows-95": 1995,
+		"windows-98": 1998,
+		"windows-me": 2000
+	},
+	"icons": [
+		{
+			"name": "Plain App",
+			"icon": "assets/images/icons/desktop/joystick",
+			"link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=plain",
+			"width": 640,
+			"height": 400,
+			"credits": "Credits for Plain App"
+		},
+		{
+			"name": "Recent Updates",
+			"icon": "assets/images/icons/desktop/folder",
+			"folder": true,
+			"collect": "featured",
+			"updatedOn": "2026-12-22",
+			"singleinstance": true,
+			"width": 780,
+			"height": 560,
+			"description": "What is new."
+		},
+		{
+			"name": "Games",
+			"icon": "assets/images/icons/desktop/folder",
+			"folder": true,
+			"width": 780,
+			"height": 560,
+			"items": [
+				{ "name": "Fresh Game", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=fresh", "width": 640, "height": 400, "credits": "Credits for Fresh Game", "new": true, "featured": true },
+				{ "name": "Patched Game", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=patched", "width": 640, "height": 400, "credits": "Credits for Patched Game", "updated": true, "featured": true },
+				{ "name": "Old Game", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=old", "width": 640, "height": 400, "credits": "Credits for Old Game" },
+				{ "name": "Shelved Game", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=shelved", "width": 640, "height": 400, "credits": "Credits for Shelved Game", "featured": false }
+			]
+		},
+		{
+			"name": "Consoles",
+			"icon": "assets/images/icons/desktop/folder",
+			"folder": true,
+			"width": 780,
+			"height": 560,
+			"items": [
+				{ "name": "Fresh Game", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=fresh", "width": 640, "height": 400, "credits": "Credits for Fresh Game", "new": true, "featured": true },
+				{ "name": "Console Only", "icon": "assets/images/icons/desktop/joystick", "link": "/beta/emuos/tests/lookandfeel/fixture-app/index.html?app=console", "width": 640, "height": 400, "credits": "Credits for Console Only", "featured": true }
+			]
+		}
+	]
+}

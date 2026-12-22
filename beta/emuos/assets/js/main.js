@@ -139,6 +139,7 @@
 				theme: 'theme-windows-me',
 				lookandfeelThemes: desktop.lookandfeelThemes,
 				iconFormats: desktop.iconFormats,
+				iconEras: desktop.iconEras,
 				icons: desktop.icons
 			});
 		});

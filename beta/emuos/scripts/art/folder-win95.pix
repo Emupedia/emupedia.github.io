@@ -1,0 +1,50 @@
+# The Windows 95 folder (1995-1998), 48 x 40 pixels, from Logopedia's "Windows Folder - SVG (1995-98).svg"
+#   https://static.wikia.nocookie.net/logopedia/images/d/db/Windows_Folder_-_SVG_%281995-98%29.svg   (sha256 of the file as the browser serialises it: c685e6955da187ed19fc4eb09bc959a9e76b743109847a92530bad88193bb026)
+# The SVG fills shapes and a 2 x 2 checker pattern; this is its picture drawn by Chrome at 8 x 8 px for each pixel, the middle of each block read. It is a picture of Microsoft's.
+# Format (scripts/pixel-svg.mjs, readPix): a letter and a colour for each letter, ---, then the rows between bars (a space is clear).
+a #808000
+b #000000
+c #ffffff
+d #c0c0c0
+e #ffff00
+---
+|      aaaaaaaaaaaaab                            |
+|     acccccccccccccab                           |
+|    acdededededededeab                          |
+|   acdedededededededeab                         |
+|  acdededededededededeab                        |
+| acdedededededededededeab                       |
+|acdededededededededededeab                      |
+|adedededededededededededeaaaaaaaaaaaaaaaaaaaab  |
+|acccccccccccccccccccccccccccccccccccccccccccccb |
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|acdedededededededededededededededededededededeab|
+|acededededededededededededededededededededededab|
+|adaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab|
+|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb |
