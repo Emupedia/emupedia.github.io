@@ -1,0 +1,53 @@
+# The Favorites folder of Windows Memphis (Windows 98 beta, 1997), 48 x 41 pixels, from Logopedia's "2favorites-memphis2.svg" (a picture that Windows did not ship with)
+#   https://static.wikia.nocookie.net/logopedia/images/0/02/2favorites-memphis2.svg
+# The SVG draws every pixel as a piece of a 1 px line; this is its lines read into a grid. It is a picture of Microsoft's.
+# Format (scripts/pixel-svg.mjs, readPix): a letter and a colour for each letter, ---, then the rows between bars (a space is clear).
+a #808080
+b #ffffff
+c #ffff00
+d #c0c0c0
+e #000000
+f #808000
+g #0000ff
+---
+|      aaaaaaaaaaaaa                             |
+|     abbbbbbbbbbbbba                            |
+|    abcdcdcdcdcdcdcda                           |
+|   abcdcdcdcdcdcdcdcda                          |
+|  abcdcdcdcdcdcdcdcdcda                         |
+| abcdcdcdcdcdcdcdcdcdcda                        |
+|adddddddddddddddddddddddaaaaaaaaaaaaaaaaaaaaaa  |
+|abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbe |
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcddgcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdgacdcdgdcdcgadcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdgacddgcdcgadcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdgacdgdcgadcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdgadgcgadcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdggggadcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdggggggadggggggcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdddddgacgddddddcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcggggacdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcgadgdgacdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcgaddgcdgacdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcgadcdgdcdgacdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcgadcddgcdcdgacdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdgdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|abdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfe|
+|abcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdfe|
+|affffffffffffffffffffffffffffffffffffffffffffffe|
+| eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee |

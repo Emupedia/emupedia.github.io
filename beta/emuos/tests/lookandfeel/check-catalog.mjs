@@ -7,9 +7,13 @@ import { createRequire } from 'node:module';
 
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LookAndFeel = createRequire(import.meta.url)('../../assets/js/lookandfeel.js');
+const Featured = createRequire(import.meta.url)('../../assets/js/featured.js');
 const file = process.argv[2] || path.join(emuos, 'assets/data/desktop.json');
 const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
-const problems = LookAndFeel.validate(catalog, { iconExists: (iconFile) => fs.existsSync(path.join(emuos, iconFile)) });
+const problems = [
+	...LookAndFeel.validate(catalog, { iconExists: (iconFile) => fs.existsSync(path.join(emuos, iconFile)) }),
+	...Featured.validate(catalog)
+];
 
 if (problems.length) {
 	console.log(problems.join('\n'));

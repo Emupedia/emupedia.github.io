@@ -5,11 +5,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../..');
 const chromePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const Featured = createRequire(import.meta.url)('../../assets/js/featured.js');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -38,10 +40,14 @@ process.on('exit', killAll);
 
 // Look and feel mode is on by default in the page, and the tests were written for it off, so a saved state that has no "lookandfeel" key gets lookandfeel: false; to start with the
 // page's own default, name the key with the value undefined: { lookandfeel: undefined } (JSON leaves it out).
-// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'real', prelude?: string (a script that runs first in every document), isolation?: true (the page keeps its default, cross-origin isolated; without it a page is not, see emuosIsolated below) }
+// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'recent' | 'real', prelude?: string (a script that runs first in every document), isolation?: true (the page keeps its default, cross-origin isolated; without it a page is not, see emuosIsolated below) }
 export async function startPage(options = {}) {
 	const catalog = options.catalog || 'fixture';
-	const catalogs = { fixture: path.join(here, 'fixture-desktop.json'), demo: path.join(here, 'demo-desktop.json'), icons: path.join(here, 'icons-desktop.json'), start: path.join(here, 'start-desktop.json'), big: path.join(here, 'big-desktop.json') };
+	const catalogs = { fixture: path.join(here, 'fixture-desktop.json'), demo: path.join(here, 'demo-desktop.json'), icons: path.join(here, 'icons-desktop.json'), start: path.join(here, 'start-desktop.json'), big: path.join(here, 'big-desktop.json'), recent: path.join(here, 'recent-desktop.json') };
+	// A catalog with a Recent updates folder (the real one has) opens that window at the start of a visitor who has not closed it with this list. A test is not about that window,
+	// so it starts as a visitor who has closed it: the saved state says so, unless the test names the key (recentUpdatesClosed: undefined starts as a visitor who never closed it).
+	const served = JSON.parse(fs.readFileSync(catalogs[catalog] || path.join(root, 'beta/emuos/assets/data/desktop.json'), 'utf8'));
+	const recentSignature = (served.icons || []).some(Featured.collects) ? Featured.signature(Featured.list(served.icons)) : null;
 	const server = http.createServer((req, res) => {
 		const url = new URL(req.url, 'http://x');
 		let file = path.join(root, decodeURIComponent(url.pathname));
@@ -229,7 +235,11 @@ export async function startPage(options = {}) {
 
 		// options.prelude: a script that runs before the page's own in every new document, to make the browser lack something (a test of what the page does without it)
 		// the mode is off in the saved state unless the test says what it wants for it (see the options of startPage)
-		const state = storage && !('lookandfeel' in storage) ? { ...storage, lookandfeel: false } : storage;
+		let state = storage && !('lookandfeel' in storage) ? { ...storage, lookandfeel: false } : storage;
+
+		if (recentSignature && !(storage && 'recentUpdatesClosed' in storage)) {
+			state = { ...(state || {}), recentUpdatesClosed: recentSignature };
+		}
 
 		// the page is cross-origin isolated by default (a worker, and one reload while it takes over); a test has none of that unless it says isolation: true, so it is turned off in the saved choice
 		// (localStorage emuosIsolated, '0') the way the mode is turned off above, and the choice a test makes itself (?coi=1) is left alone
