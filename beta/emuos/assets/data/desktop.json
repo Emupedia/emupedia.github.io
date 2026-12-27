@@ -118,7 +118,7 @@
 		"icon": "assets/images/icons/desktop/recent-updates",
 		"folder": true,
 		"collect": "featured",
-		"updatedOn": "2026-12-22",
+		"updatedOn": "2026-12-27",
 		"singleinstance": true,
 		"width": 780,
 		"height": 560,
@@ -4780,6 +4780,19 @@
 			"new": true,
 			"featured": true,
 			"share": true
+		} , {
+			"name": "Future Cop: L.A.P.D.",
+			"title": "Needs Chrome or Edge 137 or newer",
+			"icon": "assets/images/icons/desktop/future-cop-lapd",
+			"link": "/emupedia-game-future-cop-lapd/",
+			"credits": "Emupedia Port<hr />Author: <a href=\"https://github.com/Emupedia\" target=\"_blank\">github.com/Emupedia</a><br />Repository: <a href=\"https://github.com/Emupedia/emupedia-game-future-cop-lapd/tree/wasm-port\" target=\"_blank\">github.com/Emupedia/emupedia-game-future-cop-lapd</a><br />License: <a href=\"https://github.com/Emupedia/emupedia-game-future-cop-lapd/blob/wasm-port/LICENSE\" target=\"_blank\">MIT</a><br /><br />Native Port (Rust)<hr />Author: <a href=\"https://github.com/RadiatorTwo\" target=\"_blank\">github.com/RadiatorTwo</a><br />Repository: <a href=\"https://github.com/RadiatorTwo/future_rust_cop\" target=\"_blank\">github.com/RadiatorTwo/future_rust_cop</a><br />License: <a href=\"https://github.com/RadiatorTwo/future_rust_cop/blob/main/LICENSE\" target=\"_blank\">MIT</a><br /><br />All other assets<hr />Copyright Electronic Arts",
+			"newtab": true,
+			"disclaimer_abandoned": true,
+			"width": 940,
+			"height": 590,
+			"new": true,
+			"featured": true,
+			"share": true
 		}]
 	} , {
 		"name": "Windows Games",
@@ -5025,6 +5038,19 @@
 			"icon": "assets/images/icons/desktop/haloce",
 			"link": "/emupedia-game-halo1/",
 			"credits": "Emupedia Port<hr />Author: <a href=\"https://github.com/Emupedia\" target=\"_blank\">github.com/Emupedia</a><br />Repository: <a href=\"https://github.com/Emupedia/emupedia-game-halo1/tree/wasm-port\" target=\"_blank\">github.com/Emupedia/emupedia-game-halo1</a><br />License: <a href=\"https://github.com/Emupedia/emupedia-game-halo1/blob/wasm-port/LICENSE\" target=\"_blank\">AGPL-3.0</a><br /><br />Decompilation and WebAssembly Port<hr />Author: <a href=\"https://github.com/OpenCommunityEdition\" target=\"_blank\">github.com/OpenCommunityEdition</a><br />Repository: <a href=\"https://github.com/OpenCommunityEdition/OpenCE\" target=\"_blank\">github.com/OpenCommunityEdition/OpenCE</a><br />License: <a href=\"https://github.com/OpenCommunityEdition/OpenCE/blob/main/LICENSE\" target=\"_blank\">AGPL-3.0</a><br /><br />All other assets<hr />Copyright Microsoft (Bungie, Microsoft Game Studios, Halo Studios)",
+			"newtab": true,
+			"disclaimer_abandoned": true,
+			"width": 940,
+			"height": 590,
+			"new": true,
+			"featured": true,
+			"share": true
+		} , {
+			"name": "Future Cop: L.A.P.D.",
+			"title": "Needs Chrome or Edge 137 or newer",
+			"icon": "assets/images/icons/desktop/future-cop-lapd",
+			"link": "/emupedia-game-future-cop-lapd/",
+			"credits": "Emupedia Port<hr />Author: <a href=\"https://github.com/Emupedia\" target=\"_blank\">github.com/Emupedia</a><br />Repository: <a href=\"https://github.com/Emupedia/emupedia-game-future-cop-lapd/tree/wasm-port\" target=\"_blank\">github.com/Emupedia/emupedia-game-future-cop-lapd</a><br />License: <a href=\"https://github.com/Emupedia/emupedia-game-future-cop-lapd/blob/wasm-port/LICENSE\" target=\"_blank\">MIT</a><br /><br />Native Port (Rust)<hr />Author: <a href=\"https://github.com/RadiatorTwo\" target=\"_blank\">github.com/RadiatorTwo</a><br />Repository: <a href=\"https://github.com/RadiatorTwo/future_rust_cop\" target=\"_blank\">github.com/RadiatorTwo/future_rust_cop</a><br />License: <a href=\"https://github.com/RadiatorTwo/future_rust_cop/blob/main/LICENSE\" target=\"_blank\">MIT</a><br /><br />All other assets<hr />Copyright Electronic Arts",
 			"newtab": true,
 			"disclaimer_abandoned": true,
 			"width": 940,
