@@ -195,6 +195,7 @@
 		self.options = $.extend(true, {}, options);
 		// the Recent updates folder holds a copy of every entry that says featured (featured.js); the entries stay in their own folders
 		Featured.fill(self.options.icons);
+		self._applyRequirements(self.options.icons);
 		self._foldersByPath = {};
 		self.useFolders = self._getUseFoldersSetting();
 		self.desktopIconSize = self._getDesktopIconSizeSetting();
@@ -280,22 +281,6 @@
 			for (var j in iconList) {
 			// noinspection JSUnfilteredForInLoop,JSDuplicatedDeclaration
 			var icon_options = iconList[j];
-
-			if (typeof icon_options['requires'] === 'object') {
-				var reqs = Object.keys(icon_options['requires']);
-
-				for (var req in reqs) {
-					// noinspection JSUnfilteredForInLoop
-					var required = reqs[req].toUpperCase();
-
-					if (typeof $sys.feature[required] !== 'undefined') {
-						if ($sys.feature[required] === true) {
-							// noinspection JSUnfilteredForInLoop
-							$.extend(true, icon_options, icon_options['requires'][reqs[req]]);
-						}
-					}
-				}
-			}
 
 			// the About text is built once: a redraw must not add the share link and the disclaimers again
 			if (typeof icon_options['credits'] !== 'undefined' && !icon_options['_creditsDecorated']) {
@@ -1221,7 +1206,10 @@
 						icon_link = icon_link.substr(0, 1) === '/' ? icon_link.slice(1) : icon_link;
 						icon_link = ~icon_link.lastIndexOf('/') ? icon_link.slice(0, icon_link.lastIndexOf('/')) : icon_link;
 
-						if (route === icon_link) {
+						// an entry whose "requires" gave it another link is still found by the address of its own
+						var base_link = typeof icon_options['_baseLink'] === 'string' ? icon_options['_baseLink'].replace(/^\//, '').replace(/\/[^\/]*$/, '') : null;
+
+						if (route === icon_link || route === base_link) {
 							if (params !== '') {
 								launchItem.link = icon_options['link'].indexOf('?') ? icon_options['link'].slice(0, icon_options['link'].indexOf('?')) + '?' + params : icon_options['link'] + '?' + params;
 							}
@@ -2826,6 +2814,30 @@
 		});
 	};
 
+	// Every entry of the catalog, in folders too: the settings that its "requires" has for what this browser can do replace its own (the WebAssembly or canvas build of a game). The link it had
+	// stays as _baseLink: the Share Link, and the addresses already shared, are of that one.
+	EmuOS.prototype._applyRequirements = function(entries) {
+		var self = this;
+
+		$.each(entries || [], function(index, entry) {
+			if (typeof entry.requires === 'object') {
+				var link = entry.link;
+
+				$.each(entry.requires, function(feature, settings) {
+					if ($sys.feature[feature.toUpperCase()] === true) {
+						$.extend(true, entry, settings);
+					}
+				});
+
+				if (entry.link !== link) {
+					entry._baseLink = link;
+				}
+			}
+
+			self._applyRequirements(entry.items);
+		});
+	};
+
 	EmuOS.prototype._resolveLink = function(link) {
 		if (typeof link === 'undefined' || link === null || link === '') {
 			return '';
@@ -2840,7 +2852,8 @@
 			return '';
 		}
 
-		var label = ~item['link'].indexOf('http') ? item['link'] : item['link'].slice(1, -1);
+		var link = item['_baseLink'] || item['link'];
+		var label = ~link.indexOf('http') ? link : link.slice(1, -1);
 		var share_link = location.origin.toString() + location.pathname.toString() + '#/' + label;
 		var copy_link = '<button type="button" onclick="copyToClipboard(\'' + share_link + '\', this)" class="ui-button ui-widget ui-corner-all emuos-copy-link" title="Copy to Clipboard"><span class="ui-button-icon ui-icon ui-icon-copy"></span><span class="emuos-copy-link-label">Copy Link</span></button>';
 

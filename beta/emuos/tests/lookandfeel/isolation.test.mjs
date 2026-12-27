@@ -30,8 +30,9 @@ test('the page registers the worker unless it was turned off: ?coi=0, kept in th
 	assert.ok(script, 'the registration script');
 	assert.match(script[0], /\[\?&\]coi=\(\[01\]\)/, 'the query');
 	assert.match(script[0], /localStorage\.setItem\('emuosIsolated'/, 'the choice is kept');
-	assert.match(script[0], /var on = true;/, 'on unless it is turned off');
-	assert.match(script[0], /localStorage\.getItem\('emuosIsolated'\) !== '0'/, 'only a stored 0 turns it off');
+	// Firefox is isolated by the headers but has no credentialless frame: it would refuse every frame of another site, so by default it is not isolated (isolation.ui.test.mjs runs it)
+	assert.match(script[0], /var on = 'credentialless' in global\.HTMLIFrameElement\.prototype;/, 'on by default only where a frame of another site can still be shown');
+	assert.match(script[0], /if \(choice !== null\) \{\s*on = choice !== '0';/, 'a choice that was made stands: only a stored 0 turns it off');
 	assert.match(script[0], /global\.top !== global/, 'not in a frame: a page that another page shows is left alone');
 	assert.match(script[0], /register\('\/coi-sw\.js', \{ scope: '\/' \}\)/, 'the worker of the site root');
 	assert.match(script[0], /\\\/beta\\\/emuos\\\/\$\//, 'the worker of the first version, which covered only this folder, is dropped');

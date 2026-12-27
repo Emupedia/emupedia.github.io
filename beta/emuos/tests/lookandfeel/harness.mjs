@@ -269,7 +269,8 @@ export async function startPage(options = {}) {
 		let same = 0;
 
 		while (Date.now() < end) {
-			const snapshot = await evaluate("document.readyState + '|' + $('a.emuos-desktop-icon').length + '|' + $('.emuos-window').length + '|' + $('.emuos-taskbar-window-button').length");
+			// an isolated page reloads itself once while its worker takes over: a read of the new, still loading document fails, and that is not an answer
+			const snapshot = await evaluate("document.readyState + '|' + $('a.emuos-desktop-icon').length + '|' + $('.emuos-window').length + '|' + $('.emuos-taskbar-window-button').length").catch(() => 'reloading');
 
 			same = snapshot === last ? same + 1 : 0;
 			last = snapshot;

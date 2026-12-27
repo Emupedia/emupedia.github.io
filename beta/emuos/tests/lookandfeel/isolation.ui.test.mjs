@@ -60,6 +60,30 @@ test('cross-origin isolation is on by default, and ?coi=0 and ?coi=1 turn it off
 	});
 });
 
+// Firefox is isolated by the two headers but has no credentialless frame, so an isolated page there refuses every frame of another site (measured in Firefox 156: NS_ERROR_DOM_COEP_FAILED for a
+// YouTube video and for a game hosted elsewhere). Chrome with the attribute taken off the frame element stands in for it: that is what the page asks.
+test('a browser that cannot mark a frame credentialless is not isolated unless it asks: its frames of other sites would all be refused', async (t) => {
+	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true, prelude: 'delete HTMLIFrameElement.prototype.credentialless;' });
+	const registrations = 'navigator.serviceWorker.getRegistrations().then(function (list) { return list.length; })';
+
+	t.after(() => page.close());
+	await sleep(2500);
+	await until(page, desktop);
+	assert.equal(await page.eval('window.crossOriginIsolated'), false, 'not isolated by default');
+	assert.equal(await page.eval(registrations), 0, 'no worker');
+
+	// a visit from before this left the worker: it is dropped
+	await page.eval("navigator.serviceWorker.register('/coi-sw.js', { scope: '/' }).then(function () { return navigator.serviceWorker.ready.then(function () { return true; }); })");
+	await page.eval('location.href = location.pathname');
+	await sleep(1500);
+	await until(page, `window.crossOriginIsolated === false && ${desktop}`);
+	await until(page, `${registrations}.then(function (count) { return count === 0; })`);
+
+	// and asked for, it is isolated all the same
+	await page.eval("location.href = location.pathname + '?coi=1'");
+	await until(page, `window.crossOriginIsolated === true && !!navigator.serviceWorker.controller && ${desktop}`);
+});
+
 test('the harness keeps a page out of isolation unless the test asks for it', async (t) => {
 	const page = await startPage({ storage: { theme: 'windows-98' } });
 

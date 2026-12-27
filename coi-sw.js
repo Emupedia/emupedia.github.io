@@ -1,7 +1,7 @@
 /*
 COI-SW.JS
 
-On by default (beta/emuos/index.html registers this worker; ?coi=0 removes it and keeps it off in that browser, ?coi=1 turns it on again).
+On by default in browsers that can mark a frame credentialless (beta/emuos/index.html registers this worker; ?coi=0 removes it and keeps it off in that browser, ?coi=1 turns it on).
 
 It gives EmuOS the two headers that make a page cross-origin isolated, which GitHub Pages cannot send:
 
@@ -15,6 +15,10 @@ A page at the top of a tab gets them only in /beta/emuos/: the rest of the site 
 
 Only the documents and workers of this site are answered here (those are what the headers are read from); everything else, and everything from another site, is left to the browser.
 A page that this worker controls is the page that the headers are on, so the first visit loads once without them and again with them (index.html reloads it).
+
+A game that registers a worker of its own for its folder: that worker has the narrower scope, so it, not this one, answers for the game's frame, and the frame is blocked ("refused to
+connect") unless the headers are added there too. Such a worker adds them itself to what a frame and a worker load (the workers of Doom, Doom 2, X-COM, Pikachu Volleyball and Halo do).
+In the same way, a frame of another site inside a page of this site needs the credentialless attribute, as the frames that emuos.js makes have (the videos of Happy Tree Friends do).
 */
 
 'use strict';

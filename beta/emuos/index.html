@@ -1262,14 +1262,16 @@
 		<!-- endregion -->
 
 		<script type="text/javascript">
-			/* Cross-origin isolation (coi-sw.js says what it is for and what it costs): on by default, so that the games that need threads and shared memory (Halo) can start in a window of EmuOS.
+			/* Cross-origin isolation (coi-sw.js says what it is for and what it costs): on by default, so that the games that need threads and shared memory (Halo) can start in a window of EmuOS,
+			   in a browser that can still show the frames of other sites then: one that can mark a frame credentialless (Chromium). Firefox is isolated by the two headers too but has no such frame,
+			   and would refuse every video and every game of another site, so there it is off unless asked for.
 			   ?coi=0 turns it off and keeps it off in this browser, ?coi=1 turns it on again. On: the worker is registered, and when it controls the page (the first visit is not) the page is loaded
-			   once more, so that its own response has the two headers. One reload at most in a visit: a browser that cannot be isolated this way (credentialless is Chromium and Firefox) is not
-			   reloaded again. Off: a worker of an earlier visit is dropped. Not in a frame: a page that another page shows is not made isolated. */
+			   once more, so that its own response has the two headers. One reload at most in a visit: a browser that cannot be isolated this way is not reloaded again. Off: a worker of an earlier
+			   visit is dropped. Not in a frame: a page that another page shows is not made isolated. */
 			(function(global) {
 				var worker = global.navigator.serviceWorker;
 				var asked = /[?&]coi=([01])(?:[&#]|$)/.exec(global.location.search);
-				var on = true;
+				var on = 'credentialless' in global.HTMLIFrameElement.prototype;
 
 				try {
 					if (asked) {
@@ -1281,7 +1283,12 @@
 						global.localStorage.setItem('emuosIsolated', asked[1]);
 					}
 
-					on = global.localStorage.getItem('emuosIsolated') !== '0';
+					// a choice made with ?coi= stands, whatever the browser
+					var choice = global.localStorage.getItem('emuosIsolated');
+
+					if (choice !== null) {
+						on = choice !== '0';
+					}
 				} catch (e) {}
 
 				if (!worker || !global.isSecureContext || global.top !== global) {

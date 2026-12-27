@@ -426,6 +426,7 @@
 				"title": "External Website",
 				"icon": "assets/images/icons/desktop/joystick",
 				"link": "https://www.pouet.net/prod.php?which=104584",
+				"target": "_blank",
 				"credits": "Group: Jumalauta<br />Released: Jul 2025<br />Pou&euml;t: <a href=\"https://www.pouet.net/prod.php?which=104584\" target=\"_blank\">pouet.net</a>",
 				"width": 960,
 				"height": 540,
@@ -657,6 +658,7 @@
 				"title": "External Website",
 				"icon": "assets/images/icons/desktop/joystick",
 				"link": "https://www.pouet.net/prod.php?which=91971",
+				"target": "_blank",
 				"credits": "Group: mikucom<br />Released: Aug 2022<br />Pou&euml;t: <a href=\"https://www.pouet.net/prod.php?which=91971\" target=\"_blank\">pouet.net</a>",
 				"width": 960,
 				"height": 540,
@@ -2736,6 +2738,7 @@
 				"title": "External Website",
 				"icon": "assets/images/icons/desktop/joystick",
 				"link": "https://www.pouet.net/prod.php?which=7278",
+				"target": "_blank",
 				"credits": "Group: Lunix<br />Released: Aug 2002<br />Pou&euml;t: <a href=\"https://www.pouet.net/prod.php?which=7278\" target=\"_blank\">pouet.net</a>",
 				"width": 960,
 				"height": 540,
@@ -3176,6 +3179,7 @@
 				"title": "External Website",
 				"icon": "assets/images/icons/desktop/joystick",
 				"link": "https://www.pouet.net/prod.php?which=923",
+				"target": "_blank",
 				"credits": "Group: bypass<br />Released: Aug 2000<br />Pou&euml;t: <a href=\"https://www.pouet.net/prod.php?which=923\" target=\"_blank\">pouet.net</a>",
 				"width": 960,
 				"height": 540,
@@ -3308,6 +3312,7 @@
 				"title": "External Website",
 				"icon": "assets/images/icons/desktop/joystick",
 				"link": "https://www.pouet.net/prod.php?which=7225",
+				"target": "_blank",
 				"credits": "Group: Mad Onion<br />Released: Jan 2000<br />Pou&euml;t: <a href=\"https://www.pouet.net/prod.php?which=7225\" target=\"_blank\">pouet.net</a>",
 				"width": 960,
 				"height": 540,
@@ -3429,6 +3434,7 @@
 				"title": "External Website",
 				"icon": "assets/images/icons/desktop/joystick",
 				"link": "https://www.pouet.net/prod.php?which=318",
+				"target": "_blank",
 				"credits": "Group: kolor<br />Released: Aug 1999<br />Pou&euml;t: <a href=\"https://www.pouet.net/prod.php?which=318\" target=\"_blank\">pouet.net</a>",
 				"width": 960,
 				"height": 540,
@@ -4940,7 +4946,7 @@
 			"disclaimer_abandoned": true,
 			"width": 640,
 			"height": 480,
-			"requires": {
+			"requiresdisabled": {
 				"webassembly": {
 					"link": "/emupedia-game-quake3/"
 				}
