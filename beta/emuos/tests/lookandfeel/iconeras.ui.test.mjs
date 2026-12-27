@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startPage } from './harness.mjs';
 
-// iconEras (iconeras.test.mjs): with Look and feel mode on, the folders look like the Windows 95 folders under the Windows 95 theme (and in the 1995 and 1996 eras), everywhere they are drawn:
+// iconEras (the iconeras part of catalog.test.mjs): with Look and feel mode on, the folders look like the Windows 95 folders under the Windows 95 theme (and in the 1995 and 1996 eras), everywhere they are drawn:
 // the desktop, and the icon in the title bar, the address bar and the side panel of a folder window. A theme switch redraws them. The real catalog is used: its iconEras is what is tested.
 const ICONS = 'assets/images/icons/';
 const SIMILAR = 'Similar OS';
@@ -34,7 +34,7 @@ const choose = async (page, ...menu) => {
 	await page.chooseMenu(...menu);
 };
 
-// One page for all of it (the real catalog): each part loads it again with its own saved state. What an era is for each theme is told in iconeras.test.mjs without a page, so here the pages ask
+// One page for all of it (the real catalog): each part loads it again with its own saved state. What an era is for each theme is told in the iconeras part of catalog.test.mjs without a page, so here the pages ask
 // it for the cases that tell the code from the table: the theme that gets the nearest era (3.1), the plain ones, the mode off, and a chosen era.
 test('the desktop and the windows show the Windows 95 folders under the Windows 95 theme and the plain ones under the others, with the mode off, and in the era that was chosen; a theme switch redraws them', async (t) => {
 	const page = await startPage({ catalog: 'real', storage: { theme: 'windows-95', lookandfeel: true } });

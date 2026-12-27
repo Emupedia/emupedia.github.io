@@ -281,6 +281,8 @@
 			// shortcut
 			this.$window = this.element;
 
+			this._watchEmbeddedFrames();
+
 			// create empty jQuery object for consistency
 			// noinspection JSUnusedGlobalSymbols
 			this.$close = $();
@@ -1572,6 +1574,96 @@
 			});
 
 			this._cache.progress.close = false;
+
+			// the dialog that blocked this window (About, the confirmation of a close) took the focus, and when it closed the focus went to the button that opened it:
+			// the window that is on top has it again, in its content
+			if (this.$elem.hasClass(this.classes.windowTop)) {
+				this._focusEmbeddedContent();
+			}
+		},
+
+		// A click on a frame never reaches this page, so a click cannot be made to give the frame the focus from here. When the game stops the default action of the mouse press (Phaser games
+		// do) the browser does not move the focus into its frame either, and a game that was paused when its window lost the focus stays paused. For a frame of this site the press is
+		// watched on the window of the frame, in the capture phase, which is before the game sees it: it is the game's frame that gets the focus then. (A frame of another site cannot be
+		// reached: a game there is left to the browser.) A frame that loads another document is watched again, the window of the old one is gone.
+		_watchEmbeddedFrames: function() {
+			var self = this, element = this.$window.get(0);
+
+			if (!element || !element.addEventListener) {
+				return;
+			}
+
+			// 'load' does not bubble, but it passes the window on its way down to the frame
+			element.addEventListener('load', function(event) {
+				if (self.options.embeddedContent && event.target && event.target.tagName === 'IFRAME') {
+					self._bindEmbeddedFocus(event.target);
+				}
+			}, true);
+		},
+
+		_bindEmbeddedFocus: function(iframe) {
+			var contentWindow, doc;
+
+			try {
+				contentWindow = iframe.contentWindow;
+				doc = iframe.contentDocument;
+			} catch (error) {
+				return;
+			}
+
+			// null for a frame of another site
+			if (!contentWindow || !doc || contentWindow.__emuosFocusWatched) {
+				return;
+			}
+
+			try {
+				contentWindow.__emuosFocusWatched = true;
+
+				var give = function() {
+					try {
+						if (!doc.hasFocus()) {
+							iframe.focus();
+							contentWindow.focus();
+						}
+					} catch (error) {
+						// the frame is gone
+					}
+				};
+
+				// a press can be a mouse, a pen or a finger, and a game can stop the default of any of them
+				['mousedown', 'pointerdown', 'touchstart'].forEach(function(type) {
+					contentWindow.addEventListener(type, give, {capture: true, passive: true});
+				});
+			} catch (error) {
+				// a frame that cannot be reached is left to the browser
+			}
+		},
+
+		// The content of an app or a game is an iframe, which jQuery UI does not find tabbable, so nothing gave it the focus when its window was activated or unblocked, and a game that
+		// pauses when its window loses the focus stayed paused. A click on the game does not always make up for it: a game that stops the default action of a mouse press (Phaser games do)
+		// keeps the browser from moving the focus into the frame. The frame is given the focus the way the page does when it has loaded.
+		_focusEmbeddedContent: function() {
+			if (!this.options.embeddedContent || !this.$window || !this.$window.length) {
+				return;
+			}
+
+			var iframe = this.$window.find('iframe').first().get(0);
+
+			if (!iframe) {
+				return;
+			}
+
+			this._bindEmbeddedFocus(iframe);
+
+			try {
+				iframe.focus();
+
+				if (iframe.contentWindow) {
+					iframe.contentWindow.focus();
+				}
+			} catch (error) {
+				// a frame that cannot be reached has nothing to give the focus to
+			}
 		},
 
 		// proxy to taskbar i18n
@@ -3309,6 +3401,19 @@
 			$(document.activeElement).blur();
 			this._super();
 			this._blurActiveElement();
+			this._focusEmbeddedContent();
+
+			// a mouse press that activates the window moves the focus to the element that was pressed (the frame of the window, which can take it) after this ran, so the
+			// content is given the focus once more when the press is over
+			var self = this;
+
+			if (this.options.embeddedContent) {
+				setTimeout(function() {
+					if (self.$elem && self.$elem.hasClass(self.classes.windowTop) && !self.$elem.hasClass(self.classes.bodyOverlayed)) {
+						self._focusEmbeddedContent();
+					}
+				}, 0);
+			}
 		},
 
 		_sortByZIndex: function($elems, order, dataType) {

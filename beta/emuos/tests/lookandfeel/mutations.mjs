@@ -114,8 +114,8 @@ export const mutations = [
 	{ name: 'seasons: the countdown of Christmas runs a day too long', file: 'assets/js/seasons.js', find: 'day >= 23 && day <= 25', replace: 'day >= 23 && day <= 26', tests: ['seasons'], expect: ['snows all December'] },
 	{ name: 'seasons: the page does not ask the calendar rules', file: 'assets/js/emuos.js', find: 'return Seasons.effects(this._getSeasonSetting(), this._seasonToday());', replace: 'return Seasons.effects(undefined, null);', tests: ['seasonal.ui'], expect: ['Automatic shows what the calendar says', 'a saved season', 'choosing a season'] },
 
-	// what the suites show under each theme (suites.test.mjs works it out from the catalog, real.ui.test.mjs checks that the page shows it)
-	{ name: 'suites: Word 95 is called something else', file: 'assets/data/desktop.json', find: '"Microsoft Word 95"', replace: '"Microsoft Word 96"', all: true, tests: ['suites', 'real'], expect: ['Office suite shows the products of the era', 'the Office suite shows the 1995', 'Look and feel mode on under Windows 95'] },
+	// what the suites show under each theme (catalog.test.mjs works it out from the catalog, real.ui.test.mjs checks that the page shows it)
+	{ name: 'suites: Word 95 is called something else', file: 'assets/data/desktop.json', find: '"Microsoft Word 95"', replace: '"Microsoft Word 96"', all: true, tests: ['catalog', 'real'], expect: ['Office suite shows the products of the era', 'the Office suite shows the 1995', 'Look and feel mode on under Windows 95'] },
 	{ name: 'marks: boxes of submenu items are hidden (descendant selector)', file: 'assets/styles/css/themes/windows-3/menu.css', find: '.emuos-folder-menu-radio) > .ui-menu-item-wrapper > .emuos-folder-menu-checkbox-area,', replace: '.emuos-folder-menu-radio) .emuos-folder-menu-checkbox-area,', tests: ['menus'], expect: ['selected options of the Themes list', 'the View menu'] },
 
 	// the Up, Back and Forward buttons of a folder window (foldernav.ui.test.mjs)
@@ -125,7 +125,12 @@ export const mutations = [
 	// the About dialog of a game (gameabout.ui.test.mjs), the isolation of the page (isolation.ui.test.mjs) and the effects (effects.ui.test.mjs)
 	{ name: 'game about: the second tab has another name', file: 'assets/js/emuos.js', find: "tab('General information', true) + tab('Legal disclaimer', false)", replace: "tab('General information', true) + tab('Legal notice', false)", tests: ['gameabout'], expect: ['the About dialog of a game has two tabs'] },
 	{ name: 'isolation: the worker leaves out the opener policy', file: '../../coi-sw.js', find: "headers.set('Cross-Origin-Opener-Policy', 'same-origin');", replace: '', tests: ['isolation.ui'], expect: ['a plain visit: the worker takes over'] },
-	{ name: 'effects: the shader of an effect does not compile', file: 'assets/js/emushell/effect-shaders.js', find: 'EFFECTS.neon = `${G_HELP}\nvec4 effect(vec2 position) {\n  vec2 d = vec2(0.5) / uLogical;', replace: 'EFFECTS.neon = `${G_HELP}\nvec4 effect(vec2 position) {\n  vec2 d = vec2(0.5) / uLogicalX;', tests: ['effects.ui'], expect: ['every effect of the list draws', 'another effect is a switch of the shader'] }
+	{ name: 'effects: the shader of an effect does not compile', file: 'assets/js/emushell/effect-shaders.js', find: 'EFFECTS.neon = `${G_HELP}\nvec4 effect(vec2 position) {\n  vec2 d = vec2(0.5) / uLogical;', replace: 'EFFECTS.neon = `${G_HELP}\nvec4 effect(vec2 position) {\n  vec2 d = vec2(0.5) / uLogicalX;', tests: ['effects.ui'], expect: ['every effect of the list draws', 'another effect is a switch of the shader'] },
+
+	// the focus of the frame of a game (windowfocus.ui.test.mjs)
+	{ name: 'window focus: closing the About dialog leaves the focus on its button', file: 'assets/js/window.js', find: "if (this.$elem.hasClass(this.classes.windowTop)) {\n\t\t\t\tthis._focusEmbeddedContent();\n\t\t\t}", replace: '', tests: ['windowfocus'], expect: ['closing the About dialog gives the focus back to the game'] },
+	{ name: 'window focus: an activated window does not give its frame the focus after the press', file: 'assets/js/window.js', find: "if (this.options.embeddedContent) {\n\t\t\t\tsetTimeout(function() {", replace: "if (false) {\n\t\t\t\tsetTimeout(function() {", tests: ['windowfocus'], expect: ['a window that was behind another one is given the focus'] },
+	{ name: 'window focus: a click on the game is left to the browser', file: 'assets/js/window.js', find: 'contentWindow.addEventListener(type, give, {capture: true, passive: true});', replace: 'void 0;', tests: ['windowfocus'], expect: ['a click on the game gives it the focus', 'and so it does in the next document'] }
 ];
 
 const only = process.argv.slice(2);

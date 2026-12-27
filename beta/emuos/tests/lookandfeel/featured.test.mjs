@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -114,20 +112,6 @@ test('validate: the folder that collects says the day its list was last changed,
 	assert.deepEqual(Featured.validate({ icons: [R] }), [message], 'missing');
 	assert.deepEqual(Featured.validate({ icons: [{ ...R, updatedOn: '2026-02-30' }] }), [message], 'not a day');
 	assert.deepEqual(Featured.validate({ icons: [{ ...R, updatedOn: '2026-12-22' }] }), []);
-});
-
-test('check-catalog.mjs says what is wrong with featured too', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'featured-check-'));
-	const bad = path.join(dir, 'bad.json');
-	const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'check-catalog.mjs');
-
-	fs.writeFileSync(bad, JSON.stringify({ format: { version: '1.0' }, icons: [{ name: 'A', link: '/a/', featured: 'yes' }] }));
-
-	try {
-		assert.throws(() => execFileSync('node', [script, bad], { stdio: 'pipe' }), (error) => error.status === 1 && String(error.stdout).includes('A: featured must be true or false'));
-	} finally {
-		fs.rmSync(dir, { recursive: true, force: true });
-	}
 });
 
 test('the real catalog: a Recent Updates folder collects the featured entries, none of them is also a copy on the desktop, and there are no problems', () => {

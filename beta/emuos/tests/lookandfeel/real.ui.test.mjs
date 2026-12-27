@@ -51,7 +51,7 @@ test('the real catalog with Look and feel mode', async (t) => {
 		}
 	});
 
-	// What each theme shows is worked out from the catalog and checked in suites.test.mjs for every theme and both suites; here the page only has to show it
+	// What each theme shows is worked out from the catalog and checked in catalog.test.mjs for every theme and both suites; here the page only has to show it
 	await t.test('Look and feel mode on under Windows 95: the Office suite shows the 1995 products, each with a disguise icon and none with an ArtCraft animal', async () => {
 		await page.reload({ theme: 'windows-95', lookandfeel: true });
 
