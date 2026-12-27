@@ -18,10 +18,12 @@ const desktopNames = async (page) => (await page.desktopIcons()).map((icon) => i
 const closeFirst = (page) => page.run("$('.emuos-window').first().find('.ui-dialog-titlebar-close').first().trigger('click')");
 const openIcon = (page, name) => page.run(`$('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === ${JSON.stringify(name)}; }).first().trigger('dblclick')`);
 
-test('the Recent Updates window lists the featured entries, once each, with their badges, and the entries stay in their folders', async (t) => {
+// One page of the catalog of the tests (recent-desktop.json) for the first three tests: each part loads it again with its own saved state.
+test('the Recent Updates window: what it lists, when it opens by itself, and without folders', async (t) => {
 	const page = await startPage({ catalog: 'recent', storage: { ...storage, recentUpdatesClosed: SIGNATURE } });
 
 	t.after(() => page.close());
+
 
 	await t.test('the desktop has the folder, and none of the featured entries as a copy of its own', async () => {
 		assert.deepEqual(await desktopNames(page), ['Plain App', 'Recent Updates', 'Games', 'Consoles']);
@@ -44,7 +46,7 @@ test('the Recent Updates window lists the featured entries, once each, with thei
 
 	await t.test('opening the icon again does not open a second window', async () => {
 		await openIcon(page, 'Recent Updates');
-		await page.sleep(300);
+		await page.settle();
 		assert.deepEqual(await windows(page), ['Recent Updates']);
 	});
 
@@ -54,12 +56,9 @@ test('the Recent Updates window lists the featured entries, once each, with thei
 		await page.waitFor("$('.emuos-folder-window .emuos-folder-item').length > 0");
 		assert.deepEqual(await rows(page), ['Fresh Game', 'Patched Game', 'Old Game', 'Shelved Game']);
 	});
-});
+	// (the window opens at the start for a visitor who has not seen the list: a saved state without the list it was closed with)
+	await page.reload({ ...storage, recentUpdatesClosed: undefined });
 
-test('the window opens at the start when the visitor has not seen the list, and stays closed once it was closed with that list', async (t) => {
-	const page = await startPage({ catalog: 'recent', storage: { ...storage, recentUpdatesClosed: undefined } });
-
-	t.after(() => page.close());
 
 	await t.test('a visitor who never closed it gets it at the start', async () => {
 		await page.waitFor("$('.emuos-folder-window').length === 1");
@@ -76,7 +75,7 @@ test('the window opens at the start when the visitor has not seen the list, and 
 
 	await t.test('the next start does not open it again', async () => {
 		await page.reload(await page.storage());
-		await page.sleep(500);
+		await page.settle();
 		assert.deepEqual(await windows(page), []);
 	});
 
@@ -94,18 +93,15 @@ test('the window opens at the start when the visitor has not seen the list, and 
 
 	await t.test('a window that is open at the start is restored, not opened twice', async () => {
 		await page.reload(await page.storage());
-		await page.sleep(500);
+		await page.settle();
 		assert.deepEqual(await windows(page), ['Recent Updates']);
 	});
-});
-
-test('without folders, every entry is on the desktop in its own place, and there is no Recent Updates icon and no window', async (t) => {
-	const page = await startPage({ catalog: 'recent', storage: { ...storage, useFolders: false, recentUpdatesClosed: undefined } });
-
-	t.after(() => page.close());
-	await page.sleep(500);
+	await t.test('without folders, every entry is on the desktop in its own place, and there is no Recent Updates icon and no window', async () => {
+		await page.reload({ ...storage, useFolders: false, recentUpdatesClosed: undefined });
+		await page.settle();
 	assert.deepEqual(await desktopNames(page), ['Plain App', 'Fresh Game', 'Patched Game', 'Old Game', 'Shelved Game', 'Fresh Game', 'Console Only']);
-	assert.deepEqual(await windows(page), []);
+		assert.deepEqual(await windows(page), []);
+	});
 });
 
 test('the real catalog: the window opens at the start for a new visitor, holds the featured entries of the catalog, and none of them is also on the desktop', async (t) => {

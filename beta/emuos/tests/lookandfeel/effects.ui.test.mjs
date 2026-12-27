@@ -137,19 +137,23 @@ test('Effects submenu with HTML-in-Canvas: EmuShell\'s shaders over the whole pa
 		assert.equal((await state(page)).shown, true);
 	});
 
-	// every one of the 21 has to compile on the graphics card (display.js reports one that does not, and then shows nothing: the frame loses its class "effect")
-	await t.test('every effect of the menu draws: its shader compiles and the display shows a picture', async () => {
-		for (const [group, titles] of Object.entries(GROUPS)) {
-			for (const title of titles) {
-				await pick(page, group, title);
-				await page.waitFor(`(function () { var frame = document.querySelector('canvas[content=drawable]').parentNode; return frame.getAttribute('data-effect') !== null && frame.classList.contains('effect'); }())`, 8000).catch((error) => {
-					throw new Error(title + ' shows no picture: ' + error.message);
-				});
-				// the frame keeps the class of the effect before until the new one has been tried: give it three frames (a shader that does not compile hides the display then)
-				await page.eval('new Promise(function (resolve) { var frames = 0; (function next() { requestAnimationFrame(function () { setTimeout(function () { frames++ < 3 ? next() : resolve(true); }, 0); }); }()); })');
-				assert.equal(await page.eval("document.querySelector('canvas[content=drawable]').parentNode.querySelector('canvas.display').hidden"), false, title + ': the display is shown after three frames');
-				assert.equal(await page.eval("document.querySelector('canvas[content=drawable]').parentNode.classList.contains('effect')"), true, title + ': the frame still shows the effect');
-			}
+	// every one of the 21 has to compile on the graphics card (display.js reports one that does not, and then shows nothing: the frame loses its class "effect"). The effects are taken from the
+	// list the menu is built from and started as the menu command does (the menu items of three of them are used above: the menu is made from that list, one entry per effect, so a walk
+	// through four levels of menu for each of the 21 added nothing but seconds)
+	await t.test('every effect of the list draws: its shader compiles and the display shows a picture', async () => {
+		const keys = await page.eval("require('effects').list.map(function (effect) { return effect.key; })");
+
+		assert.equal(keys.length, Object.values(GROUPS).flat().length, 'the list has the effects of the menu');
+
+		for (const key of keys) {
+			await page.run(`require('screeneffect').start(${JSON.stringify(key)})`);
+			await page.waitFor(`(function () { var frame = document.querySelector('canvas[content=drawable]').parentNode; return frame.getAttribute('data-effect') === ${JSON.stringify(key)} && frame.classList.contains('effect'); }())`, 8000).catch((error) => {
+				throw new Error(key + ' shows no picture: ' + error.message);
+			});
+			// the frame keeps the class of the effect before until the new one has been tried: give it three frames (a shader that does not compile hides the display then)
+			await page.eval('new Promise(function (resolve) { var frames = 0; (function next() { requestAnimationFrame(function () { setTimeout(function () { frames++ < 3 ? next() : resolve(true); }, 0); }); }()); })');
+			assert.equal(await page.eval("document.querySelector('canvas[content=drawable]').parentNode.querySelector('canvas.display').hidden"), false, key + ': the display is shown after three frames');
+			assert.equal(await page.eval("document.querySelector('canvas[content=drawable]').parentNode.classList.contains('effect')"), true, key + ': the frame still shows the effect');
 		}
 
 		assert.deepEqual(page.errors.filter((error) => /effect|shader|canvas|webgl/i.test(error)), []);
@@ -175,7 +179,8 @@ test('Effects submenu with HTML-in-Canvas: EmuShell\'s shaders over the whole pa
 		assert.equal((await state(page)).effect, 'crt');
 		assert.equal((await state(page)).pageInside, true);
 
-		for (const value of ['off', 'CRT', 'fsr', 3]) {
+		// (the other values are told apart in effects.test.mjs; here it is the page that ignores one: a name in the wrong case, and a value that is no string)
+		for (const value of ['CRT', 3]) {
 			await page.reload({ theme: 'windows-98', effect: value });
 			assert.equal((await state(page)).wrapped, false, JSON.stringify(value) + ' is not an effect');
 		}

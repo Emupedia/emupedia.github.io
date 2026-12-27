@@ -5,8 +5,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { coverageToLines, cssUsageToLines, unionRanges } from './impact.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../..');
@@ -15,6 +17,22 @@ const Featured = createRequire(import.meta.url)('../../assets/js/featured.js');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// What a test uses, for the runner to pick the tests a change can affect (impact.mjs): when the runner sets LOOKANDFEEL_IMPACT_DIR, every page records the files its server
+// handed out and which lines of each script ran (V8 coverage), and leaves that as a file in that folder when it is closed. The test file is named by the first
+// *.test.mjs in the stack of the startPage call. The old version of a script is kept in LOOKANDFEEL_IMPACT_BLOBS, to tell later which of its lines changed.
+const impactDir = process.env.LOOKANDFEEL_IMPACT_DIR || '';
+const impactBlobs = process.env.LOOKANDFEEL_IMPACT_BLOBS || '';
+let impactPages = 0;
+const testFileOf = (stack) => { const hit = /([\w.-]+\.test\.mjs)/.exec(String(stack).split('\n').filter((line) => !/harness\.mjs/.test(line)).join('\n')); return hit ? hit[1] : 'unknown.test.mjs'; };
+const keepBlob = (sha, text) => {
+	const file = path.join(impactBlobs, sha);
+
+	if (impactBlobs && !fs.existsSync(file)) {
+		fs.mkdirSync(impactBlobs, { recursive: true });
+		fs.writeFileSync(file, text);
+	}
+};
 
 // Chrome starts helper processes, so killing only the one we spawned leaves renderers and the GPU process behind. Kill the whole tree,
 // and also when this process exits or is interrupted before a test could close its page.
@@ -40,8 +58,11 @@ process.on('exit', killAll);
 
 // Look and feel mode is on by default in the page, and the tests were written for it off, so a saved state that has no "lookandfeel" key gets lookandfeel: false; to start with the
 // page's own default, name the key with the value undefined: { lookandfeel: undefined } (JSON leaves it out).
-// options: { storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'recent' | 'real', prelude?: string (a script that runs first in every document), isolation?: true (the page keeps its default, cross-origin isolated; without it a page is not, see emuosIsolated below) }
+// options: { blank?: true (an empty page of the same server and origin, for a test that only needs a browser: it fetches a file and draws it; no EmuOS, no saved state, and a start that costs a fraction),
+// storage?: object (localStorage.simpleStorage), catalog?: 'fixture' | 'demo' | 'icons' | 'start' | 'big' | 'recent' | 'real', prelude?: string (a script that runs first in every document), isolation?: true (the page keeps its default, cross-origin isolated; without it a page is not, see emuosIsolated below) }
 export async function startPage(options = {}) {
+	// sheets: style sheet id -> its address; used: file -> the style rules ("start-end") that an element matched in any document of the page
+	const impact = impactDir ? { test: testFileOf(new Error().stack), served: new Set(), scripts: new Map(), sheets: new Map(), used: new Map() } : null;
 	const catalog = options.catalog || 'fixture';
 	const catalogs = { fixture: path.join(here, 'fixture-desktop.json'), demo: path.join(here, 'demo-desktop.json'), icons: path.join(here, 'icons-desktop.json'), start: path.join(here, 'start-desktop.json'), big: path.join(here, 'big-desktop.json'), recent: path.join(here, 'recent-desktop.json') };
 	// A catalog with a Recent updates folder (the real one has) opens that window at the start of a visitor who has not closed it with this list. A test is not about that window,
@@ -51,6 +72,13 @@ export async function startPage(options = {}) {
 	const server = http.createServer((req, res) => {
 		const url = new URL(req.url, 'http://x');
 		let file = path.join(root, decodeURIComponent(url.pathname));
+
+		// the empty page (options.blank) is in the folder of EmuOS, so that a file is asked for by the same relative address as from the page
+		if (url.pathname === '/beta/emuos/__blank.html') {
+			res.writeHead(200, { 'Content-Type': 'text/html' });
+			res.end('<!doctype html><title>blank</title>');
+			return;
+		}
 
 		if (catalogs[catalog] && url.pathname === '/beta/emuos/assets/data/desktop.json') {
 			file = catalogs[catalog];
@@ -64,6 +92,11 @@ export async function startPage(options = {}) {
 
 		if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
 			file = path.join(file, 'index.html');
+		}
+
+		// also what was asked for and is not there: a file that is added later changes what the test sees
+		if (impact) {
+			impact.served.add(path.relative(root, file).split(path.sep).join('/'));
 		}
 
 		if (!fs.existsSync(file)) {
@@ -96,6 +129,7 @@ export async function startPage(options = {}) {
 	}
 
 	const url = `http://127.0.0.1:${httpPort}/beta/emuos/index.html`;
+	const blankUrl = `http://127.0.0.1:${httpPort}/beta/emuos/__blank.html`;
 	const pending = new Map();
 	const errors = [];
 	let id = 0;
@@ -193,6 +227,8 @@ export async function startPage(options = {}) {
 			} else {
 				send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
 			}
+		} else if (impact && message.method === 'CSS.styleSheetAdded') {
+			impact.sheets.set(message.params.header.styleSheetId, message.params.header.sourceURL);
 		} else if (message.method === 'Network.requestWillBeSent') {
 			network.inflight++;
 			network.last = Date.now();
@@ -285,9 +321,104 @@ export async function startPage(options = {}) {
 	// Gives the page two animation frames, so synchronous changes from the last action have been drawn.
 	const settle = () => evaluate('new Promise(function (resolve) { requestAnimationFrame(function () { requestAnimationFrame(resolve); }); })');
 
+	// The style rules that an element matched since the last time (Chrome names only the rules that were used, never the others). A delta before a navigation keeps what the
+	// document that is left behind used; stopping the tracking at the end gives the rest. impact.used has, for each style sheet file, the ranges of the used rules.
+	const takeRuleUsage = async (method) => {
+		let rules;
+
+		try { rules = (await send(method, {}, 30000))[method === 'CSS.takeCoverageDelta' ? 'coverage' : 'ruleUsage']; } catch (error) { return false; }
+
+		for (const rule of rules) {
+			const file = sheetFile(impact.sheets.get(rule.styleSheetId));
+
+			if (file && rule.used) {
+				if (!impact.used.has(file)) {
+					impact.used.set(file, []);
+				}
+
+				impact.used.get(file).push({ startOffset: rule.startOffset, endOffset: rule.endOffset });
+			}
+		}
+
+		return true;
+	};
+	const sheetFile = (url) => (url && url.startsWith(`http://127.0.0.1:${httpPort}/`) && /\.css$/.test(new URL(url).pathname) ? decodeURIComponent(new URL(url).pathname).replace(/^\//, '') : '');
+	// the lines of the style sheets that the page loaded, as {sha, lines} like a script's: all but those of rules that no element matched
+	const cssLines = () => {
+		const result = {};
+
+		for (const file of new Set(Array.from(impact.sheets.values()).map(sheetFile).filter(Boolean))) {
+			let text;
+
+			try { text = fs.readFileSync(path.join(root, file), 'utf8'); } catch (error) { continue; }
+
+			const lines = cssUsageToLines(text, impact.used.get(file) || []);
+			const sha = crypto.createHash('sha1').update(text).digest('hex');
+
+			if (lines.length) {
+				result[file] = { sha, lines };
+				keepBlob(sha, text);
+			}
+		}
+
+		return result;
+	};
+
+	// the lines of the scripts that ran since the last time, kept in impact.scripts (a script that was seen in two versions is dropped: it is judged as a whole file)
+	const takeCoverage = async () => {
+		if (!impact) {
+			return;
+		}
+
+		let taken;
+
+		try { taken = (await send('Profiler.takePreciseCoverage', {}, 30000)).result; } catch (error) { return; }
+
+		await takeRuleUsage('CSS.takeCoverageDelta');
+
+		for (const script of taken) {
+			if (!script.url.startsWith(`http://127.0.0.1:${httpPort}/`)) {
+				continue;
+			}
+
+			const file = decodeURIComponent(new URL(script.url).pathname).replace(/^\//, '');
+
+			// the vendored libraries are not edited: a change in one counts as a change in a whole file (they are in "served" all the same)
+			if (!/\.m?js$/.test(file) || /\/libraries\//.test(file)) {
+				continue;
+			}
+
+			let text;
+
+			try { text = fs.readFileSync(path.join(root, file), 'utf8'); } catch (error) { continue; }
+
+			const sha = crypto.createHash('sha1').update(text).digest('hex');
+			const lines = coverageToLines(text, script.functions);
+			const known = impact.scripts.get(file);
+
+			if (known && known.sha !== sha) {
+				impact.scripts.set(file, { sha: null, lines: [] });
+			} else if (known) {
+				known.lines = unionRanges(known.lines.concat(lines));
+			} else {
+				impact.scripts.set(file, { sha, lines });
+				keepBlob(sha, text);
+			}
+		}
+	};
+
 	await send('Page.enable');
 	await send('Runtime.enable');
 	await send('Network.enable');
+
+	if (impact) {
+		await send('Profiler.enable');
+		await send('Profiler.startPreciseCoverage', { callCount: false, detailed: true });
+		await send('DOM.enable');
+		await send('CSS.enable');
+		await send('CSS.startRuleUsageTracking');
+	}
+
 	// the pictures that only decorate (the boot splash and the .ico files of the icons: 6 of the 9 MB of a start) are not loaded. No test looks at them,
 	// the address of an icon is read from the page, and the pictures that tests do look at (svg and png fixtures, ui icons) are not on this list.
 	await send('Network.setBlockedURLs', { urls: ['*/beta/emuos/assets/images/themes/boot/*', '*/beta/emuos/assets/images/icons/desktop/*.ico', '*/beta/emuos/assets/images/icons/lookandfeel/*.ico'] }).catch(() => {});
@@ -358,6 +489,8 @@ export async function startPage(options = {}) {
 			await seed(storage);
 			network.inflight = 0;
 			network.last = Date.now();
+			// what the document that is left behind ran is not in the coverage of the next one
+			await takeCoverage();
 			await send('Page.navigate', { url });
 
 			while (Date.now() - began < timeout) {
@@ -565,6 +698,21 @@ export async function startPage(options = {}) {
 
 			closed = true;
 
+			if (impact) {
+				await takeCoverage();
+
+				const scripts = {};
+
+				// a script of which no line is known to have run says nothing (the coverage may not have been taken): it counts as a whole file
+				impact.scripts.forEach((script, file) => { if (script.sha && script.lines.length) { scripts[file] = script; } });
+
+				// what the last document used; a sheet is left out when the tracking could not be read (it then counts as a whole file)
+				if (await takeRuleUsage('CSS.stopRuleUsageTracking')) {
+					Object.assign(scripts, cssLines());
+				}
+				fs.writeFileSync(path.join(impactDir, `page-${impact.test}-${process.pid}-${++impactPages}.json`), JSON.stringify({ test: impact.test, served: Array.from(impact.served).sort(), scripts }));
+			}
+
 			try { ws.close(); } catch (error) { /* already closed */ }
 
 			if (shared) {
@@ -593,6 +741,13 @@ export async function startPage(options = {}) {
 	};
 
 	try {
+		if (options.blank) {
+			await send('Page.navigate', { url: blankUrl });
+			await waitFor("document.readyState === 'complete' && location.pathname.endsWith('__blank.html')", loadTimeout);
+
+			return page;
+		}
+
 		// the first start also starts Chrome's renderer, so it gets longer than the later loads
 		await page.reload(options.storage || { theme: 'windows-98' });
 	} catch (error) {

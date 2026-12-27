@@ -1,7 +1,9 @@
 // The test reporter of the Look and feel tests (node --test --test-reporter=reporter.mjs, run.mjs does that).
 // Every line carries the time of day and the seconds since the start of the run, every test its duration, and at the end come a table with
 // the time of every file (and how busy the machine was while it ran) and the slowest tests, so that how long things take is on record.
+import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 
 const pad = (number, width = 2) => String(number).padStart(width, '0');
 
@@ -29,11 +31,27 @@ export default async function* reporter(source) {
 	let skipped = 0;
 	let todo = 0;
 
+	// for the runner (run.mjs), which keeps what each file did: how it ended, and how long every test took. It is written whenever a file is done (the next one starts)
+	// and at the end, so that a run that is stopped halfway still leaves what its finished files did.
+	const writeSummary = () => {
+		if (!process.env.LOOKANDFEEL_IMPACT_DIR) {
+			return;
+		}
+
+		const summary = { files: {}, tests: finished.slice() };
+
+		files.forEach((row) => { summary.files[row.name] = { tests: row.tests, failed: row.failed, ms: row.last - row.first }; });
+
+		try { fs.writeFileSync(path.join(process.env.LOOKANDFEEL_IMPACT_DIR, 'results.json'), JSON.stringify(summary)); } catch (error) { /* the run goes on without it */ }
+	};
+
 	const touch = (file) => {
 		const key = shortName(file);
 		let entry = files.get(key);
 
 		if (!entry) {
+			// every file before this one is done
+			writeSummary();
 			entry = { name: key, first: Date.now(), last: Date.now(), cpuFirst: cpuTimes(), cpuLast: cpuTimes(), tests: 0, failed: 0 };
 			files.set(key, entry);
 		}
@@ -63,7 +81,7 @@ export default async function* reporter(source) {
 
 				if (isTodo) { todo++; } else if (type === 'test:fail') { failed++; entry.failed++; } else if (data.skip) { skipped++; } else { passed++; }
 
-				finished.push({ file: entry.name, name: data.name, ms });
+				finished.push({ file: entry.name, name: data.name, ms, result: isTodo ? 'todo' : type === 'test:fail' ? 'failed' : data.skip ? 'skipped' : 'passed' });
 			}
 
 			yield `${stamp()}  ${indent}${mark} ${data.name} (${duration(ms)})\n`;
@@ -90,6 +108,9 @@ export default async function* reporter(source) {
 
 	const total = Date.now() - testsBegan;
 	const rows = Array.from(files.values());
+
+	writeSummary();
+
 	const width = Math.max(...rows.map((row) => row.name.length), 4);
 
 	yield `\n${stamp()}  time per file (from its first to its last test; CPU = how busy the whole machine was meanwhile)\n`;

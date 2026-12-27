@@ -7,6 +7,11 @@ import { startPage } from './harness.mjs';
 
 const emuosFolder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
+// The tests of the logo DRAFTS (the picture drawn from the 2025 PNG, emupedia-logo-v0.svg, compared with that PNG) are not part of a normal run: the page ships emupedia-logo.svg (a copy of v2) and no page loads a draft, only
+// scripts/make-emuos-logo-svg.mjs and a README name them. They run with `run.mjs --drafts`, and by themselves when a draft or that script changes.
+const draftTest = process.env.LOOKANDFEEL_DRAFTS ? test : test.skip;
+
+// (the tests of the logo pictures further down need a browser, not the page: they start an empty one)
 // The art of the Windows Me wallpaper and of the boot screens follows Look and feel mode: EmuOS's own without it, the Windows logo with it. The class that says so
 // (lookandfeel-on on the html element) is checked here together with what the style sheets draw for it; the page script that sets it before start-up is run
 // against a stand-in browser in art.test.mjs.
@@ -238,8 +243,8 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 // looks at how it is drawn). Chrome draws it next to the picture it was drawn from, over white at 256 px: measured, it differs from it by 3.3 of 255 on average (the soft shadow
 // and the blur of the picture are not in the drawing, and the drawing is symmetric where the picture is off by a few px: moved seams and corners, balls of one size, one hub circle;
 // before that it was 2.3), the old vector logo (a sun with a thick black outline) by much more and with a hundred dark pixels or more.
-test('emupedia-logo-v0.svg draws the 2025 logo, as Chrome renders it next to the picture it was drawn from', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg draws the 2025 logo, as Chrome renders it next to the picture it was drawn from', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -293,7 +298,7 @@ test('emupedia-logo-v0.svg draws the 2025 logo, as Chrome renders it next to the
 // picture it was made from, in which the spike at the top lies 14 px from the edge and the spikes at the bottom 116 px from it, so it hung at the top of the canvas. The margins round
 // the ink, as Chrome draws it on a 1024 canvas (a pixel counts when it is more than 15 percent opaque), are the same on the left and the right and above and below, to 2 px.
 test('emupedia-logo.svg has its ink in the middle of its canvas: the same margin on the left and the right, and above and below', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -342,7 +347,7 @@ test('emupedia-logo.svg has its ink in the middle of its canvas: the same margin
 // width of the 1024 picture, in the middle, on nothing. The drawing is put over the picture at the zoom and the place that the ink of the picture gives it, and the two may not differ by 1.5 of
 // 255 or more on average, over white (the picture of another logo, such as the 2025 drawing, differs by 8 or more).
 test('emupedia-logo-1024.png is emupedia-logo.svg as Chrome draws it: the ink 96 percent of the width, in the middle, with the same shapes and colours', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -416,7 +421,7 @@ test('emupedia-logo-1024.png is emupedia-logo.svg as Chrome draws it: the ink 96
 // base is drawn once as it is and once in magenta, and inside the pieces (every pixel within 3 px of it opaque, so the anti-aliased silhouette is left out) the two drawings may
 // not differ by 16 of 255 or more (12 percent of the base showing: the stripes' own overlaps leak up to 6 percent in places, which no eye sees).
 test('emupedia-logo.svg has no seams: the base under the bevel does not show through between two stripes or between the stripes and the face', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -482,8 +487,8 @@ test('emupedia-logo.svg has no seams: the base under the bevel does not show thr
 // left bevel of the top right piece and no pale line along it). The drawing's edges lie a few px off the picture's (the seams are regular, up to 4 px here), and its stripes lie where the picture has them, not
 // where its own edge begins, so the profiles are compared from the later of the two outlines, row by row, the same pixels in both, edge by edge, over 60 or so rows: the mean difference of the colours at depths 1 to 17 px, and for the edge that faces the light the pale line (blue
 // channel high, 6 to 14 px in; the face and the band have none).
-test('emupedia-logo-v0.svg has the bevel profile of the picture across the edges of the gear pieces: its colours, and the pale line along the lit edge', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has the bevel profile of the picture across the edges of the gear pieces: its colours, and the pale line along the lit edge', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -603,8 +608,8 @@ test('emupedia-logo-v0.svg has the bevel profile of the picture across the edges
 // the picture's there, the seams being regular), so the test does not ask for every line: the middle of the strengths, and how many are far under or over the picture's. (The bottom
 // edge of the bar of the "e" is read too since its outline lies 0.7 px lower, where the picture has it, and no longer ends on a half transparent pixel: its pale and dark lines are
 // 1.3 to 1.5 times the picture's at x = 576 and 656, where the picture's red line is weaker than at the tip, so 4 more stand out over 125 percent: 22 at most, not 18.)
-test('emupedia-logo-v0.svg has the thin lines along the foot of its bevels as strong as the picture\'s, the pale ones and the dark ones', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has the thin lines along the foot of its bevels as strong as the picture\'s, the pale ones and the dark ones', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -754,8 +759,8 @@ test('emupedia-logo-v0.svg has the thin lines along the foot of its bevels as st
 // wide at the notch (the face and the outline are not parallel there), and the drawing gave it the same width all along, so the lines of the two edges that meet in the notch did not
 // meet ("we should fix where the lines meet marked in red boxes"). On four rows across that edge the foot of the bevel (where the colour steps up most, going in from the outline)
 // lies as deep in the drawing as in the picture, to 2 px.
-test('emupedia-logo-v0.svg has the bevel of the upper notch edge of the bottom right piece as wide as the picture has it along the whole edge', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has the bevel of the upper notch edge of the bottom right piece as wide as the picture has it along the whole edge', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -815,8 +820,8 @@ test('emupedia-logo-v0.svg has the bevel of the upper notch edge of the bottom r
 // the bottom right piece: "we should fix where the lines meet"). The pale band along the top edge and the one along the arc next to it are one pale L in the picture (they differ by
 // 12 of 255 across the corner line at most), and the drawing had each in the mean colour of its own edge, 24 apart, so the corner line showed. Three points of the corner line (0.7, 0.85 and 1 of the way: with the stripes where the picture has them the
 // outer edge of the pale band lies 0.8 px lower and crosses the pixels at 0.55), and the pixels 2.2 px to either side of each (the drawing's corner line lies a little off the picture's).
-test('emupedia-logo-v0.svg has no step in colour across the corner line where the pale bands of the top edge and the arc of the bottom right piece meet', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has no step in colour across the corner line where the pale bands of the top edge and the arc of the bottom right piece meet', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -874,8 +879,8 @@ test('emupedia-logo-v0.svg has no step in colour across the corner line where th
 // cut into stripes had made it one stripe with the pixels of the face on either side of it, so the drawing had none. Five points along the edge, the profile going in from the outline:
 // the strongest pixel in the last 10 px over the mean of the 4 px that end the profile (the face), the mean over the five points in the drawing at least half of the picture's (both read
 // from the later of the two outlines: the line lies where the picture has it, a pixel of it across two rows of pixels, so it is the half of the picture's strength in the worst places).
-test('emupedia-logo-v0.svg has the pale line along the foot of the slanted edge in the zigzag of the bottom right piece, as the picture has it', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has the pale line along the foot of the slanted edge in the zigzag of the bottom right piece, as the picture has it', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -943,8 +948,8 @@ test('emupedia-logo-v0.svg has the pale line along the foot of the slanted edge 
 // one (reported, with a red box on the notch: "we should fix the areas marked in red"). The two bands met along the corner line with a step of 23 of 255, each in the colour that it has
 // over its whole edge, 33 apart at the notch (more than the 30 that the stripes at a corner are moved towards each other from), against 7 in the picture. Now the end of a band is read from
 // the picture, 1.5 px in from the corner line. Three points of the corner line, and the pixels 2.2 px to either side of each.
-test('emupedia-logo-v0.svg has no step in colour across the corner line at the notch of the left side piece, where the picture has none', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has no step in colour across the corner line at the notch of the left side piece, where the picture has none', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1000,7 +1005,7 @@ test('emupedia-logo-v0.svg has no step in colour across the corner line at the n
 // line goes on over the chamfer: a stub twice as thick as the line, with a step where it ends. Rows of bright yellow (red 235 or more, green 215 or more, blue 40 or less: the pale glow above the line, 0xff 0xdf 0x44, is not the line) in the column
 // of pixels at x = 362 to 370 (over the chamfer) against x = 400 (along the edge).
 test('emupedia-logo.svg has the yellow line along the bottom of the bar as thick on the chamfer at its tip as along the edge', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1049,8 +1054,8 @@ test('emupedia-logo.svg has the yellow line along the bottom of the bar as thick
 // pixel above the picture's: the red line was on row 587 where the picture has it on row 588. (2) The ramp over the chamfer ended in the colour that the band of the bottom edge was
 // measured to have, 0xe6 0x61 0x00, and the band was blended afterwards to 0xe8 0x64 0x00: the corner line between them, 12 px long, showed down the face of the bar. So the red line is on the
 // picture's row at x = 380, 400 and 450 (the row with the most red against green, rows 583 to 592), and across the corner line, at x = 369 and 375 on rows 592 to 598, no channel steps by more than 2.
-test('emupedia-logo-v0.svg has the red line along the bottom of the bar on the picture\'s row, and no line down its face where the chamfer meets the band', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has the red line along the bottom of the bar on the picture\'s row, and no line down its face where the chamfer meets the band', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1107,8 +1112,8 @@ test('emupedia-logo-v0.svg has the red line along the bottom of the bar on the p
 // The foot of the slanted edge of the bar's tip, where its rim meets the rim of the bottom edge (the second red box of "small issues marked in red"): the stripes of the bottom edge run on
 // over the chamfer, and the band's corner lay over the rim of the chamfer in a needle 0.3 px wide and 1.5 px long, orange between two dark brown rims. The tip is drawn 200 times as large
 // (the part x = 370 to 373, y = 600 to 603), and two points of the rim, at (371.3, 601.6) and (371.25, 601.9), are dark brown (green under 0x50, the needle's orange has 0x61).
-test('emupedia-logo-v0.svg has no needle of the band over the rim of the chamfer where it meets the rim of the bottom edge', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has no needle of the band over the rim of the chamfer where it meets the rim of the bottom edge', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1142,8 +1147,8 @@ test('emupedia-logo-v0.svg has no needle of the band over the rim of the chamfer
 // (7): the gold band of the vertical edge ended in a wedge 2.3 px below the straight line from the corner of the piece (270, 420.72) to the corner of the face (288.54, 425.06): the line that the user drew over the corners, "the red line is not followed", into the band of
 // the slanted one, which the picture has up to that line; the thin lines of both edges meet one to one on the ring. The corner is drawn 40 times as large (x = 270 to 290, y = 418 to 428):
 // 0.45 px under the line, from x = 274 to 283, the pixels are the orange band (green under 0xa8: the sliver that the gold band lays 0.6 px across its end line stood out over the triangle at the foot of the corner, a step of 0.6 px in the line), 0.8 px over it the gold of the vertical edge (green over 0xc0).
-test('emupedia-logo-v0.svg has the gold band of the vertical edge end on the straight line to the face corner at the lower left of the top left piece, not below it', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has the gold band of the vertical edge end on the straight line to the face corner at the lower left of the top left piece, not below it', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1186,8 +1191,8 @@ test('emupedia-logo-v0.svg has the gold band of the vertical edge end on the str
 // y = 615 to 625 the first pixel of the notch's band (green under 0xa0) lies within 0.7 px of the line through the first and the last. (2) The white line along the foot of the top edge was
 // 250 of 255 in luminance, where the picture has 233, and the pale line of the arc beside it at the corner 227: the boost that makes a line of one pixel as strong as the picture's, after
 // the profile was sharpened once already, put it 17 over. Its brightest pixel is now within 8 of the arc's, at x = 700, y = 619 to 632, and at 28 degrees round the hub.
-test('emupedia-logo-v0.svg has the band of the notch edge end straight against the top edge, and the foot line of the top edge as bright as the arc\'s', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has the band of the notch edge end straight against the top edge, and the foot line of the top edge as bright as the arc\'s', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1262,7 +1267,7 @@ test('emupedia-logo-v0.svg has the band of the notch edge end straight against t
 // stripes of the two edges) that are 100 of 255 apart or more at a corner now meet: the darker end is moved 85 percent of the way to the brighter. The corner is drawn 50 times as large
 // (x = 518 to 534, y = 812 to 824): the pale line 1.5 px over the corner and the foot line of the slanted edge 3 px along it are within 70 of 255 of each other in every channel.
 test('emupedia-logo.svg has no plug at the inner corner of the left bottom piece, and the pale line of the right one goes on round the corner in a bright foot line', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1310,8 +1315,8 @@ test('emupedia-logo.svg has no plug at the inner corner of the left bottom piece
 // either corner, on five rows the vertical edge's band gives way to the slanted edge's body within 0.3 px of the line from (515, 831.6) to (524, 819.51), the two points in the top edge's
 // pale bands are those bands, and between the two dark stripes at the outer corner of the bottom right piece there is nothing light (0.1 px coordinates rounded their ends 0.07 px apart,
 // and the stripe under them showed there in a speck 0.03 px across).
-test('emupedia-logo-v0.svg has no wedge at the inner corner of the bottom right piece and no gap at the notch of the top right piece, where an edge has a taper', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has no wedge at the inner corner of the bottom right piece and no gap at the notch of the top right piece, where an edge has a taper', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1420,8 +1425,8 @@ test('emupedia-logo-v0.svg has no wedge at the inner corner of the bottom right 
 // (4) At the corner of the right side piece against its ball ("that marked in red box should not exist") the dark band of the arc lay over the band of the straight edge in a thin wedge, 0.3 px
 // thick and 3 px long, because the end sides of the stripes of the two edges were chords of a corner line that is a curve (an arc against a straight edge), two chords 0.27 px apart: the corner
 // lines of arcs are polylines now too, like those of tapered edges, and five points in the wedge have the green of the band (0x65), not of the dark line (0x5f).
-test('emupedia-logo-v0.svg has no hairline in the ring corner of the left bottom piece, one colour either side of the tip of each lower piece, and no spike of the body in the tip of the right one', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has no hairline in the ring corner of the left bottom piece, one colour either side of the tip of each lower piece, and no spike of the body in the tip of the right one', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1496,7 +1501,7 @@ test('emupedia-logo-v0.svg has no hairline in the ring corner of the left bottom
 // end of the rim, not at the corner). At the corner of the top left piece where its arc round the top ball meets the vertical edge at the seam (505, 296.02 to 499.06, 309.81), drawn 100 times
 // as large: on the rows y = 300, 302 and 304 the bright yellow of the arc's band (0xd3 of green) gives way to the orange of the vertical edge's stripes within 0.1 px of that line.
 test('emupedia-logo.svg ends the stripes of the straight edge on the line from the outer corner to the face corner, at the corner of an arc, as drawn over it', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1537,7 +1542,7 @@ test('emupedia-logo.svg ends the stripes of the straight edge on the line from t
 // stroke 1 px wide at one fifth) went on past the end of the rim over the band, a wedge a fifth darker (0xba against 0xd3). Drawn 100 times as large, a point 0.35 px from the hip on the
 // side of the arc's band, 1.8 px from the outer corner along it, is the band's colour: green above 0xc0 at the corner at (505, 296.02), above 0xb8 at the other three.
 test('emupedia-logo.svg has no tooth and no darker wedge beside the end of a rim that ends on the hip', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1574,7 +1579,7 @@ test('emupedia-logo.svg has no tooth and no darker wedge beside the end of a rim
 // part of the end side of the pale band was up to 0.09 px off it: a slit along its end where the slivers of the slanted edge's stripes showed, a yellow dot at its top (0xb2 of green against
 // the band's 0xe9). Drawn 100 times as large: the point (414.45, 511.65) is in the rim, 0.06 px left of where the rims meet, and (415.6, 517.2) is 0.05 px right of the line, in the pale band.
 test('emupedia-logo.svg has no wedge of the top band over the rim and no slit beside the pale band at the upper left corner of the bar', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1610,8 +1615,8 @@ test('emupedia-logo.svg has no wedge of the top band over the rim and no slit be
 // place where the corner lines bend, and the end of that overlap ran along the shallow line between the two bends: the pixel at (736, 423) was dark red, 0x52 of green, against the
 // band's 0x6c in the picture (now that the corner line is straight, from the corner of the piece to the corner of its face, it runs at y = 421.9 there, and the red line begins along it in a point; the probes are three pixels over it in the band, at (738, 420), (741, 419) and (744, 418)). (2) The upper edge of the notch of the bottom right piece and the edge below it, two bands 31 apart where the stripes at a corner are moved towards each
 // other from 30 apart, met along a level line with a step of 18 of 255 against 5 in the picture, at x = 770 and 774, 4.4 px over and under the corner line.
-test('emupedia-logo-v0.svg has no tooth at the corner of the dark red line of the top right piece, and no step in the band across the corner line at the notch of the bottom right piece', async (t) => {
-	const page = await startPage();
+draftTest('emupedia-logo-v0.svg has no tooth at the corner of the dark red line of the top right piece, and no step in the band across the corner line at the notch of the bottom right piece', async (t) => {
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 
@@ -1654,7 +1659,7 @@ test('emupedia-logo-v0.svg has no tooth at the corner of the dark red line of th
 // The 360 degree GIFs of the logo (scripts/make-emuos-logo-gif.mjs; gif.test.mjs reads every frame back with a reader of its own): Chrome has to read them too, with their 200
 // frames, their size and the clear background, which is what a page that shows them gets.
 test('emupedia-logo-360-transparent.gif and emupedia-logo-xmas-360-transparent.gif: Chrome reads 200 frames of 512 px with a clear background, and the logo has a hat only in the second', async (t) => {
-	const page = await startPage();
+	const page = await startPage({ blank: true });
 
 	t.after(() => page.close());
 

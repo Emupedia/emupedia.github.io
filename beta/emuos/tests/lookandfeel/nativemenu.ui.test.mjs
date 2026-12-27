@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startPage, sleep } from './harness.mjs';
+import { startPage } from './harness.mjs';
 
 // The first right click is for EmuOS: its context menu opens and the browser's own menu does not. A right click while an EmuOS context menu is open is for the browser: its own menu opens
 // (the click is not cancelled) and the EmuOS menu closes. The click is a mousedown, a mouseup and a contextmenu event, as the browser sends them; a contextmenu event that nothing cancelled
@@ -37,7 +37,7 @@ const leftClick = (page, point) => page.eval(`(function (x, y) {
 }(${point.x}, ${point.y}))`);
 // how many EmuOS context menus are open
 const open = async (page) => {
-	await sleep(150);
+	await page.settle();
 
 	return page.eval("$('ul.ui-contextmenu:visible').filter(function () { return $(this).parents('.ui-contextmenu').length === 0; }).length");
 };
@@ -116,31 +116,30 @@ test('a right click opens the EmuOS menu; another while it is open gives the bro
 
 		assert.equal(click.contextmenu, false);
 	});
-});
 
-test('the same for the menu of a folder window: the second right click is the browser\'s', async (t) => {
-	const page = await startPage({ storage: { theme: 'windows-98' } });
+	await t.test('the same for the menu of a folder window: the second right click is the browser\'s', async (t) => {
+		await page.reload({ theme: 'windows-98' });
 
-	t.after(() => page.close());
-	await page.run("$('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === 'Fixture Folder'; }).first().trigger('dblclick')");
-	await page.waitFor("$('.emuos-folder-window .emuos-folder-item').length > 0");
+		await page.run("$('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === 'Fixture Folder'; }).first().trigger('dblclick')");
+		await page.waitFor("$('.emuos-folder-window .emuos-folder-item').length > 0");
 
-	const first = await rightClick(page, await centre(page, '.emuos-folder-window .emuos-folder-item'));
+		const first = await rightClick(page, await centre(page, '.emuos-folder-window .emuos-folder-item'));
 
-	assert.equal(first.contextmenu, false, 'the first right click: the folder menu of EmuOS');
-	assert.equal(await open(page), 1);
+		assert.equal(first.contextmenu, false, 'the first right click: the folder menu of EmuOS');
+		assert.equal(await open(page), 1);
 
-	// the empty part of the same folder, far from the menu: a place where the folder's own menu would open
-	const corner = await page.eval(`(function () {
-		var r = $('.emuos-folder-window .emuos-folder-items').first().get(0).getBoundingClientRect();
+		// the empty part of the same folder, far from the menu: a place where the folder's own menu would open
+		const corner = await page.eval(`(function () {
+			var r = $('.emuos-folder-window .emuos-folder-items').first().get(0).getBoundingClientRect();
 
-		return { x: Math.round(r.right - 30), y: Math.round(r.bottom - 30) };
-	}())`);
+			return { x: Math.round(r.right - 30), y: Math.round(r.bottom - 30) };
+		}())`);
 
-	assert.equal(await page.eval(`$(document.elementFromPoint(${corner.x}, ${corner.y})).closest('.emuos-folder-items').length`), 1, 'the corner is in the folder, not in the menu');
+		assert.equal(await page.eval(`$(document.elementFromPoint(${corner.x}, ${corner.y})).closest('.emuos-folder-items').length`), 1, 'the corner is in the folder, not in the menu');
 
-	const second = await rightClick(page, corner);
+		const second = await rightClick(page, corner);
 
-	assert.equal(second.contextmenu, true, 'the second: the browser menu');
-	assert.equal(await open(page), 0);
+		assert.equal(second.contextmenu, true, 'the second: the browser menu');
+		assert.equal(await open(page), 0);
+	});
 });

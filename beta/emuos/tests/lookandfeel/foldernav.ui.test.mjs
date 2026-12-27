@@ -31,12 +31,12 @@ const press = async (page, selector) => {
 	}())`);
 
 	await page.clickPointer(point.x, point.y);
-	await page.sleep(350);
+	await page.settle();
 };
 
 const openItem = async (page, name) => {
 	await page.run(`$('.emuos-folder-window').first().find('.emuos-folder-item').filter(function () { return $(this).find('span').first().text() === ${JSON.stringify(name)}; }).first().trigger('dblclick')`);
-	await page.sleep(500);
+	await page.settle();
 };
 
 const openConsoleGames = async (page) => {
@@ -141,7 +141,7 @@ test('the arrows beside Back and Forward list the places the window has been, an
 
 	await t.test('picking the second one goes to Nintendo (NES), and Forward then lists the places after it', async () => {
 		await page.run("$('.emuos-folder-history-item').eq(1).trigger('click')");
-		await page.sleep(350);
+		await page.settle();
 
 		const now = await state(page);
 

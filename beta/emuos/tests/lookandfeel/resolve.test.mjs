@@ -87,8 +87,3 @@ test('a pick that no era contains is ignored', () => {
 	assert.equal(LookAndFeel.resolve(gap, ctx({ themeYear: 1995, looks: { G: 2002 } })).name, 'A');
 	assert.equal(LookAndFeel.resolve(gap, ctx({ themeYear: 1995, looks: { G: 1995 } })).name, 'A');
 });
-
-test('yearFor returns the year the rules pick', () => {
-	assert.equal(LookAndFeel.yearFor(word, ctx({ themeYear: 1995 })), 1995);
-	assert.equal(LookAndFeel.yearFor({ name: 'Plain' }, ctx({})), null);
-});

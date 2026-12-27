@@ -1,3 +1,6 @@
 # written by run.mjs: the output of the last run with times, and one line per run
 last-run.log
 run-history.log
+
+# the map of what each test uses (written by run.mjs) and the old versions of scripts it compares with
+.impact/

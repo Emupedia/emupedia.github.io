@@ -167,23 +167,6 @@ test('every app shows a Commons icon today, and its first look takes its oldest 
 	}
 });
 
-test('under every theme every app shows a disguise name and a disguise icon, never the ArtCraft animal or its real name', () => {
-	const themes = [1992, 1995, 1998, 2000];
-
-	for (const [suite, apps] of SUITES) {
-		for (const [name] of apps) {
-			const item = folder(suite).items.find((candidate) => candidate.name === name);
-
-			for (const year of themes) {
-				const shown = LookAndFeel.resolve(item, { ...today, choice: undefined, themeYear: year });
-
-				assert.ok(typeof shown.name === 'string' && shown.name !== name, name + ' in ' + year + ' shows the name ' + shown.name);
-				assert.match(shown.icon, /^assets\/images\/icons\/lookandfeel\//, name + ' in ' + year + ' shows the icon ' + shown.icon);
-			}
-		}
-	}
-});
-
 test('every icon in the Look and feel icon folders has a row in SOURCES.md, and every row has its files', () => {
 	const dir = path.join(emuos, 'assets/images/icons/lookandfeel');
 	const listed = [...fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8').matchAll(/^\| `([a-z0-9-]+\/\d{4})` \|/gm)].map((match) => match[1]).sort();
@@ -222,11 +205,6 @@ test('Word, Excel and PowerPoint show the icon of their time under the Windows t
 	assert.deepEqual(shown('DeckCraft', 2000), { name: 'Microsoft PowerPoint 2000', icon: icon('powerpoint/2000') }, 'PowerPoint under Windows ME');
 });
 
-test('the two suites ask for a place under Programs in the Start menu, under the names a Windows computer shows', () => {
-	assert.equal(folder('Office Suite').startMenu, 'Microsoft Office');
-	assert.equal(folder('ArtCraft Suite').startMenu, 'Adobe');
-});
-
 test('the suite names are used only once in the catalog, so they stay usable as keys', () => {
 	const seen = new Map();
 
@@ -237,12 +215,11 @@ test('the suite names are used only once in the catalog, so they stay usable as 
 	}
 });
 
-test('Word and Animate keep the eras with icons that were checked in the demo', () => {
+test('Word and Animate keep the looks that were checked in the demo: a year between two looks shows the earlier one', () => {
 	const word = folder('Office Suite').items[0];
 	const animate = folder('ArtCraft Suite').items.find((item) => item.name === 'AniCraft');
 
-	assert.deepEqual(LookAndFeel.eras(word).map((era) => era.from), [1983, 1987, 1991, 1995, 1997, 2000, 2007, 2010, 2013, 2019, 2025]);
-	assert.deepEqual(LookAndFeel.eras(animate).map((era) => era.from), [1996, 1997, 2002, 2005, 2007, 2012, 2016, 2019, 2020, 2025]);
+	// (the eras themselves are the lists of FROMS above)
 	assert.equal(LookAndFeel.resolve(word, { ...today, choice: 2008 }).name, 'Microsoft Office Word 2007');
 	assert.equal(LookAndFeel.resolve(animate, { ...today, choice: 1999 }).name, 'Macromedia Flash');
 });

@@ -34,7 +34,9 @@ const choose = async (page, ...menu) => {
 	await page.chooseMenu(...menu);
 };
 
-test('the desktop shows the Windows 95 folders under the Windows 95 theme, and the plain ones under the others, with the mode off, and in the era that was chosen', async (t) => {
+// One page for all of it (the real catalog): each part loads it again with its own saved state. What an era is for each theme is told in iconeras.test.mjs without a page, so here the pages ask
+// it for the cases that tell the code from the table: the theme that gets the nearest era (3.1), the plain ones, the mode off, and a chosen era.
+test('the desktop and the windows show the Windows 95 folders under the Windows 95 theme and the plain ones under the others, with the mode off, and in the era that was chosen; a theme switch redraws them', async (t) => {
 	const page = await startPage({ catalog: 'real', storage: { theme: 'windows-95', lookandfeel: true } });
 
 	t.after(() => page.close());
@@ -52,19 +54,14 @@ test('the desktop shows the Windows 95 folders under the Windows 95 theme, and t
 		assert.equal(await desktopIcon(page, RECENT), ICONS + 'lookandfeel/recent-updates/1995.ico');
 		assert.equal(await desktopIcon(page, 'Incomplete Games'), ICONS + 'lookandfeel/folder-gray/1995.ico');
 		assert.equal(await desktopIcon(page, 'Emupedia TV'), ICONS + 'lookandfeel/emupedia-tv/1995.ico');
-
-		await page.reload({ theme: 'windows-3', lookandfeel: false });
-		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico', 'with the mode off: the plain one');
 	});
 
-	await t.test('Windows 98 and Windows ME: the plain ones', async () => {
-		for (const theme of ['windows-98', 'windows-me']) {
-			await page.reload({ theme, lookandfeel: true });
-			assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico', theme);
-			assert.equal(await desktopIcon(page, RECENT), ICONS + 'desktop/recent-updates.ico', theme);
-			assert.equal(await desktopIcon(page, 'Incomplete Games'), ICONS + 'desktop/folder-gray.ico', theme);
-			assert.equal(await desktopIcon(page, 'Emupedia TV'), ICONS + 'desktop/emupedia-tv.ico', theme);
-		}
+	await t.test('Windows 98: the plain ones', async () => {
+		await page.reload({ theme: 'windows-98', lookandfeel: true });
+		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico');
+		assert.equal(await desktopIcon(page, RECENT), ICONS + 'desktop/recent-updates.ico');
+		assert.equal(await desktopIcon(page, 'Incomplete Games'), ICONS + 'desktop/folder-gray.ico');
+		assert.equal(await desktopIcon(page, 'Emupedia TV'), ICONS + 'desktop/emupedia-tv.ico');
 	});
 
 	await t.test('Windows 95 with the mode off: the plain ones', async () => {
@@ -79,14 +76,9 @@ test('the desktop shows the Windows 95 folders under the Windows 95 theme, and t
 		await page.reload({ theme: 'windows-95', lookandfeel: true, lookandfeelYear: 'default' });
 		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico');
 	});
-});
 
-test('a folder window under Windows 95: the title bar, the address bar and the side panel', async (t) => {
-	const page = await startPage({ catalog: 'real', storage: { theme: 'windows-95', lookandfeel: true } });
-
-	t.after(() => page.close());
-
-	await t.test('Similar OS (a plain folder) has the open Windows 95 folder in its header, and Recent Updates its own icon', async () => {
+	await t.test('a folder window under Windows 95: Similar OS (a plain folder) has the open Windows 95 folder in its header, and Recent Updates its own icon', async () => {
+		await page.reload({ theme: 'windows-95', lookandfeel: true });
 		await open(page, SIMILAR);
 		assert.deepEqual(await windowIcons(page), { title: ICONS + 'lookandfeel/folder-open/1995.ico', address: ICONS + 'lookandfeel/folder-open/1995.ico', panel: ICONS + 'lookandfeel/folder-open/1995.ico' });
 
@@ -94,27 +86,25 @@ test('a folder window under Windows 95: the title bar, the address bar and the s
 		await open(page, RECENT);
 		assert.deepEqual(await windowIcons(page), { title: ICONS + 'lookandfeel/recent-updates/1995.ico', address: ICONS + 'lookandfeel/recent-updates/1995.ico', panel: ICONS + 'lookandfeel/recent-updates/1995.ico' });
 	});
-});
 
-test('switching the theme redraws the folders: the desktop, and the header of a window that stays open', async (t) => {
-	const page = await startPage({ catalog: 'real', storage: { theme: 'windows-98', lookandfeel: true } });
+	await t.test('switching the theme redraws the folders: the desktop, and the header of a window that stays open', async () => {
+		await page.reload({ theme: 'windows-98', lookandfeel: true });
+		await open(page, SIMILAR);
 
-	t.after(() => page.close());
-	await open(page, SIMILAR);
+		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico');
+		assert.deepEqual(await windowIcons(page), { title: ICONS + 'desktop/folder-open.ico', address: ICONS + 'desktop/folder-open.ico', panel: ICONS + 'desktop/folder-open.ico' });
 
-	assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico');
-	assert.deepEqual(await windowIcons(page), { title: ICONS + 'desktop/folder-open.ico', address: ICONS + 'desktop/folder-open.ico', panel: ICONS + 'desktop/folder-open.ico' });
+		await choose(page, 'Themes', 'Windows 95');
+		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'lookandfeel/folder/1995.ico', 'the desktop');
+		assert.deepEqual(await windowIcons(page), { title: ICONS + 'lookandfeel/folder-open/1995.ico', address: ICONS + 'lookandfeel/folder-open/1995.ico', panel: ICONS + 'lookandfeel/folder-open/1995.ico' }, 'the open window');
 
-	await choose(page, 'Themes', 'Windows 95');
-	assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'lookandfeel/folder/1995.ico', 'the desktop');
-	assert.deepEqual(await windowIcons(page), { title: ICONS + 'lookandfeel/folder-open/1995.ico', address: ICONS + 'lookandfeel/folder-open/1995.ico', panel: ICONS + 'lookandfeel/folder-open/1995.ico' }, 'the open window');
+		await choose(page, 'Themes', 'Windows 98');
+		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico', 'back: the desktop');
+		assert.deepEqual(await windowIcons(page), { title: ICONS + 'desktop/folder-open.ico', address: ICONS + 'desktop/folder-open.ico', panel: ICONS + 'desktop/folder-open.ico' }, 'back: the open window');
 
-	await choose(page, 'Themes', 'Windows 98');
-	assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico', 'back: the desktop');
-	assert.deepEqual(await windowIcons(page), { title: ICONS + 'desktop/folder-open.ico', address: ICONS + 'desktop/folder-open.ico', panel: ICONS + 'desktop/folder-open.ico' }, 'back: the open window');
-
-	await choose(page, 'Themes', 'Windows 95');
-	await choose(page, 'Themes', 'Look and feel mode');
-	assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico', 'the mode switched off under Windows 95: the plain folder');
-	assert.deepEqual(await windowIcons(page), { title: ICONS + 'desktop/folder-open.ico', address: ICONS + 'desktop/folder-open.ico', panel: ICONS + 'desktop/folder-open.ico' }, 'and the open window');
+		await choose(page, 'Themes', 'Windows 95');
+		await choose(page, 'Themes', 'Look and feel mode');
+		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'desktop/folder.ico', 'the mode switched off under Windows 95: the plain folder');
+		assert.deepEqual(await windowIcons(page), { title: ICONS + 'desktop/folder-open.ico', address: ICONS + 'desktop/folder-open.ico', panel: ICONS + 'desktop/folder-open.ico' }, 'and the open window');
+	});
 });

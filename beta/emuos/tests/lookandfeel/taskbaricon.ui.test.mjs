@@ -44,35 +44,33 @@ test('a window opened under Windows 3.1, which has no app icon in its title bar,
 
 	// the title bar keeps the plain control box of Windows 3.1: the icon is for the taskbar only
 	assert.equal(await page.eval("$('.iframe[data-lookandfeel-key=\"WordCraft\"]').window('option', 'icons.main')"), '', 'the title bar has no app icon');
-});
 
-test('a window opened under Windows 95 has the icon on its taskbar button, under every theme and when the theme changes', async (t) => {
-	const page = await startPage({ storage: { theme: 'windows-95', lookandfeel: true } });
+	await t.test('a window opened under Windows 95 has the icon on its taskbar button, under every theme and when the theme changes', async (t) => {
+		await page.reload({ theme: 'windows-95', lookandfeel: true });
 
-	t.after(() => page.close());
+		await launch(page);
+		await assertIcon(page, 'windows-95');
 
-	await launch(page);
-	await assertIcon(page, 'windows-95');
+		for (const theme of ['windows-98', 'windows-me', 'basic', 'windows-3']) {
+			await t.test('the room the icon has under ' + theme, async () => {
+				await page.useTheme(theme);
+				await assertIcon(page, theme);
+			});
+		}
 
-	for (const theme of ['windows-98', 'windows-me', 'basic', 'windows-3']) {
-		await t.test('the room the icon has under ' + theme, async () => {
-			await page.useTheme(theme);
-			await assertIcon(page, theme);
+		await t.test('the icon stays when the theme is changed to Windows 3.1 and back with the Themes menu', async () => {
+			await page.useTheme('windows-95');
+			await page.openDesktopMenu();
+			await page.chooseMenu('Themes', 'Windows 3.1');
+			await page.waitFor("$('html').hasClass('theme-windows-3')");
+			await page.settle();
+			await assertIcon(page, 'changed to Windows 3.1');
+
+			await page.openDesktopMenu();
+			await page.chooseMenu('Themes', 'Windows 95');
+			await page.waitFor("$('html').hasClass('theme-windows-95')");
+			await page.settle();
+			await assertIcon(page, 'changed back to Windows 95');
 		});
-	}
-
-	await t.test('the icon stays when the theme is changed to Windows 3.1 and back with the Themes menu', async () => {
-		await page.useTheme('windows-95');
-		await page.openDesktopMenu();
-		await page.chooseMenu('Themes', 'Windows 3.1');
-		await page.waitFor("$('html').hasClass('theme-windows-3')");
-		await page.settle();
-		await assertIcon(page, 'changed to Windows 3.1');
-
-		await page.openDesktopMenu();
-		await page.chooseMenu('Themes', 'Windows 95');
-		await page.waitFor("$('html').hasClass('theme-windows-95')");
-		await page.settle();
-		await assertIcon(page, 'changed back to Windows 95');
 	});
 });

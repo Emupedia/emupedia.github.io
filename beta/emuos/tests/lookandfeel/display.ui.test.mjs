@@ -99,8 +99,9 @@ test('Look and feel display', async (t) => {
 		await page.reload({ ...on95, lookandfeelYear: 'abc', lookandfeelLooks: 'x' });
 		assert.equal(byName(await page.desktopIcons(), 'WordCraft').label, 'Microsoft Word 95');
 
-		// the mode is on by default: only a stored false turns it off, a stored value that is not a boolean is the default
-		for (const junk of ['yes', 'no', 0, null, [], {}]) {
+		// the mode is on by default: only a stored false turns it off, a stored value that is not a boolean is the default (a string that is true as a condition, and the two
+		// values that are false as a condition and are not false: the other junk is the same case as these, and the page script that sets the class at start is run on ten values in art.test.mjs)
+		for (const junk of ['yes', 0, null]) {
 			await page.reload({ theme: 'windows-95', lookandfeel: junk });
 			assert.equal(byName(await page.desktopIcons(), 'WordCraft').label, 'Microsoft Word 95', JSON.stringify(junk));
 		}

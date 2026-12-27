@@ -92,61 +92,58 @@ test('Open on an icon that is a link to another tab follows the link, as a click
 
 	assert.deepEqual(await page.eval('window.opened'), [['https://github.com/Emupedia/emupedia.github.io/', '_blank']]);
 	assert.equal(await windows(), before, 'no window of EmuOS for it');
-});
 
-// The right click lands on the picture of the icon or on its name, the parts an item is made of: Open is of the item, not of the part under the pointer (in a folder window Open did nothing)
-const PARTS = { picture: 'i', name: 'span' };
-const titles = (page) => page.eval("$('.emuos-folder-window').map(function () { return $(this).closest('.emuos-window').find('.ui-dialog-title').first().text(); }).get()");
-const openFolderIcon = async (page, name) => {
-	await page.run(`$('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === ${JSON.stringify(name)}; }).first().trigger('dblclick')`);
-	await page.waitFor("$('.emuos-folder-window .emuos-folder-item').length > 0");
-};
-const closeAll = async (page) => {
-	await page.run("$('.emuos-window > .ui-dialog-content').each(function () { $(this).window('close'); })");
-	await page.waitFor("$('.emuos-window:visible').length === 0");
-};
+	// The right click lands on the picture of the icon or on its name, the parts an item is made of: Open is of the item, not of the part under the pointer (in a folder window Open did nothing)
+	const PARTS = { picture: 'i', name: 'span' };
+	const titles = (page) => page.eval("$('.emuos-folder-window').map(function () { return $(this).closest('.emuos-window').find('.ui-dialog-title').first().text(); }).get()");
+	const openFolderIcon = async (page, name) => {
+		await page.run(`$('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === ${JSON.stringify(name)}; }).first().trigger('dblclick')`);
+		await page.waitFor("$('.emuos-folder-window .emuos-folder-item').length > 0");
+	};
+	const closeAll = async (page) => {
+		await page.run("$('.emuos-window > .ui-dialog-content').each(function () { $(this).window('close'); })");
+		await page.waitFor("$('.emuos-window:visible').length === 0");
+	};
+	await t.test('Open in the menu works wherever on the item the right click was', async (t) => {
+		await page.reload(storage);
 
-test('Open in the menu works wherever on the item the right click was', async (t) => {
-	const page = await startPage({ catalog: 'real', storage });
+		for (const [part, selector] of Object.entries(PARTS)) {
+			await t.test('a game in a folder window, on its ' + part, async () => {
+				await closeAll(page);
+				await openFolderIcon(page, 'Windows Games');
+				await page.rightClickSelector('.emuos-folder-window .emuos-folder-item:contains("Minesweeper Classic") ' + selector);
+				await page.chooseMenu('Open');
+				await page.waitFor("$('iframe[id=\"Minesweeper Classic\"]').length === 1", 4000);
+			});
 
-	t.after(() => page.close());
+			await t.test('a folder in a folder window, on its ' + part + ': Open goes into it, Explore opens it in another window', async () => {
+				await closeAll(page);
+				await openFolderIcon(page, 'Console Games');
+				await page.rightClickSelector('.emuos-folder-window .emuos-folder-item:contains("Arcade") ' + selector);
+				await page.chooseMenu('Open');
+				await page.waitFor("$('.emuos-folder-window').closest('.emuos-window').find('.ui-dialog-title').first().text() === 'Arcade'", 4000);
+				assert.deepEqual(await titles(page), ['Arcade']);
 
-	for (const [part, selector] of Object.entries(PARTS)) {
-		await t.test('a game in a folder window, on its ' + part, async () => {
-			await closeAll(page);
-			await openFolderIcon(page, 'Windows Games');
-			await page.rightClickSelector('.emuos-folder-window .emuos-folder-item:contains("Minesweeper Classic") ' + selector);
-			await page.chooseMenu('Open');
-			await page.waitFor("$('iframe[id=\"Minesweeper Classic\"]').length === 1", 4000);
-		});
+				await closeAll(page);
+				await openFolderIcon(page, 'Console Games');
+				await page.rightClickSelector('.emuos-folder-window .emuos-folder-item:contains("Arcade") ' + selector);
+				await page.chooseMenu('Explore');
+				await page.waitFor("$('.emuos-folder-window').length === 2", 4000);
+				assert.deepEqual((await titles(page)).sort(), ['Arcade', 'Console Games']);
+			});
 
-		await t.test('a folder in a folder window, on its ' + part + ': Open goes into it, Explore opens it in another window', async () => {
-			await closeAll(page);
-			await openFolderIcon(page, 'Console Games');
-			await page.rightClickSelector('.emuos-folder-window .emuos-folder-item:contains("Arcade") ' + selector);
-			await page.chooseMenu('Open');
-			await page.waitFor("$('.emuos-folder-window').closest('.emuos-window').find('.ui-dialog-title').first().text() === 'Arcade'", 4000);
-			assert.deepEqual(await titles(page), ['Arcade']);
+			await t.test('an icon and a folder on the desktop, on the ' + part, async () => {
+				await closeAll(page);
+				await page.rightClickSelector('a.emuos-desktop-icon:contains("Winamp") ' + selector);
+				await page.chooseMenu('Open');
+				await page.waitFor("$('iframe[id=\"Winamp\"]').length === 1", 4000);
 
-			await closeAll(page);
-			await openFolderIcon(page, 'Console Games');
-			await page.rightClickSelector('.emuos-folder-window .emuos-folder-item:contains("Arcade") ' + selector);
-			await page.chooseMenu('Explore');
-			await page.waitFor("$('.emuos-folder-window').length === 2", 4000);
-			assert.deepEqual((await titles(page)).sort(), ['Arcade', 'Console Games']);
-		});
-
-		await t.test('an icon and a folder on the desktop, on the ' + part, async () => {
-			await closeAll(page);
-			await page.rightClickSelector('a.emuos-desktop-icon:contains("Winamp") ' + selector);
-			await page.chooseMenu('Open');
-			await page.waitFor("$('iframe[id=\"Winamp\"]').length === 1", 4000);
-
-			await closeAll(page);
-			await page.rightClickSelector('a.emuos-desktop-icon:contains("DOS Games") ' + selector);
-			await page.chooseMenu('Open');
-			await page.waitFor("$('.emuos-folder-window .emuos-folder-item').length > 0", 4000);
-			assert.deepEqual(await titles(page), ['DOS Games']);
-		});
-	}
+				await closeAll(page);
+				await page.rightClickSelector('a.emuos-desktop-icon:contains("DOS Games") ' + selector);
+				await page.chooseMenu('Open');
+				await page.waitFor("$('.emuos-folder-window .emuos-folder-item').length > 0", 4000);
+				assert.deepEqual(await titles(page), ['DOS Games']);
+			});
+		}
+	});
 });

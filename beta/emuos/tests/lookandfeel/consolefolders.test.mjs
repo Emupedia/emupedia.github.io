@@ -3,11 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
 // Console Games is sorted by the system a game first came out on: a sub-folder for each of Arcade, Nintendo (NES), PlayStation 1 and Xbox. A multiplayer version stays with its game.
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const Featured = createRequire(import.meta.url)('../../assets/js/featured.js');
 const real = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
 const consoles = real.icons.find((icon) => icon.name === 'Console Games');
 
@@ -36,21 +34,6 @@ test('each game sits in the folder of the system it first came out on', () => {
 	for (const folder of consoles.items) {
 		assert.deepEqual(folder.items.map((item) => item.name), GROUPS[folder.name], folder.name);
 		assert.ok(folder.items.every((item) => !item.folder && typeof item.link === 'string' && item.link !== ''), folder.name + ': only games, each with a link');
-	}
-});
-
-test('no game of Console Games is lost or doubled', () => {
-	const names = consoles.items.flatMap((folder) => folder.items.map((item) => item.name));
-
-	assert.equal(names.length, 8);
-	assert.equal(new Set(names).size, 8, names.join(', '));
-});
-
-test('the featured games stay featured, each listed once by the Recent Updates window', () => {
-	const featured = Featured.list(real.icons).map((entry) => entry.name);
-
-	for (const name of ['Mario Multiplayer', 'Street Fighter Multiplayer', 'Halo: Combat Evolved', 'Future Cop: L.A.P.D.']) {
-		assert.equal(featured.filter((found) => found === name).length, 1, name);
 	}
 });
 

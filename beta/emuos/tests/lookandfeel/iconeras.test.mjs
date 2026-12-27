@@ -93,5 +93,5 @@ test('the real catalog: the folder, the open folder and Recent Updates look like
 		assert.equal(LookAndFeel.iconFor(real.iconEras, key, at({ themeYear: themes['windows-95'], enabled: false })), key, key + ' with the mode off');
 	}
 
-	assert.deepEqual(LookAndFeel.validate(real, { iconExists: (file) => fs.existsSync(path.join(emuos, file)) }), []);
+	// (that the catalog as a whole is valid, with its icon files, is validate.test.mjs)
 });

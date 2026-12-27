@@ -84,18 +84,6 @@ test('icons come from the best file the catalog lists: svg, then ico, then png',
 		assert.ok(byName(await page.desktopIcons(), 'EraApp').iconUrl.endsWith('assets/images/icons/desktop/folder.ico'));
 	});
 
-	await t.test('a catalog without a list of formats keeps working: every icon is an ico', async () => {
-		await page.close();
+	// (a catalog without a list of formats keeps every icon an .ico: that is Icons.url with no list, in iconformats.test.mjs; every page test of the fixture catalog shows .ico icons)
 
-		const plain = await startPage({ catalog: 'fixture', storage: on95 });
-
-		try {
-			const icons = await plain.desktopIcons();
-
-			assert.ok(icons.length > 0 && icons.every((icon) => icon.iconUrl.endsWith('.ico')), icons.map((icon) => icon.iconUrl).join(' | '));
-			assert.deepEqual(plain.errors, []);
-		} finally {
-			await plain.close();
-		}
-	});
 });

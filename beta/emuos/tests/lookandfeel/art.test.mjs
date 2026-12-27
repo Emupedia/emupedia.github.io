@@ -263,7 +263,14 @@ test('every picture the boot screens, the wallpapers, the Start button and the S
 // The EmuOS Windows 3.1 boot card stands in for an 8-colour picture of 1992: pixelated, a few colours, edges that are there or not (no anti-aliasing, no soft
 // shadows, no half-transparent pixels). Only that card is pixelated: the other EmuOS pictures (Start button, Start menu banners, wallpaper logo) are smooth. The
 // card is read here and its colours are counted.
+// A picture does not change while the tests run and several tests read the same one (the 1024 px logo three times), so it is read once. The colours and the half-transparent pixels
+// take a pass over every pixel and only three tests ask for them: they are worked out when asked for.
+const pngs = new Map();
 const readPng = (file) => {
+	if (pngs.has(file)) {
+		return pngs.get(file);
+	}
+
 	const buffer = fs.readFileSync(file);
 	const chunks = {};
 	let width = 0;
@@ -296,24 +303,44 @@ const readPng = (file) => {
 	const stride = Math.ceil(width * bits / 8);
 	const bpp = Math.max(1, bits / 8);
 	const raw = zlib.inflateSync(Buffer.concat(data));
-	const rows = [];
-	let previous = Buffer.alloc(stride);
+	// every row, unfiltered, one after the other in one array (the filter of a row is the same for all its bytes: the work is chosen once per row, not once per byte)
+	const image = new Uint8Array(stride * height);
 
 	for (let y = 0; y < height; y++) {
 		const filter = raw[y * (stride + 1)];
-		const row = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+		const from = y * (stride + 1) + 1;
+		const row = y * stride;
+		const above = row - stride;
 
 		for (let i = 0; i < stride; i++) {
-			const a = i >= bpp ? row[i - bpp] : 0;
-			const b = previous[i];
-			const c = i >= bpp ? previous[i - bpp] : 0;
-			const paeth = () => { const pa = Math.abs(b - c); const pb = Math.abs(a - c); const pc = Math.abs(a + b - 2 * c); return pa <= pb && pa <= pc ? a : pb <= pc ? b : c; };
+			const x = raw[from + i];
+			const a = i >= bpp ? image[row + i - bpp] : 0;
+			const b = y > 0 ? image[above + i] : 0;
+			let add = 0;
 
-			row[i] = (row[i] + [0, a, b, (a + b) >> 1, paeth()][filter]) & 255;
+			if (filter === 1) {
+				add = a;
+			} else if (filter === 2) {
+				add = b;
+			} else if (filter === 3) {
+				add = (a + b) >> 1;
+			} else if (filter === 4) {
+				const c = y > 0 && i >= bpp ? image[above + i - bpp] : 0;
+				const pa = Math.abs(b - c);
+				const pb = Math.abs(a - c);
+				const pc = Math.abs(a + b - 2 * c);
+
+				add = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+			}
+
+			image[row + i] = (x + add) & 255;
 		}
+	}
 
-		rows.push(row);
-		previous = row;
+	const rows = [];
+
+	for (let y = 0; y < height; y++) {
+		rows.push(image.subarray(y * stride, (y + 1) * stride));
 	}
 
 	const pixel = (x, y) => {
@@ -328,26 +355,38 @@ const readPng = (file) => {
 
 		return type === 6 ? [row[x * 4], row[x * 4 + 1], row[x * 4 + 2], row[x * 4 + 3]] : [row[x * 3], row[x * 3 + 1], row[x * 3 + 2], 255];
 	};
-	const colors = new Set();
-	const partial = [];
+	let scanned = null;
+	const scan = () => {
+		if (!scanned) {
+			const colors = new Set();
+			const partial = [];
 
-	for (let y = 0; y < height; y++) {
-		for (let x = 0; x < width; x++) {
-			const [r, g, b, a] = pixel(x, y);
+			for (let y = 0; y < height; y++) {
+				for (let x = 0; x < width; x++) {
+					const [r, g, b, a] = pixel(x, y);
 
-			if (a === 0) {
-				continue;
+					if (a === 0) {
+						continue;
+					}
+
+					colors.add((r << 16 | g << 8 | b).toString(16).padStart(6, '0'));
+
+					if (a < 255 && partial.length < 3) {
+						partial.push([x, y, a]);
+					}
+				}
 			}
 
-			colors.add((r << 16 | g << 8 | b).toString(16).padStart(6, '0'));
-
-			if (a < 255 && partial.length < 3) {
-				partial.push([x, y, a]);
-			}
+			scanned = { colors: [...colors], partial };
 		}
-	}
 
-	return { width, height, pixel, colors: [...colors], partial };
+		return scanned;
+	};
+	const png = { width, height, pixel, get colors() { return scan().colors; }, get partial() { return scan().partial; } };
+
+	pngs.set(file, png);
+
+	return png;
 };
 
 test('the EmuOS Windows 3.1 card keeps the pixelated look of the original: few colours, no half-transparent pixels', () => {
@@ -960,6 +999,10 @@ const logoFolder = path.join(emuos, 'assets/images/logos/emupedia');
 const V0 = 'new/emupedia-logo-v0.svg'; // the drawing of the 2025 picture (scripts/make-emuos-logo-svg.mjs without a flag): what the tests of the picture's own features run on
 const CHOSEN = 'new/emupedia-logo-v2.svg'; // logos/emupedia/emupedia-logo.svg is a copy of the version that was chosen
 const LOGO_FILES = [V0, 'new/emupedia-logo-v2.svg', 'new/emupedia-logo-v3.svg', 'new/emupedia-logo-v4.svg', 'new/emupedia-logo-v5.svg', 'emupedia-logo.svg']; // (the versions with some features of the old logo or its geometry, the drawing and its copy that was chosen: the tests of their geometry run on all)
+const SHIPPED_LOGO = 'emupedia-logo.svg';
+// The tests of the logo DRAFTS (emupedia-logo-v0..v5.svg; the loops below run on the shipped file only) are not part of a normal run: the page ships emupedia-logo.svg (a copy of v2) and no page loads a draft, only
+// scripts/make-emuos-logo-svg.mjs and a README name them. They run with `run.mjs --drafts`, and by themselves when a draft or that script changes.
+const draftTest = process.env.LOOKANDFEEL_DRAFTS ? test : test.skip;
 const LOGO_SIZES = [16, 24, 32, 48, 58, 64, 72, 96, 114, 128, 144, 152, 168, 180, 192, 256, 512, 1024];
 const logoFile = (size) => path.join(logoFolder, `emupedia-logo-${size}.png`);
 
@@ -1244,7 +1287,7 @@ test('emupedia-logo.svg is clean geometry: straight lines, circular arcs and cir
 // crystal and ball, so that is where the symmetry is looked for: each of those shapes has a mirror image among the others (or is its own: the top crystal and the top ball are on the
 // line), except the four pieces the "e" cuts differently: the side and the bottom piece on the left, the one with the bar and the one with the mouth on the right. The inner arcs of
 // the gear (five pieces have one) are arcs of one circle, centred on the line.
-test('emupedia-logo-v0.svg is mirror symmetric: the pieces, crystals and balls come in mirrored pairs, only the four pieces that the "e" cuts differently are not, and the gear has one hub', () => {
+draftTest('emupedia-logo-v0.svg is mirror symmetric: the pieces, crystals and balls come in mirrored pairs, only the four pieces that the "e" cuts differently are not, and the gear has one hub', () => {
 	const AXIS = 510;
 	const HUB = { x: 510, y: 567.5, r: 163.5 };
 	const svg = fs.readFileSync(path.join(logoFolder, V0), 'utf8');
@@ -1824,7 +1867,7 @@ test('emupedia-logo.svg ends all three crystals in an arc round their ball, the 
 // like it is for the example", the example being the right ball, where the piece at the bottom right wraps the ball). Before, the pieces under the top ball had a V-shaped valley, the
 // side piece a straight tooth and the bottom piece a gentle arc of radius 185 beside the left ball. Round the top ball: the crystal and the two top pieces; round the left ball: the hook,
 // the side piece and the bottom piece; round the right ball: the hook and the piece at the bottom right, whose notch carries the tooth.
-test('emupedia-logo-v0.svg shows every ball in a round hollow: the pieces and the crystal beside it end in arcs of one circle round it', () => {
+draftTest('emupedia-logo-v0.svg shows every ball in a round hollow: the pieces and the crystal beside it end in arcs of one circle round it', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, V0), 'utf8');
 	const base = svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1];
 	const balls = [[510, 227.2], [207.3, 767], [812.7, 767]];
@@ -1855,7 +1898,7 @@ test('emupedia-logo-v0.svg shows every ball in a round hollow: the pieces and th
 // The stripes of a bevel are quadrilaterals along an edge. Moved inward to the depth of its stripes, a short edge between sharp corners goes right through itself (the tip of the bar
 // of the "e" is a chamfer of 23 px, and its stripes 18 px deep) and its stripes turn into bow-ties, two triangles that overlap the stripes of the edges next to them (reported: "where
 // the lines overlap in the middle they overlap strangely"). So no four-cornered line shape in the file crosses itself.
-for (const name of LOGO_FILES) test(`${name} has no bow-tie stripes: a stripe along an edge never crosses itself`, () => {
+for (const name of LOGO_FILES) (name === SHIPPED_LOGO || process.env.LOOKANDFEEL_DRAFTS ? test : test.skip)(`${name} has no bow-tie stripes: a stripe along an edge never crosses itself`, () => {
 	const svg = fs.readFileSync(path.join(logoFolder, name), 'utf8');
 	const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 	const crosses = (p1, p2, p3, p4) => turn(p1, p2, p3) * turn(p1, p2, p4) < 0 && turn(p3, p4, p1) * turn(p3, p4, p2) < 0;
@@ -1893,9 +1936,9 @@ const simplified = (points) => {
 // hole 0.02 px wide between two shapes, through which the base of the bevel showed as a hairline in a renderer that does not cover it (the one in an editor's preview, not Chrome's, which
 // shows the faintest line too, at a high zoom). A hole is a point 0.004 px off a side of a shape that no shape covers, with a covered point 0.06 px further on the same side: the outline of
 // the logo has none (nothing is covered beyond it), the old drawing had 4 places of them.
-for (const name of LOGO_FILES) test(`${name} has no hairline hole between the shapes of its bevels`, () => {
+for (const name of LOGO_FILES) (name === SHIPPED_LOGO || process.env.LOOKANDFEEL_DRAFTS ? test : test.skip)(`${name} has no hairline hole between the shapes of its bevels`, () => {
 	const svg = fs.readFileSync(path.join(logoFolder, name), 'utf8');
-	const ridge = (fill) => fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\s\S]*?</linearGradient>`)) || [''])[0]);
+	const ridge = (fill) => fill.startsWith('url(#') && /stop-opacity/.test((svg.match(new RegExp(`<linearGradient id="${fill.slice(5, -1)}"[\\s\\S]*?</linearGradient>`)) || [''])[0]);
 	// (the arcs are flattened into chords of 1 px, 0.002 px off the circle: a path is lines and arcs, and the numbers of an arc are not corners)
 	const flatten = (d) => {
 		const polys = [];
@@ -2002,7 +2045,7 @@ const cornersOf = (d) => [...d.split('M').filter(Boolean)[0].matchAll(/([LAZ]?)(
 // and the bands of both edges end on one straight line from the outer corner V to the corner of the face F, the "hip" (reported with a red line from V to F: "the red line is not followed",
 // "the red line is very thin but it should be followed"). Each such stripe has its end side on the line (0.02 px off it), and the end sides of the four wide bands follow one another from the
 // first band, near the corner, to F, each starting on the line where the one before ends or earlier: no step, no wedge of another colour between them.
-test('emupedia-logo-v0.svg ends the bands of the corners with a bend and two colours on one straight line from the outer corner to the corner of the face', () => {
+draftTest('emupedia-logo-v0.svg ends the bands of the corners with a bend and two colours on one straight line from the outer corner to the corner of the face', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, V0), 'utf8');
 	const shapes = [...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
 
@@ -2054,7 +2097,7 @@ const outerSidesOf = (pieces, joined) => {
 // images: the two corners on the hub that a seam leaves, one on each side, are 5 px either side of the radius and their middle is on it (the crystals are the old ones: "the arrows now are very different,
 // copy them from old version", the reply to a first try that put their tips on the radii). (5) "the sides marked by red lines should be same size": on each side the vertical outer side of the top piece, from the top of its tooth to the
 // seam, and the slanted outer side of the piece at the side, from the seam to its tip, are one length, as in the old logo (117 and 116 px of its 1200).
-test('emupedia-logo-v2.svg has the bar of the "e" joined to the piece at the side and a wider mouth than the seams', () => {
+draftTest('emupedia-logo-v2.svg has the bar of the "e" joined to the piece at the side and a wider mouth than the seams', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'new/emupedia-logo-v2.svg'), 'utf8');
 	const pieces = [...svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1].matchAll(/<path d="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
 	const onHub = (c) => Math.abs(Math.hypot(c[0] - 510, c[1] - 567.5) - 163.5) < 0.05;
@@ -2122,7 +2165,7 @@ test('emupedia-logo-v2.svg has the bar of the "e" joined to the piece at the sid
 // visible slanted side, 162 px: "too pointy ... they should follow red lines", with the line of the vertical side and the line of the slanted side drawn on, on both sides, to where they cross
 // (in the seam, below the seam corner of the top piece): chosen from three ways to read it, "Lower tooth, sides meet at crossing". So the line of the vertical side, from the top of the tooth,
 // and the line of the slanted side, from the tip, are one length to their crossing, 144 px, the tooth 12 px above the tooth of emupedia-logo.svg. The seams are radial through the hub as in v2.
-test('emupedia-logo-v3.svg has the lines of the vertical side of the top pieces and of the slanted side of the piece at the side one length to where they cross', () => {
+draftTest('emupedia-logo-v3.svg has the lines of the vertical side of the top pieces and of the slanted side of the piece at the side one length to where they cross', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'new/emupedia-logo-v3.svg'), 'utf8');
 	const pieces = [...svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1].matchAll(/<path d="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
 	const joined = pieces.filter((corners) => Math.min(...corners.map((c) => c[0])) < 220 && Math.max(...corners.map((c) => c[0])) > 800);
@@ -2148,7 +2191,7 @@ test('emupedia-logo-v3.svg has the lines of the vertical side of the top pieces 
 // pieces as they are (the tooth at y = 292.35), and the outline of the piece at the side: from the seam, on the line of the vertical side of the top piece (x = 270, 750), a straight side down
 // and out to a tip, a straight side back in to a notch (a reflex corner) and one down and out again to the tooth at the ball; on the right the second side goes down to the line of the bottom
 // edge of the bar instead, where the bar ends and the arm begins. The marks were measured on the picture: the tip (211.2, 494), the notch (283.9, 578.2) and the end of the bar (778.7, 603).
-test('emupedia-logo-v4.svg has the outline of the piece at the side that was marked in green: seam, tip, notch, ball, and the end of the bar on the right', () => {
+draftTest('emupedia-logo-v4.svg has the outline of the piece at the side that was marked in green: seam, tip, notch, ball, and the end of the bar on the right', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, 'new/emupedia-logo-v4.svg'), 'utf8');
 	const pieces = [...svg.match(/<g fill="#[0-9a-f]{6}">([\s\S]*?)<\/g>/)[1].matchAll(/<path d="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
 	const joined = pieces.filter((corners) => Math.min(...corners.map((c) => c[0])) < 220 && Math.max(...corners.map((c) => c[0])) > 800);
@@ -2189,7 +2232,7 @@ test('emupedia-logo-v4.svg has the outline of the piece at the side that was mar
 // design: one hub, six seams that are radii of it 60 degrees apart, an outer ring from which the teeth rise, three balls on the radii at 90, 210 and 330 degrees and three crystals, one shape
 // turned by 120 degrees, whose tips lie on the same radii. The old file is symmetric to a few px (its right half differs from the mirror image of its left by up to 5 px), so the drawing takes
 // the left half and mirrors it. Its scale puts the hub of the old logo (164.5 of 1200) on the hub of this drawing (163.5).
-test('emupedia-logo-v5.svg has the geometry of emupedia-logo-old.svg, mirrored: its corners, six radial seams, three balls and three crystals on the radii', () => {
+draftTest('emupedia-logo-v5.svg has the geometry of emupedia-logo-old.svg, mirrored: its corners, six radial seams, three balls and three crystals on the radii', () => {
 	const old = fs.readFileSync(path.join(logoFolder, 'old/emupedia-logo-old.svg'), 'utf8');
 	const svg = fs.readFileSync(path.join(logoFolder, 'new/emupedia-logo-v5.svg'), 'utf8');
 	const shift = Number(old.match(/translate\(0 (\d+)\)/)[1]); // (the old file is centred by a move of its drawing, see its first group)
@@ -2269,7 +2312,7 @@ test('emupedia-logo-v5.svg has the geometry of emupedia-logo-old.svg, mirrored: 
 // edges, the outline, meet on one line from the outer corner to the inner corner, a single straight side that both have (reported with red boxes on the tips of the side pieces and the
 // crystals: "a darker triangle", "a light triangle inside the tip", "a jag in the inner side of the outline"). The inner corner is the meeting of the two inner lines, and was the end of a
 // bent line for the straight edge and another point for the arc: a triangle of the one colour over the other, 0.2 px2, that a renderer which shows thin shapes draws as a notch.
-test('emupedia-logo-v0.svg has the outline of an arc and a straight edge meet in one line, with one inner corner', () => {
+draftTest('emupedia-logo-v0.svg has the outline of an arc and a straight edge meet in one line, with one inner corner', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, V0), 'utf8');
 	const shapes = [...svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"\/>/g)].map(([, d]) => cornersOf(d));
 
@@ -2440,7 +2483,7 @@ test('emupedia-logo.svg draws the thin lines at the foot of the bevel as one lin
 // bottom edge as they were, 17 px of the dark band with its two foot lines, so that a dark wedge stood over the red line, where the picture has the yellow. Now the bevel of the chamfer is
 // a rim and a band as deep as its face corner allows (8 to 16 px, measured to the corners of the face: shallower the edge of the face turns round and the neighbouring bands are squeezed, the first try with a bevel of 4 px
 // moved the red line of the bottom edge from 14 px above its outline to 9), in a ramp from the yellow of the foot line at the tip to the colour of the band.
-test('emupedia-logo-v0.svg ends the bar of the "e" in a chamfer with a yellow glow at the tip, and leaves the lines of the bottom edge where the picture has them', () => {
+draftTest('emupedia-logo-v0.svg ends the bar of the "e" in a chamfer with a yellow glow at the tip, and leaves the lines of the bottom edge where the picture has them', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, V0), 'utf8');
 	const [a, b] = [[371.5, 603], [355.2, 584.9]]; // the chamfer
 	const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -2517,7 +2560,7 @@ test('emupedia-logo.svg lets the dark lines at the foot of the bevel go on round
 // stripes ended an edge a pixel late, with a pixel of the face as a margin, or two or three late, with the fading of the pale line in it, so that its dark line lay 3 or 4 px from the
 // foot against 2 px on the next edge, and the two lines ended against stripes of different colours at the corner. Measured from the inner side of the dark stripe to the foot (the inner
 // side of the last stripe) on the two edges; the difference was 1.0 at the first corner and 2.0 at the second.
-test('emupedia-logo-v0.svg has the thin lines at the foot of two edges that meet at a corner as wide a run on both, at three corners', () => {
+draftTest('emupedia-logo-v0.svg has the thin lines at the foot of two edges that meet at a corner as wide a run on both, at three corners', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, V0), 'utf8');
 	const quads = bevelQuadsIn(svg);
 	// the stripes of the edge from a to b of the outline (inward: the unit direction into the piece), from the outline in, each with the depth of its inner side
@@ -2562,7 +2605,7 @@ test('emupedia-logo-v0.svg has the thin lines at the foot of two edges that meet
 // 12 px of it, as one more stripe, with a ramp of colour of its own along it, and it showed as a pale block with edges against the face fill where the picture has the face. The picture
 // has a dark band of 6 to 8 px there and then the face. The stripes of that edge (paths of 3 to 6 corners that lie wholly at the tip, arcs included: the corners are the ends of the
 // lines and the arcs) reach 22 px from the outline in the old drawing, 11 in the new.
-test('emupedia-logo-v0.svg ends the bevel of the short bottom edge at the tip of the left side piece where the picture has the face', () => {
+draftTest('emupedia-logo-v0.svg ends the bevel of the short bottom edge at the tip of the left side piece where the picture has the face', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, V0), 'utf8');
 	const [a, b] = [[212.9, 698.2], [245.1, 709.3]];
 	const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -2589,7 +2632,7 @@ test('emupedia-logo-v0.svg ends the bevel of the short bottom edge at the tip of
 // face, the line that the user drew over the corners, "the red line is not followed"; the rim, drawn over them, ends along the bisector where the two outlines are one colour, so that they
 // make one outline, and on the straight line too where they differ: the vertical edge's outline is mustard and the slanted one's orange at 270, 420.7, a side of 2.9 px that lies on the line,
 // with no spike beyond it. The limit was 2.2 when every rim ended along the bisector.)
-test('emupedia-logo-v0.svg has no rim stripe ending in a long tip at the outline corners of the two top pieces', () => {
+draftTest('emupedia-logo-v0.svg has no rim stripe ending in a long tip at the outline corners of the two top pieces', () => {
 	const svg = fs.readFileSync(path.join(logoFolder, V0), 'utf8');
 	const quads = bevelQuadsIn(svg);
 	const corners = [[270, 420.7], [368.9, 484.9], [750, 420.7], [651.1, 484.9]];

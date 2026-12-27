@@ -25,6 +25,16 @@ const until = async (page, expression, timeout = 25000) => {
 	throw new Error('timed out waiting for: ' + expression);
 };
 
+// Goes to another address and waits until the new document is there, not for a time: the old one is marked, and the mark is missing from the new one.
+const go = async (page, statement) => {
+	await page.eval('window.__old = true');
+	await page.eval(statement);
+	await until(page, '!window.__old');
+};
+
+// How long a page that is expected NOT to change is watched, after it has started: a worker that took over late would reload it within that time.
+const quiet = 700;
+
 test('cross-origin isolation is on by default, and ?coi=0 and ?coi=1 turn it off and on', async (t) => {
 	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true });
 
@@ -37,10 +47,10 @@ test('cross-origin isolation is on by default, and ?coi=0 and ?coi=1 turn it off
 		assert.equal(await page.eval("localStorage.getItem('emuosIsolated')"), null, 'nothing is kept unless a choice was made');
 	});
 
-	await t.test('the next visit is isolated at once', async () => {
-		await page.eval('location.href = location.pathname');
-		await sleep(1500);
-		await until(page, `window.crossOriginIsolated === true && ${desktop}`);
+	await t.test('the next visit is isolated at once: the first document of it is, with no second load', async () => {
+		await go(page, 'location.href = location.pathname');
+		assert.equal(await page.eval('window.crossOriginIsolated'), true, 'the worker answers the very first request of the visit');
+		await until(page, desktop);
 	});
 
 	await t.test('?coi=0: the worker is dropped, the page is not isolated, and the choice is kept for the next visit', async () => {
@@ -48,9 +58,9 @@ test('cross-origin isolation is on by default, and ?coi=0 and ?coi=1 turn it off
 		await until(page, `window.crossOriginIsolated === false && !navigator.serviceWorker.controller && localStorage.getItem('emuosIsolated') === '0' && ${desktop}`);
 		assert.equal(await page.eval('navigator.serviceWorker.getRegistrations().then(function (list) { return list.length; })'), 0, 'no worker is left');
 
-		await page.eval('location.href = location.pathname');
-		await sleep(2500);
+		await go(page, 'location.href = location.pathname');
 		await until(page, desktop);
+		await sleep(quiet);
 		assert.equal(await page.eval('window.crossOriginIsolated'), false, 'still off');
 	});
 
@@ -67,15 +77,14 @@ test('a browser that cannot mark a frame credentialless is not isolated unless i
 	const registrations = 'navigator.serviceWorker.getRegistrations().then(function (list) { return list.length; })';
 
 	t.after(() => page.close());
-	await sleep(2500);
 	await until(page, desktop);
+	await sleep(quiet);
 	assert.equal(await page.eval('window.crossOriginIsolated'), false, 'not isolated by default');
 	assert.equal(await page.eval(registrations), 0, 'no worker');
 
 	// a visit from before this left the worker: it is dropped
 	await page.eval("navigator.serviceWorker.register('/coi-sw.js', { scope: '/' }).then(function () { return navigator.serviceWorker.ready.then(function () { return true; }); })");
-	await page.eval('location.href = location.pathname');
-	await sleep(1500);
+	await go(page, 'location.href = location.pathname');
 	await until(page, `window.crossOriginIsolated === false && ${desktop}`);
 	await until(page, `${registrations}.then(function (count) { return count === 0; })`);
 
@@ -88,41 +97,15 @@ test('the harness keeps a page out of isolation unless the test asks for it', as
 	const page = await startPage({ storage: { theme: 'windows-98' } });
 
 	t.after(() => page.close());
-	await sleep(2500);
+	await sleep(quiet);
 	assert.equal(await page.eval('window.crossOriginIsolated'), false);
 	assert.equal(await page.eval('!!navigator.serviceWorker.controller'), false);
 	assert.equal(await page.eval("localStorage.getItem('emuosIsolated')"), '0');
 });
 
-test('the worker covers the site, but only EmuOS is made isolated at the top of a tab: another page of the site is left as it is', async (t) => {
-	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true });
-
-	t.after(() => page.close());
-	await until(page, `window.crossOriginIsolated === true && !!navigator.serviceWorker.controller && ${desktop}`);
-	assert.equal(await page.eval('navigator.serviceWorker.getRegistrations().then(function (list) { return list.map(function (r) { return r.scope.replace(location.origin, ""); }).join(); })'), '/', 'one worker, with the scope of the site');
-
-	await page.eval("location.href = '/404.html'");
-	await until(page, "location.pathname === '/404.html' && document.readyState === 'complete'");
-	assert.equal(await page.eval('window.crossOriginIsolated'), false, 'a page outside the folder of EmuOS has no headers from the worker');
-});
-
-test('the worker of the first version, which covered only the folder of EmuOS, is dropped on the next visit and the one of the site stays', async (t) => {
-	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true });
-
-	t.after(() => page.close());
-	await until(page, `window.crossOriginIsolated === true && !!navigator.serviceWorker.controller && ${desktop}`);
-
-	// the first version registered its worker with the scope of the folder, and that is what a visitor of the live site has: the same file, registered narrower, stands in for it
-	await page.eval("navigator.serviceWorker.register('/coi-sw.js', { scope: '/beta/emuos/' }).then(function (r) { return navigator.serviceWorker.ready.then(function () { return true; }); })");
-	await until(page, "navigator.serviceWorker.getRegistrations().then(function (list) { return list.length === 2; })");
-
-	await page.eval('location.href = location.pathname');
-	await sleep(1500);
-	await until(page, `navigator.serviceWorker.getRegistrations().then(function (list) { return list.length === 1 && list[0].scope === location.origin + '/'; })`);
-	await until(page, `window.crossOriginIsolated === true && ${desktop}`);
-});
-
-test('in an isolated page a frame of another site shows only when it is credentialless, and a page of this site always', async (t) => {
+// One isolated page for what is about the worker of the site and the frames it makes possible: the frames first (they go with the next load), then the old worker, and the page
+// outside the folder of EmuOS last (it leaves EmuOS).
+test('the worker of the site: frames of this site and of other sites, the worker of the first version, and the pages outside EmuOS', async (t) => {
 	// 127.0.0.2 is another origin than 127.0.0.1, which the harness's server has; the page it serves says that it has loaded
 	const other = http.createServer((request, response) => {
 		response.writeHead(200, { 'Content-Type': 'text/html' });
@@ -133,10 +116,10 @@ test('in an isolated page a frame of another site shows only when it is credenti
 	t.after(() => other.close());
 
 	const page = await startPage({ storage: { theme: 'windows-98' }, isolation: true });
+	const isolated = `window.crossOriginIsolated === true && !!navigator.serviceWorker.controller && ${desktop}`;
 
 	t.after(() => page.close());
-	await sleep(1500);
-	await until(page, `window.crossOriginIsolated === true && ${desktop}`);
+	await until(page, isolated);
 
 	// adds a frame and tells whether it showed: a page of another site says so by a message, a page of this site is read
 	const frame = (src, credentialless) => page.eval(`new Promise(function (resolve) {
@@ -158,7 +141,7 @@ test('in an isolated page a frame of another site shows only when it is credenti
 	const origin = await page.eval('location.origin');
 	const site = `http://127.0.0.2:${other.address().port}/`;
 
-	await t.test('a frame of another site does not show without the attribute, and shows with it', async () => {
+	await t.test('in an isolated page a frame of another site does not show without the attribute, and shows with it', async () => {
 		assert.equal(await frame(site, false), false, 'without credentialless the other site would have to send the headers');
 		assert.equal(await frame(site, true), true, 'credentialless');
 	});
@@ -166,5 +149,23 @@ test('in an isolated page a frame of another site shows only when it is credenti
 	await t.test('a page of this site shows, inside the folder of EmuOS or outside it (the games of the site): the worker, which covers the site, adds the headers to what a frame loads', async () => {
 		assert.equal(await frame(origin + '/beta/emuos/manifest.webmanifest', false), true, 'inside');
 		assert.equal(await frame(origin + '/404.html', false), true, 'outside');
+	});
+
+	await t.test('the worker of the first version, which covered only the folder of EmuOS, is dropped on the next visit and the one of the site stays', async () => {
+		// the first version registered its worker with the scope of the folder, and that is what a visitor of the live site has: the same file, registered narrower, stands in for it
+		await page.eval("navigator.serviceWorker.register('/coi-sw.js', { scope: '/beta/emuos/' }).then(function (r) { return navigator.serviceWorker.ready.then(function () { return true; }); })");
+		await until(page, "navigator.serviceWorker.getRegistrations().then(function (list) { return list.length === 2; })");
+
+		await go(page, 'location.href = location.pathname');
+		await until(page, `navigator.serviceWorker.getRegistrations().then(function (list) { return list.length === 1 && list[0].scope === location.origin + '/'; })`);
+		await until(page, `window.crossOriginIsolated === true && ${desktop}`);
+	});
+
+	await t.test('the worker covers the site, but only EmuOS is made isolated at the top of a tab: another page of the site is left as it is', async () => {
+		assert.equal(await page.eval('navigator.serviceWorker.getRegistrations().then(function (list) { return list.map(function (r) { return r.scope.replace(location.origin, ""); }).join(); })'), '/', 'one worker, with the scope of the site');
+
+		await page.eval("location.href = '/404.html'");
+		await until(page, "location.pathname === '/404.html' && document.readyState === 'complete'");
+		assert.equal(await page.eval('window.crossOriginIsolated'), false, 'a page outside the folder of EmuOS has no headers from the worker');
 	});
 });

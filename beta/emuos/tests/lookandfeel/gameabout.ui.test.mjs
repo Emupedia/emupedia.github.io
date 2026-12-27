@@ -54,126 +54,6 @@ const dialog = (page) => page.eval(`(function () {
 
 const chooseTab = (page, label) => page.run(`$('.emuos-window-type-help:visible [role="tab"]').filter(function () { return $(this).text() === ${JSON.stringify(label)}; }).trigger('click')`);
 
-test('the About dialog of a game has two tabs: General information and Legal disclaimer', async (t) => {
-	const page = await startPage({ catalog: 'real', storage });
-
-	t.after(() => page.close());
-	await openItem(page, 'DOS Games', 'Doom 1');
-	await openAbout(page, 'Doom 1');
-
-	const general = await dialog(page);
-
-	assert.deepEqual(general.tabs, ['General information', 'Legal disclaimer']);
-	assert.deepEqual(general.chosen, ['General information']);
-	assert.ok(general.shown.includes('Copy Link') && general.shown.includes('github.com/id-Software') && !general.shown.includes(DISCLAIMER), general.shown.slice(0, 300));
-
-	await chooseTab(page, 'Legal disclaimer');
-
-	const legal = await dialog(page);
-
-	assert.deepEqual(legal.chosen, ['Legal disclaimer']);
-	assert.ok(legal.shown.startsWith(DISCLAIMER), 'the text begins at once, the tab is its heading: ' + legal.shown.slice(0, 100));
-	assert.ok(!legal.shown.includes('Copy Link'), 'the credits are not shown');
-	assert.equal(legal.height, general.height, 'the dialog keeps its height');
-
-	await chooseTab(page, 'General information');
-	assert.deepEqual((await dialog(page)).chosen, ['General information']);
-});
-
-test('the arrow keys move between the tabs', async (t) => {
-	const page = await startPage({ catalog: 'real', storage });
-
-	t.after(() => page.close());
-	await openItem(page, 'DOS Games', 'Doom 1');
-	await openAbout(page, 'Doom 1');
-
-	for (const [key, label] of [['ArrowRight', 'Legal disclaimer'], ['ArrowLeft', 'General information']]) {
-		await page.run(`(function () { var tab = $('.emuos-window-type-help:visible [role="tab"][aria-selected="true"]')[0]; tab.focus(); tab.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true })); }())`);
-
-		assert.deepEqual((await dialog(page)).chosen, [label], key);
-		assert.equal(await page.eval('document.activeElement.textContent'), label, key + ': the chosen tab has the focus');
-	}
-});
-
-// (the disclaimer was added to the icons on the desktop only, so no game in a folder had it)
-test('an entry in a folder has its disclaimer, once, as an icon on the desktop does', async (t) => {
-	const page = await startPage({ catalog: 'real', storage });
-	const abandoned = /no longer works on modern computer hardware/;
-	const count = (about) => about.split(DISCLAIMER).length - 1;
-
-	t.after(() => page.close());
-	await openItem(page, 'DOS Games', 'Doom 1');
-
-	const doom1 = await aboutOf(page, 'Doom 1');
-
-	assert.equal(count(doom1), 1, 'Doom 1');
-	assert.match(doom1, abandoned, 'Doom 1 asks for the disclaimer of abandoned software');
-
-	await openItem(page, 'Windows Games', 'Doom 3');
-
-	const doom3 = await aboutOf(page, 'Doom 3');
-
-	assert.equal(count(doom3), 1, 'Doom 3');
-	assert.doesNotMatch(doom3, abandoned, 'Doom 3 asks for the plain disclaimer');
-
-	await openIcon(page, 'Notepad');
-	assert.equal(count(await aboutOf(page, 'Notepad')), 1, 'Notepad, an icon on the desktop');
-});
-
-test('an entry without a disclaimer has no tabs', async (t) => {
-	const page = await startPage({ storage });
-
-	t.after(() => page.close());
-	await openIcon(page, 'Plain App');
-	await openAbout(page, 'Plain App');
-
-	const about = await dialog(page);
-
-	assert.deepEqual(about.tabs, []);
-	assert.ok(about.shown.includes('Real credits for Plain App'), about.shown);
-});
-
-// (Windows 3.1 has rules of its own for the content of a window)
-for (const theme of ['windows-98', 'windows-3']) {
-	test('the About dialog of a game is inside a short screen under ' + theme + ': what does not fit scrolls', async (t) => {
-		const page = await startPage({ catalog: 'real', storage: { theme } });
-
-		t.after(() => page.close());
-		await page.resize(1000, 400);
-		await openItem(page, 'DOS Games', 'Doom 1');
-		await openAbout(page, 'Doom 1');
-
-		const room = await page.eval(`(function () {
-			var content = $('.emuos-window-type-help:visible')[0];
-			var frame = $(content).closest('.emuos-window')[0].getBoundingClientRect();
-
-			return { top: Math.round(frame.top), bottom: Math.round(frame.bottom), floor: Math.round($('.taskbar')[0].getBoundingClientRect().top), scrolls: content.scrollHeight > content.clientHeight && getComputedStyle(content).overflowY === 'auto' };
-		}())`);
-
-		assert.ok(room.top >= 0 && room.bottom <= room.floor + 1, `the dialog is on the screen ${JSON.stringify(room)}`);
-		assert.ok(room.scrolls, `the text that does not fit scrolls ${JSON.stringify(room)}`);
-	});
-}
-
-// The frame of the dialog holds all of its text: its height was fixed when it opened, smaller than the text grew to, and the bottom was cut off ("the bottom of the About dialog seems always cut-off")
-for (const theme of ['windows-95', 'windows-98', 'windows-me', 'basic', 'windows-3']) {
-	test('the About dialog of a game is not cut off at the bottom under ' + theme, async (t) => {
-		const page = await startPage({ catalog: 'real', storage: { theme } });
-
-		t.after(() => page.close());
-		await openItem(page, 'Windows Games', 'SkiFree');
-		await openAbout(page, 'SkiFree');
-
-		const cut = await page.eval(`(function () {
-			var content = $('.emuos-window-type-help:visible')[0];
-
-			return Math.round(content.getBoundingClientRect().bottom - $(content).closest('.emuos-window')[0].getBoundingClientRect().bottom);
-		}())`);
-
-		assert.ok(cut <= 0, `the text goes ${cut} px below the frame of the dialog`);
-	});
-}
-
 // The Share Link is the foot of the About dialog: the link at the left, Copy Link at the right, under the credits (of General information, when there are tabs)
 const foot = (page) => page.eval(`(function () {
 	var content = $('.emuos-window-type-help:visible')[0];
@@ -194,28 +74,145 @@ const foot = (page) => page.eval(`(function () {
 	};
 }())`);
 
-test('the Share Link is at the foot of General information: the link at the left, Copy Link at the right', async (t) => {
+// One page for the tests of the real catalog and one for the fixture catalog: a test starts from a clean page by loading it again with its saved state (a start of a new page, with its
+// own browser context and server, costs about twice as much, and these were 11 of them)
+test('the About dialog of a game, on the real catalog', async (t) => {
 	const page = await startPage({ catalog: 'real', storage });
+	const fresh = async (state = storage) => {
+		await page.resize(1400, 900);
+		await page.reload(state);
+	};
 
 	t.after(() => page.close());
-	await openItem(page, 'Windows Games', 'SkiFree');
-	await openAbout(page, 'SkiFree');
 
-	const row = await foot(page);
+	await t.test('the About dialog of a game has two tabs: General information and Legal disclaimer', async () => {
+		await fresh();
+		await openItem(page, 'DOS Games', 'Doom 1');
+		await openAbout(page, 'Doom 1');
 
-	assert.ok(row.linkFirst && row.underTheText, JSON.stringify(row));
-	assert.ok(Math.abs(row.atTheRight) <= 3 && Math.abs(row.atTheBottom) <= 3, 'in the lower right corner of the page of the tab: ' + JSON.stringify(row));
+		const general = await dialog(page);
+
+		assert.deepEqual(general.tabs, ['General information', 'Legal disclaimer']);
+		assert.deepEqual(general.chosen, ['General information']);
+		assert.ok(general.shown.includes('Copy Link') && general.shown.includes('github.com/id-Software') && !general.shown.includes(DISCLAIMER), general.shown.slice(0, 300));
+
+		await chooseTab(page, 'Legal disclaimer');
+
+		const legal = await dialog(page);
+
+		assert.deepEqual(legal.chosen, ['Legal disclaimer']);
+		assert.ok(legal.shown.startsWith(DISCLAIMER), 'the text begins at once, the tab is its heading: ' + legal.shown.slice(0, 100));
+		assert.ok(!legal.shown.includes('Copy Link'), 'the credits are not shown');
+		assert.equal(legal.height, general.height, 'the dialog keeps its height');
+
+		await chooseTab(page, 'General information');
+		assert.deepEqual((await dialog(page)).chosen, ['General information']);
+
+		// the arrow keys move between the tabs (the dialog is open, and at General information)
+		for (const [key, label] of [['ArrowRight', 'Legal disclaimer'], ['ArrowLeft', 'General information']]) {
+			await page.run(`(function () { var tab = $('.emuos-window-type-help:visible [role="tab"][aria-selected="true"]')[0]; tab.focus(); tab.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true })); }())`);
+
+			assert.deepEqual((await dialog(page)).chosen, [label], key);
+			assert.equal(await page.eval('document.activeElement.textContent'), label, key + ': the chosen tab has the focus');
+		}
+	});
+
+	// (the disclaimer was added to the icons on the desktop only, so no game in a folder had it)
+	await t.test('an entry in a folder has its disclaimer, once, as an icon on the desktop does', async () => {
+		const abandoned = /no longer works on modern computer hardware/;
+		const count = (about) => about.split(DISCLAIMER).length - 1;
+
+		await fresh();
+		await openItem(page, 'DOS Games', 'Doom 1');
+
+		const doom1 = await aboutOf(page, 'Doom 1');
+
+		assert.equal(count(doom1), 1, 'Doom 1');
+		assert.match(doom1, abandoned, 'Doom 1 asks for the disclaimer of abandoned software');
+
+		await openItem(page, 'Windows Games', 'Doom 3');
+
+		const doom3 = await aboutOf(page, 'Doom 3');
+
+		assert.equal(count(doom3), 1, 'Doom 3');
+		assert.doesNotMatch(doom3, abandoned, 'Doom 3 asks for the plain disclaimer');
+
+		await openIcon(page, 'Notepad');
+		assert.equal(count(await aboutOf(page, 'Notepad')), 1, 'Notepad, an icon on the desktop');
+	});
+
+	// (Windows 3.1 has rules of its own for the content of a window)
+	for (const theme of ['windows-98', 'windows-3']) {
+		await t.test('the About dialog of a game is inside a short screen under ' + theme + ': what does not fit scrolls', async () => {
+			await fresh({ theme });
+			await page.resize(1000, 400);
+			await openItem(page, 'DOS Games', 'Doom 1');
+			await openAbout(page, 'Doom 1');
+
+			const room = await page.eval(`(function () {
+				var content = $('.emuos-window-type-help:visible')[0];
+				var frame = $(content).closest('.emuos-window')[0].getBoundingClientRect();
+
+				return { top: Math.round(frame.top), bottom: Math.round(frame.bottom), floor: Math.round($('.taskbar')[0].getBoundingClientRect().top), scrolls: content.scrollHeight > content.clientHeight && getComputedStyle(content).overflowY === 'auto' };
+			}())`);
+
+			assert.ok(room.top >= 0 && room.bottom <= room.floor + 1, `the dialog is on the screen ${JSON.stringify(room)}`);
+			assert.ok(room.scrolls, `the text that does not fit scrolls ${JSON.stringify(room)}`);
+		});
+	}
+
+	// The frame of the dialog holds all of its text: its height was fixed when it opened, smaller than the text grew to, and the bottom was cut off ("the bottom of the About dialog seems always cut-off")
+	for (const theme of ['windows-95', 'windows-98', 'windows-me', 'basic', 'windows-3']) {
+		await t.test('the About dialog of a game is not cut off at the bottom under ' + theme, async () => {
+			await fresh({ theme });
+			await openItem(page, 'Windows Games', 'SkiFree');
+			await openAbout(page, 'SkiFree');
+
+			const cut = await page.eval(`(function () {
+				var content = $('.emuos-window-type-help:visible')[0];
+
+				return Math.round(content.getBoundingClientRect().bottom - $(content).closest('.emuos-window')[0].getBoundingClientRect().bottom);
+			}())`);
+
+			assert.ok(cut <= 0, `the text goes ${cut} px below the frame of the dialog`);
+		});
+	}
+
+	await t.test('the Share Link is at the foot of General information: the link at the left, Copy Link at the right', async () => {
+		await fresh();
+		await openItem(page, 'Windows Games', 'SkiFree');
+		await openAbout(page, 'SkiFree');
+
+		const row = await foot(page);
+
+		assert.ok(row.linkFirst && row.underTheText, JSON.stringify(row));
+		assert.ok(Math.abs(row.atTheRight) <= 3 && Math.abs(row.atTheBottom) <= 3, 'in the lower right corner of the page of the tab: ' + JSON.stringify(row));
+	});
 });
 
-test('the Share Link is at the foot of an About dialog without tabs too', async (t) => {
+test('the About dialog of an entry that has no disclaimer: no tabs, and the Share Link at its foot too', async (t) => {
 	const page = await startPage({ storage });
 
 	t.after(() => page.close());
-	await openIcon(page, 'WordCraft');
-	await openAbout(page, 'WordCraft');
 
-	const text = await page.eval("$('.emuos-window-type-help:visible').text()");
+	await t.test('an entry without a disclaimer has no tabs', async () => {
+		await openIcon(page, 'Plain App');
+		await openAbout(page, 'Plain App');
 
-	assert.ok(text.indexOf('Real credits for WordCraft') >= 0 && text.indexOf('Real credits for WordCraft') < text.indexOf('Share Link'), text);
-	assert.ok(await page.eval("$('.emuos-window-type-help:visible .emuos-share-link a')[0].getBoundingClientRect().right < $('.emuos-window-type-help:visible .emuos-share-link button')[0].getBoundingClientRect().left"), 'the link at the left of the button');
+		const about = await dialog(page);
+
+		assert.deepEqual(about.tabs, []);
+		assert.ok(about.shown.includes('Real credits for Plain App'), about.shown);
+	});
+
+	await t.test('the Share Link is at the foot of an About dialog without tabs too', async () => {
+		await page.reload(storage);
+		await openIcon(page, 'WordCraft');
+		await openAbout(page, 'WordCraft');
+
+		const text = await page.eval("$('.emuos-window-type-help:visible').text()");
+
+		assert.ok(text.indexOf('Real credits for WordCraft') >= 0 && text.indexOf('Real credits for WordCraft') < text.indexOf('Share Link'), text);
+		assert.ok(await page.eval("$('.emuos-window-type-help:visible .emuos-share-link a')[0].getBoundingClientRect().right < $('.emuos-window-type-help:visible .emuos-share-link button')[0].getBoundingClientRect().left"), 'the link at the left of the button');
+	});
 });

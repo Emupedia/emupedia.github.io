@@ -49,8 +49,10 @@ test('every iframe of a game or a site is marked credentialless when the page is
 	assert.match(helper[0], /window\.crossOriginIsolated !== true[\s\S]*return '';/, 'nothing is added while the page is not isolated');
 	assert.match(helper[0], /location\.origin \? '' : ' credentialless'/, 'a frame of the same origin is left as it is');
 
-	// the five places that write an iframe that may hold a game: each puts the helper in the tag
+	// every place that writes an iframe puts the helper in the tag (a new place that does not is the one this fails for; a new one that does passes)
 	const tags = [...script.matchAll(/<iframe id="[^>]*?frameborder="0"' \+ credentialless\(/g)];
+	const all = [...script.matchAll(/<iframe\b/g)];
 
-	assert.equal(tags.length, 5, `${tags.length} iframe tags have the helper, there are five that hold a game or the chat`);
+	assert.ok(all.length >= 5, `${all.length} iframe tags found, the window of a game, the chat (twice) and the two other places that make one`);
+	assert.equal(tags.length, all.length, `${tags.length} of the ${all.length} iframe tags have the helper`);
 });

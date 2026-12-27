@@ -58,7 +58,7 @@ export const mutations = [
 	{ name: 'logo: the boot class leaves out the Christmas logo', file: 'index.html', find: "(xmasLogo() ? ' emuos-xmas-logo' : '')", replace: "''", tests: ['art'], expect: ['boot class: from 20 December'] },
 	{ name: 'logo: the page icons stay the standard ones', file: 'index.html', find: "'favicon' + (xmas ? '-xmas' : '') + '.ico'", replace: "'favicon.ico'", tests: ['art'], expect: ['page icons'] },
 	{ name: 'logo: the boot screen of Windows 98 has the plain picture at Christmas', file: 'index.html', find: 'emuos-98-transparent-xmas.png', replace: 'emuos-98-transparent.png', tests: ['art'], expect: ['boot screens: the Christmas card'] },
-	{ name: 'logo: EmuOS does not put the Christmas class on the page', file: 'assets/js/emuos.js', find: "this.$html.toggleClass('emuos-xmas-logo', xmas);", replace: '', tests: ['seasonal'], expect: ['choosing a season from the menu changes the logo'] },
+	{ name: 'logo: EmuOS does not put the Christmas class on the page', file: 'assets/js/emuos.js', find: "this.$html.toggleClass('emuos-xmas-logo', xmas);", replace: '', tests: ['seasonal'], expect: ['choosing a season takes effect at once', 'Off and Automatic from the menu'] },
 	{ name: 'logo: the Christmas wallpaper of Windows Me is the plain one', file: 'assets/styles/css/themes/seasonal/xmas/logo.css', find: 'emuos-me-remastered-xmas-1920x1080.png', replace: 'emuos-me-remastered-1920x1080.png', tests: ['art'], expect: ['wallpapers: the Christmas ones'] },
 	{ name: 'logo: the About dialog has the plain logo at Christmas', file: 'assets/styles/css/themes/seasonal/xmas/logo.css', find: '.emuos-xmas-logo:not(.lookandfeel-on) .emuos-about-logo,', replace: '.emuos-xmas-logo:not(.lookandfeel-on) .emuos-about-nothing,', tests: ['art'], expect: ['About dialog: emupedia-logo.svg'] },
 
@@ -112,11 +112,20 @@ export const mutations = [
 	{ name: 'seasons: Halloween starts a day late', file: 'assets/js/seasons.js', find: 'month === 10 && day >= 29', replace: 'month === 10 && day >= 30', tests: ['seasons'], expect: ['Halloween'] },
 	{ name: 'seasons: Valentine\'s Day on the 15th', file: 'assets/js/seasons.js', find: 'month === 2 && day === 14', replace: 'month === 2 && day === 15', tests: ['seasons'], expect: ['Valentine'] },
 	{ name: 'seasons: the countdown of Christmas runs a day too long', file: 'assets/js/seasons.js', find: 'day >= 23 && day <= 25', replace: 'day >= 23 && day <= 26', tests: ['seasons'], expect: ['snows all December'] },
-	{ name: 'seasons: the page does not ask the calendar rules', file: 'assets/js/emuos.js', find: 'return Seasons.effects(this._getSeasonSetting(), today);', replace: 'return Seasons.effects(undefined, null);', tests: ['seasonal.ui'], expect: ['Automatic shows what the calendar says', 'a saved season', 'choosing a season'] },
+	{ name: 'seasons: the page does not ask the calendar rules', file: 'assets/js/emuos.js', find: 'return Seasons.effects(this._getSeasonSetting(), this._seasonToday());', replace: 'return Seasons.effects(undefined, null);', tests: ['seasonal.ui'], expect: ['Automatic shows what the calendar says', 'a saved season', 'choosing a season'] },
 
 	// what the suites show under each theme (suites.test.mjs works it out from the catalog, real.ui.test.mjs checks that the page shows it)
 	{ name: 'suites: Word 95 is called something else', file: 'assets/data/desktop.json', find: '"Microsoft Word 95"', replace: '"Microsoft Word 96"', all: true, tests: ['suites', 'real'], expect: ['Office suite shows the products of the era', 'the Office suite shows the 1995', 'Look and feel mode on under Windows 95'] },
-	{ name: 'marks: boxes of submenu items are hidden (descendant selector)', file: 'assets/styles/css/themes/windows-3/menu.css', find: '.emuos-folder-menu-radio) > .ui-menu-item-wrapper > .emuos-folder-menu-checkbox-area,', replace: '.emuos-folder-menu-radio) .emuos-folder-menu-checkbox-area,', tests: ['menu31'], expect: ['selected options of the Themes list', 'the View menu'] }
+	{ name: 'marks: boxes of submenu items are hidden (descendant selector)', file: 'assets/styles/css/themes/windows-3/menu.css', find: '.emuos-folder-menu-radio) > .ui-menu-item-wrapper > .emuos-folder-menu-checkbox-area,', replace: '.emuos-folder-menu-radio) .emuos-folder-menu-checkbox-area,', tests: ['menu31'], expect: ['selected options of the Themes list', 'the View menu'] },
+
+	// the Up, Back and Forward buttons of a folder window (foldernav.ui.test.mjs)
+	{ name: 'folder buttons: Up is taken for a button that is not done yet and says so', file: 'assets/js/emuos.js', find: ':not(.emuos-folder-btn-forward):not(.emuos-folder-btn-up):not(.is-disabled)', replace: ':not(.emuos-folder-btn-forward):not(.is-disabled)', tests: ['foldernav'], expect: ['Up goes to Console Games', 'a window that has not been anywhere'] },
+	{ name: 'folder buttons: the list of Forward is turned round like the one of Back', file: 'assets/js/emuos.js', find: "if (direction === 'back') {\n\t\t\t\tstack.reverse();", replace: "if (direction) {\n\t\t\t\tstack.reverse();", tests: ['foldernav'], expect: ['Forward then lists the places after it', 'Back lists the earlier places'] },
+
+	// the About dialog of a game (gameabout.ui.test.mjs), the isolation of the page (isolation.ui.test.mjs) and the effects (effects.ui.test.mjs)
+	{ name: 'game about: the second tab has another name', file: 'assets/js/emuos.js', find: "tab('General information', true) + tab('Legal disclaimer', false)", replace: "tab('General information', true) + tab('Legal notice', false)", tests: ['gameabout'], expect: ['the About dialog of a game has two tabs'] },
+	{ name: 'isolation: the worker leaves out the opener policy', file: '../../coi-sw.js', find: "headers.set('Cross-Origin-Opener-Policy', 'same-origin');", replace: '', tests: ['isolation.ui'], expect: ['a plain visit: the worker takes over'] },
+	{ name: 'effects: the shader of an effect does not compile', file: 'assets/js/emushell/effect-shaders.js', find: 'EFFECTS.neon = `${G_HELP}\nvec4 effect(vec2 position) {\n  vec2 d = vec2(0.5) / uLogical;', replace: 'EFFECTS.neon = `${G_HELP}\nvec4 effect(vec2 position) {\n  vec2 d = vec2(0.5) / uLogicalX;', tests: ['effects.ui'], expect: ['every effect of the list draws', 'another effect is a switch of the shader'] }
 ];
 
 const only = process.argv.slice(2);
@@ -142,7 +151,8 @@ for (const mutation of chosen) {
 
 	try {
 		fs.writeFileSync(file, mutation.all ? text.split(mutation.find).join(mutation.replace) : text.replace(mutation.find, () => mutation.replace));
-		out = spawnSync(process.execPath, [path.join(here, 'run.mjs'), ...mutation.tests], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout;
+		// --no-learn: the tests run against the broken code, and what they use there is not what the map of run.mjs should keep
+		out = spawnSync(process.execPath, [path.join(here, 'run.mjs'), ...mutation.tests, '--no-learn'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout;
 	} finally {
 		restore();
 	}
