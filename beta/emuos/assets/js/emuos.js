@@ -3253,14 +3253,17 @@
 				return;
 			}
 
-			stack.reverse();
+			// the nearest place first: the last one visited for Back (it is the end of its list), the next one for Forward (it is the start of its list)
+			if (direction === 'back') {
+				stack.reverse();
+			}
 
 			$historyMenu = $('<div class="emuos-folder-views-menu emuos-folder-history-menu"></div>');
 
 			for (var i = 0; i < stack.length; i++) {
 				var entry = stack[i];
 				var label = self._formatFolderAddress(entry.path);
-				var stackIndex = stack.length - 1 - i;
+				var stackIndex = direction === 'back' ? stack.length - 1 - i : i;
 
 				$historyMenu.append(
 					'<button type="button" class="emuos-folder-history-item" data-direction="' + direction + '" data-index="' + stackIndex + '">' +
@@ -5455,9 +5458,11 @@
 	EmuOS.prototype._bindFolderToolbarButtons = function($folder, folderId, title, windowIcon) {
 		var self = this;
 		var namespace = '.emuosFolderToolbar' + folderId;
+		// the buttons that do something of their own (Views opens its menu; Back, Forward and Up navigate, see _bindFolderNavigation) are not "Not supported"
+		var notDone = '.emuos-folder-toolbar-button:not(.emuos-folder-btn-views):not(.emuos-folder-btn-back):not(.emuos-folder-btn-forward):not(.emuos-folder-btn-up):not(.is-disabled)';
 
-		$folder.off('click' + namespace, '.emuos-folder-toolbar-button:not(.emuos-folder-btn-views):not(.emuos-folder-btn-back):not(.emuos-folder-btn-forward):not(.is-disabled)');
-		$folder.on('click' + namespace, '.emuos-folder-toolbar-button:not(.emuos-folder-btn-views):not(.emuos-folder-btn-back):not(.emuos-folder-btn-forward):not(.is-disabled)', function(e) {
+		$folder.off('click' + namespace, notDone);
+		$folder.on('click' + namespace, notDone, function(e) {
 			e.preventDefault();
 
 			self.messageBox({

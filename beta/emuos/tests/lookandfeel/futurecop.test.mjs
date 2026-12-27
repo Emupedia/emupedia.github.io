@@ -26,7 +26,7 @@ const where = (items, name, path = [], found = []) => {
 test('Future Cop: L.A.P.D. is in Windows Games and Console Games, new and featured, once on the desktop', () => {
 	const entries = where(real.icons, NAME);
 
-	assert.deepEqual(entries.map((entry) => entry.folder).sort(), ['Console Games', 'Windows Games']);
+	assert.deepEqual(entries.map((entry) => entry.folder).sort(), ['Console Games/PlayStation 1', 'Windows Games']);
 
 	for (const { item } of entries) {
 		assert.equal(item.link, '/emupedia-game-future-cop-lapd/');
