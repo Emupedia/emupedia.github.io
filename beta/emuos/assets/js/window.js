@@ -1311,6 +1311,11 @@
 						});
 					}
 
+					// the frame is as tall as its text (the stylesheet says so for this class): the height fixed when it opened cut off the bottom. Centred again with that height, so that on a short screen
+					// the dialog is not under the taskbar
+					this.$helpWindow.closest('.' + this.classes.window).addClass('emuos-window-help-frame');
+					this.$helpWindow.window('option', 'position', { my: 'center', at: 'center', of: window, collision: 'fit' });
+
 					return true;
 				}
 			}

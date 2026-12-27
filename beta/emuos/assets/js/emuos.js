@@ -189,8 +189,8 @@
 		self.$html		= $('html');
 		self.$body		= $('body');
 
-		self.disclaimer = '<br /><br />Disclaimer<hr />This software does not represent in anyway the original product, it only represents an attempt to recreate the original look &amp; feel of the product using modern web technologies for educational and digital archiving purposes.<br /><br />If you own the copyrights to a title and would like to request removal please note that we process all correct and complete removal requests within 5 working days. You may send an email to dmca [at] emupedia.net for all DMCA Takedown notices / Removal Requests.<br /><br />The author(s) and/or any of it\'s maintainers are in no way associated with or endorsed by the copyright holders.';
-		self.disclaimer_abandoned = '<br /><br />Disclaimer<hr />This software does not represent in anyway the original product, it only represents an attempt to recreate the original look &amp; feel of the product using modern web technologies for educational and digital archiving purposes, because the original product no longer works on modern computer hardware without modifications.<br /><br />Through the Library of Congress, some key <a target="_blank" href="https://www.copyright.gov/1201/docs/librarian_statement_01.html">exemptions</a> to the DMCA have been granted to allow for video game preservation.<br /><br />If you own the copyrights to a title and would like to request removal please note that we process all correct and complete removal requests within 5 working days. You may send an email to dmca [at] emupedia.net for all DMCA Takedown notices / Removal Requests.<br /><br />The author(s) and/or any of it\'s maintainers are in no way associated with or endorsed by the copyright holders.';
+		self.disclaimer = '<div class="emuos-legal-disclaimer"><div class="emuos-legal-disclaimer-heading"><br /><br />Legal disclaimer<hr /></div>This software does not represent in any way the original product; it only represents an attempt to recreate the original look &amp; feel of the product using modern web technologies for educational and digital archiving purposes.<br /><br />If you own the copyrights to a title and would like to request removal, please note that we process all correct and complete removal requests within 5 working days. You may send an email to dmca [at] emupedia.net for all DMCA Takedown notices / Removal Requests.<br /><br />The author(s) and/or any of its maintainers are in no way associated with or endorsed by the copyright holders.</div>';
+		self.disclaimer_abandoned = '<div class="emuos-legal-disclaimer"><div class="emuos-legal-disclaimer-heading"><br /><br />Legal disclaimer<hr /></div>This software does not represent in any way the original product; it only represents an attempt to recreate the original look &amp; feel of the product using modern web technologies for educational and digital archiving purposes, because the original product no longer works on modern computer hardware without modifications.<br /><br />Through the Library of Congress, some key <a target="_blank" href="https://www.copyright.gov/1201/docs/librarian_statement_01.html">exemptions</a> to the DMCA have been granted to allow for video game preservation (currently in <a target="_blank" href="https://www.ecfr.gov/current/title-37/chapter-II/subchapter-A/part-201/section-201.40">37 C.F.R. &sect; 201.40</a>).<br /><br />The law also permits reverse engineering for interoperability with other systems, within limits: see <a target="_blank" href="https://www.copyright.gov/title17/92chap12.html#1201">17 U.S.C. &sect; 1201(f)</a> (US) and <a target="_blank" href="https://eur-lex.europa.eu/eli/dir/2009/24/oj">Article 6 of Directive 2009/24/EC</a> (EU).<br /><br />If you own the copyrights to a title and would like to request removal, please first make sure that your work does not fall under any of the exemptions described above, and do not waste anyone\'s time with an incorrect DMCA takedown notice.<br /><br />We process all correct and complete removal requests within 5 working days. You may send an email to dmca [at] emupedia.net for all DMCA Takedown notices / Removal Requests.<br /><br />The author(s) and/or any of its maintainers are in no way associated with or endorsed by the copyright holders.</div>';
 
 		self.options = $.extend(true, {}, options);
 		// the Recent updates folder holds a copy of every entry that says featured (featured.js); the entries stay in their own folders
@@ -284,23 +284,8 @@
 
 			// the About text is built once: a redraw must not add the share link and the disclaimers again
 			if (typeof icon_options['credits'] !== 'undefined' && !icon_options['_creditsDecorated']) {
+				icon_options['credits'] = self._getAboutCredits(icon_options);
 				icon_options['_creditsDecorated'] = true;
-
-				if (typeof icon_options['link'] !== 'undefined') {
-					icon_options['credits'] = self._getShareLinkHtml(icon_options) + icon_options['credits'];
-				}
-
-				if (typeof icon_options['disclaimer_abandoned'] !== 'undefined') {
-					if (icon_options['disclaimer_abandoned'] === true) {
-						icon_options['credits'] += self.disclaimer_abandoned;
-					}
-				}
-
-				if (typeof icon_options['disclaimer'] !== 'undefined') {
-					if (icon_options['disclaimer'] === true) {
-						icon_options['credits'] += self.disclaimer;
-					}
-				}
 			}
 
 			self._registerFolderDefinition(icon_options, icon_options['name']);
@@ -818,6 +803,21 @@
 		});
 
 		var getDesktopMenu = function(target) {
+			var $iconTarget = target ? $(target).closest('a.emuos-desktop-icon') : $();
+
+			self._lookAndFeelMenuName = undefined;
+			self._iconMenuTarget = null;
+
+			// an icon has the menu of an entry in a folder window, not the menu of the desktop
+			if ($iconTarget.length) {
+				var entry = $iconTarget.data('entry');
+
+				self._iconMenuTarget = $iconTarget;
+				self._lookAndFeelMenuName = entry.name;
+
+				return self._getFolderItemContextMenu(entry);
+			}
+
 			var hasCustomWallpaper = !!self._getCustomWallpaper();
 			var desktopMenu = [{
 				title: 'View',
@@ -919,29 +919,6 @@
 				uiIcon: self.useFolders ? 'ui-icon-check' : ''
 			}]);
 
-			self._lookAndFeelMenuName = undefined;
-			self._iconMenuTarget = null;
-
-			if (target) {
-				var $iconTarget = $(target).closest('a.emuos-desktop-icon');
-				var lookEntry = $iconTarget.length ? $iconTarget.data('entry') : null;
-				var lookItem = lookEntry ? self._buildLookMenuItem(lookEntry) : null;
-
-				// an icon that can change its look gets a menu of its own, not the desktop menu
-				if (lookItem) {
-					self._lookAndFeelMenuName = lookEntry.name;
-					self._iconMenuTarget = $iconTarget;
-
-					return [{
-						title: self._formatFolderMenuLabel('&Open'),
-						cmd: 'icon-open',
-						addClass: 'emuos-folder-context-menu-default'
-					} , {
-						title: '----'
-					}, lookItem];
-				}
-			}
-
 			return desktopMenu;
 		};
 
@@ -951,6 +928,15 @@
 			show: { effect: 'show', duration: 0 },
 			hide: { effect: 'hide', duration: 0 },
 			menu: getDesktopMenu(),
+			beforeOpen: function(event, ui) {
+				self.$html.contextmenu('replaceMenu', getDesktopMenu(ui.target[0]));
+
+				// the icon that has the menu is selected, like a left click would
+				if (self._iconMenuTarget) {
+					self.$desktop.find('a.emuos-desktop-icon.ui-selected').not(self._iconMenuTarget).removeClass('ui-selected');
+					self._iconMenuTarget.addClass('ui-selected');
+				}
+			},
 			open: function(event, ui) {
 				self._decorateDesktopContextMenu(ui.menu);
 				ui.menu.width(ui.menu.outerWidth());
@@ -971,14 +957,13 @@
 						return true;
 					}
 
-				switch (ui.cmd) {
-					case 'icon-open':
-						// the same as a double click on the icon
-						if (self._iconMenuTarget) {
-							self._iconMenuTarget.trigger('dblclick');
-						}
+				// in the menu of an icon the commands are about the icon
+				if (self._iconMenuTarget) {
+					self._handleIconMenuCommand(self._iconMenuTarget, ui.cmd);
+					return true;
+				}
 
-						break;
+				switch (ui.cmd) {
 					case 'view-huge-icons':
 					case 'view-extra-large-icons':
 					case 'view-large-icons':
@@ -1118,19 +1103,23 @@
 			}
 		});
 
-		self.$html.off('mousedown.emuosDesktopMenu').on('mousedown.emuosDesktopMenu', '.emuos-desktop, .emuos-taskbar', function(e) {
-			if (e.which === 3) {
-				self.$html.contextmenu('option', 'menu', getDesktopMenu(e.target));
-
-				// the icon that has its own menu is selected, like a left click would
-				if (typeof self._lookAndFeelMenuName !== 'undefined') {
-					var $iconTarget = $(e.target).closest('a.emuos-desktop-icon');
-
-					self.$desktop.find('a.emuos-desktop-icon.ui-selected').not($iconTarget).removeClass('ui-selected');
-					$iconTarget.addClass('ui-selected');
+		// the tabs of the About dialogs: a click chooses one, the left and right arrows go to the next
+		$(document).off('click.emuosAboutTabs keydown.emuosAboutTabs')
+			.on('click.emuosAboutTabs', '.emuos-about-tab', function() {
+				self._chooseAboutTab(this);
+			})
+			.on('keydown.emuosAboutTabs', '.emuos-about-tab', function(e) {
+				if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+					return;
 				}
-			}
-		});
+
+				var $tabs = $(this).parent().children('.emuos-about-tab');
+				var next = $tabs.get(($tabs.index(this) + (e.key === 'ArrowRight' ? 1 : $tabs.length - 1)) % $tabs.length);
+
+				e.preventDefault();
+				self._chooseAboutTab(next);
+				next.focus();
+			});
 
 		// The first right click is for EmuOS: its context menu opens. A right click while an EmuOS context menu is open (the desktop's, a folder's, a window's) is for the browser: the click is
 		// let through, so that the browser shows its own menu, and the EmuOS menu closes. Whether a menu was open is taken at the mousedown, since the plugin of the menu closes it on a
@@ -2857,16 +2846,27 @@
 		var share_link = location.origin.toString() + location.pathname.toString() + '#/' + label;
 		var copy_link = '<button type="button" onclick="copyToClipboard(\'' + share_link + '\', this)" class="ui-button ui-widget ui-corner-all emuos-copy-link" title="Copy to Clipboard"><span class="ui-button-icon ui-icon ui-icon-copy"></span><span class="emuos-copy-link-label">Copy Link</span></button>';
 
-		return '<span class="emuos-share-link">' + copy_link + '<span>Share Link: <a href="' + share_link + '" target="_blank">' + label + '</a></span></span><br /><br />';
+		return '<span class="emuos-share-link"><span>Share Link: <a href="' + share_link + '" target="_blank">' + label + '</a></span>' + copy_link + '</span><br /><br />';
 	};
 
-	// Entries inside folders never go through the desktop icon loop, so their About dialog gets the Share Link here
-	EmuOS.prototype._getCreditsWithShareLink = function(item) {
-		if (typeof item.credits !== 'string' || item.credits.indexOf('<span class="emuos-share-link">') === 0) {
+	// The About text of an entry: the Share Link, its credits and the disclaimer it asks for. The desktop icon loop keeps the result on the entry; an entry inside a folder never goes through that loop,
+	// so it is built when the entry is opened
+	EmuOS.prototype._getAboutCredits = function(item) {
+		if (typeof item.credits !== 'string' || item['_creditsDecorated']) {
 			return item.credits;
 		}
 
-		return this._getShareLinkHtml(item) + item.credits;
+		var about = this._getShareLinkHtml(item) + item.credits;
+
+		if (item['disclaimer_abandoned'] === true) {
+			about += this.disclaimer_abandoned;
+		}
+
+		if (item['disclaimer'] === true) {
+			about += this.disclaimer;
+		}
+
+		return about;
 	};
 
 	EmuOS.prototype._launchFolderItem = function(item, folderPath) {
@@ -2931,7 +2931,7 @@
 			newtab: item.newtab,
 			width: item.width,
 			height: item.height,
-			credits: self._getCreditsWithShareLink(item)
+			credits: self._getAboutCredits(item)
 		});
 	};
 
@@ -3385,6 +3385,52 @@
 		}
 
 		return $wrap.html();
+	};
+
+	// The About text of a window, laid out: the Share Link at the foot of the credits; when the entry has a legal disclaimer, the credits and the disclaimer are in a tab each, so that the dialog is not
+	// as tall as both together
+	EmuOS.prototype._formatAboutDialog = function(about) {
+		var $wrap = $('<div/>').html(about);
+		var $share = $wrap.children('.emuos-share-link');
+		var share = '';
+
+		if ($share.length) {
+			// with the two line breaks that set it apart from the credits it stood above
+			while ($share[0].nextSibling && $share[0].nextSibling.nodeName === 'BR') {
+				$($share[0].nextSibling).remove();
+			}
+
+			share = $share[0].outerHTML;
+			$share.remove();
+		}
+
+		var $legal = $wrap.children('.emuos-legal-disclaimer').detach();
+
+		if (!$legal.length) {
+			return share ? $wrap.html() + '<br /><br />' + share : $wrap.html();
+		}
+
+		// the tab is the heading of the disclaimer
+		$legal.children('.emuos-legal-disclaimer-heading').remove();
+
+		var tab = function(label, chosen) {
+			return '<button type="button" class="emuos-about-tab" role="tab" aria-selected="' + chosen + '" tabindex="' + (chosen ? '0' : '-1') + '">' + label + '</button>';
+		};
+		var panel = function(html, chosen, foot) {
+			return '<div class="emuos-about-panel' + (chosen ? ' emuos-about-panel-chosen' : '') + '" role="tabpanel"><div>' + html + '</div>' + (foot || '') + '</div>';
+		};
+
+		return '<div class="emuos-about-tabs"><div class="emuos-about-tablist" role="tablist">' + tab('General information', true) + tab('Legal disclaimer', false) + '</div>' +
+			'<div class="emuos-about-panels">' + panel($wrap.html(), true, share) + panel($legal.html(), false) + '</div></div>';
+	};
+
+	// Shows the page of a tab of an About dialog
+	EmuOS.prototype._chooseAboutTab = function(tab) {
+		var $tabs = $(tab).parent().children('.emuos-about-tab');
+		var index = $tabs.index(tab);
+
+		$tabs.attr({ 'aria-selected': 'false', tabindex: '-1' }).eq(index).attr({ 'aria-selected': 'true', tabindex: '0' });
+		$(tab).closest('.emuos-about-tabs').find('.emuos-about-panel').removeClass('emuos-about-panel-chosen').eq(index).addClass('emuos-about-panel-chosen');
 	};
 
 	EmuOS.prototype._setFolderSidebarDescription = function($folder, description) {
@@ -4032,46 +4078,50 @@
 		});
 	};
 
+	// The right-click menu of an entry, in a folder window or as an icon on the desktop. A folder has the items of a folder; anything else is a file, with nothing to explore, to search in or to share
 	EmuOS.prototype._getFolderItemContextMenu = function(item) {
 		var self = this;
 		var isFolder = item && (item.folder === true || Array.isArray(item.items));
-		var menu = [
-			{
-				title: self._formatFolderMenuLabel('E&xplore'),
-				cmd: 'explore',
-				addClass: isFolder ? 'emuos-folder-context-menu-default' : ''
-			},
-			{
-				title: self._formatFolderMenuLabel('&Open'),
-				cmd: 'open',
-				addClass: !isFolder ? 'emuos-folder-context-menu-default' : ''
-			},
-			{ title: '----' },
-			{ title: self._formatFolderMenuLabel('&Find...'), cmd: 'find' },
-			{ title: self._formatFolderMenuLabel('Scan for &Viruses'), cmd: 'scan-viruses' },
-			{ title: self._formatFolderMenuLabel('Add to &Zip'), cmd: 'add-to-zip' },
-			{ title: '----' },
-			{ title: self._formatFolderMenuLabel('S&haring...'), cmd: 'sharing' },
-			{ title: '----' },
-			{
-				title: self._formatFolderMenuLabel('Send &To'),
-				cmd: 'send-to',
+		var entry = function(label, cmd, more) {
+			return $.extend({ title: self._formatFolderMenuLabel(label), cmd: cmd }, more);
+		};
+		var separator = function() {
+			return { title: '----' };
+		};
+		var isDefault = { addClass: 'emuos-folder-context-menu-default' };
+		var menu = isFolder ? [entry('E&xplore', 'explore', isDefault), entry('&Open', 'open')] : [entry('&Open', 'open', isDefault)];
+
+		menu.push(separator());
+
+		if (isFolder) {
+			menu.push(entry('&Find...', 'find'));
+		}
+
+		menu.push(entry('Scan for &Viruses', 'scan-viruses'), entry('Add to &Zip', 'add-to-zip'), separator());
+
+		if (isFolder) {
+			menu.push(entry('S&haring...', 'sharing'), separator());
+		}
+
+		menu.push(
+			entry('Send &To', 'send-to', {
 				children: [
-					{ title: self._formatFolderMenuLabel('&Desktop'), cmd: 'send-to-desktop' },
-					{ title: self._formatFolderMenuLabel('3½ Floppy (A:)'), cmd: 'send-to-floppy' },
-					{ title: self._formatFolderMenuLabel('&Mail Recipient'), cmd: 'send-to-mail' }
+					entry('&Desktop', 'send-to-desktop'),
+					entry('3½ Floppy (A:)', 'send-to-floppy'),
+					entry('&Mail Recipient', 'send-to-mail')
 				]
-			},
-			{ title: '----' },
-			{ title: self._formatFolderMenuLabel('Cu&t'), cmd: 'cut' },
-			{ title: self._formatFolderMenuLabel('&Copy'), cmd: 'copy' },
-			{ title: '----' },
-			{ title: self._formatFolderMenuLabel('Create &Shortcut'), cmd: 'create-shortcut' },
-			{ title: self._formatFolderMenuLabel('&Delete'), cmd: 'delete' },
-			{ title: self._formatFolderMenuLabel('Rena&me'), cmd: 'rename' },
-			{ title: '----' },
-			{ title: self._formatFolderMenuLabel('P&roperties'), cmd: 'properties' }
-		];
+			}),
+			separator(),
+			entry('Cu&t', 'cut'),
+			entry('&Copy', 'copy'),
+			separator(),
+			entry('Create &Shortcut', 'create-shortcut'),
+			entry('&Delete', 'delete'),
+			entry('Rena&me', 'rename'),
+			separator(),
+			entry('P&roperties', 'properties')
+		);
+
 		var look = self._buildLookMenuItem(item);
 
 		if (look) {
@@ -4079,6 +4129,18 @@
 		}
 
 		return menu;
+	};
+
+	// A command of the menu of a desktop icon. Open and Explore do what a click on the icon does; the others are not done yet, as in a folder window
+	EmuOS.prototype._handleIconMenuCommand = function($icon, cmd) {
+		if (cmd !== 'open' && cmd !== 'explore') {
+			this._folderMenuNotSupported('Desktop', this._displayIcon($icon.data('entry')));
+		} else if (typeof $icon.data('target') !== 'undefined') {
+			// a link to another tab
+			window.open($icon.data('link'), $icon.data('target'));
+		} else {
+			$icon.trigger('dblclick');
+		}
 	};
 
 	EmuOS.prototype._activateFolderItem = function($folder, item, action) {
@@ -4639,23 +4701,19 @@
 				$menu.width($menu.outerWidth());
 			},
 			select: function(e, ui) {
-				var item = ui.target.data('item') || {};
+				// the right click may have been on the picture or the name of the row, which hold no data: the item is the row's
+				var item = $(ui.target).closest('.emuos-folder-item').data('item') || {};
 
 				switch (ui.cmd) {
 					case 'explore':
-						if (item.folder === true || Array.isArray(item.items)) {
-							self._activateFolderItem($folder, item, 'explore');
-						} else {
-							self._folderMenuNotSupported(windowTitle, windowIcon, $folder.closest('.emuos-window'));
-						}
+						self._activateFolderItem($folder, item, 'explore');
 						break;
 					case 'open':
 						self._activateFolderItem($folder, item, 'open');
 						break;
 					default:
 						if (typeof ui.cmd === 'string' && ui.cmd.indexOf('lookandfeel-') === 0) {
-							// the menu may have been opened on a child of the row, which holds no data
-							self._handleLookAndFeelCommand(ui.cmd, ($(ui.target).closest('.emuos-folder-item').data('item') || item).name);
+							self._handleLookAndFeelCommand(ui.cmd, item.name);
 						} else {
 							self._folderMenuNotSupported(windowTitle, windowIcon, $folder.closest('.emuos-window'));
 						}
@@ -6244,7 +6302,7 @@
 
 		// noinspection JSValidateTypes
 		win.window({
-			help: credits ? self._formatSidebarCredits(credits, true) : credits,
+			help: credits ? self._formatAboutDialog(self._formatSidebarCredits(credits, true)) : credits,
 			helpTitle: key,
 			newtab: newtab,
 			newtabUrl: src,

@@ -393,18 +393,114 @@
 	justify-content: flex-start;
 }
 
-/* The Share Link row of the About dialog: the Copy Link button, then the link text to its right, centred on one line */
-.emuos-window-type-help-text .emuos-share-link {
-	display: inline-flex;
+/* The About dialog of a game stays on the screen: a text that is too long for it scrolls. The 110px are the title bar, the padding and the taskbar */
+.emuos-window.ui-dialog > .emuos-window-content.emuos-window-type-help {
+	max-height: calc(100vh - 110px) !important;
+	overflow-y: auto;
+}
+
+/* The frame of the About dialog of a game holds all of its text, whatever height was fixed for the window when it opened */
+.emuos-window.ui-dialog.emuos-window-help-frame {
+	height: auto !important;
+}
+
+/* The tabs of the About dialog of a game, like those of a Windows 9x property sheet. The two pages lie on top of each other, so the dialog is as tall as the taller one */
+.emuos-window .emuos-about-tablist {
+	display: flex;
+	align-items: flex-end;
+	padding: 0 2px;
+}
+
+.emuos-window .emuos-about-tab {
+	margin: 0;
+	padding: 2px 8px 3px;
+	border: 0;
+	border-radius: 3px 3px 0 0;
+	background: #c0c0c0;
+	box-shadow: inset 1px 1px 0 #fff, inset -1px 0 0 #000, inset -2px 0 0 #808080;
+	color: #000;
+	font: inherit;
+	line-height: 15px;
+	cursor: default;
+}
+
+.emuos-window .emuos-about-tab[aria-selected="true"] {
+	position: relative;
+	z-index: 1;
+	margin: 0 -2px -2px;
+	padding: 4px 10px 5px;
+}
+
+.emuos-window .emuos-about-tab:focus-visible {
+	outline: 1px dotted #000;
+	outline-offset: -4px;
+}
+
+.emuos-window .emuos-about-panels {
+	display: grid;
+	padding: 10px;
+	box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #000, inset -2px -2px 0 #808080;
+}
+
+.emuos-window .emuos-about-panel {
+	display: flex;
+	flex-direction: column;
+	grid-area: 1 / 1;
+	min-width: 0;
+	visibility: hidden;
+}
+
+.emuos-window .emuos-about-panel-chosen {
+	visibility: visible;
+}
+
+.emuos-window .emuos-about-panel > .emuos-share-link {
+	margin-top: auto;
+	padding-top: 10px;
+}
+
+/* the About text is put in a paragraph, which a block of tabs splits in two empty ones */
+.emuos-window-type-help > p:empty {
+	display: none;
+}
+
+/* flat tabs under Basic and Windows 3.1, whose About dialog is white */
+.theme-basic .emuos-window .emuos-about-tab,
+.theme-windows-3 .emuos-window .emuos-about-tab {
+	border: 1px solid #808080;
+	border-bottom: 0;
+	background: #e4e4e4;
+	box-shadow: none;
+}
+
+.theme-basic .emuos-window .emuos-about-tab[aria-selected="true"],
+.theme-windows-3 .emuos-window .emuos-about-tab[aria-selected="true"] {
+	margin-bottom: -1px;
+	background: #fff;
+}
+
+.theme-basic .emuos-window .emuos-about-panels,
+.theme-windows-3 .emuos-window .emuos-about-panels {
+	border: 1px solid #808080;
+	box-shadow: none;
+}
+
+/* The Share Link row of the About dialog, at its foot: the link at the left, the Copy Link button at the right, centred on one line */
+.emuos-window-type-help .emuos-share-link {
+	display: flex;
 	align-items: center;
-	max-width: 100%;
-	vertical-align: top;
+	justify-content: space-between;
+}
+
+.emuos-window-type-help .emuos-share-link > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 /* The "Copy Link" button of the About dialog: the icon and its label side by side */
 .emuos-window-type-help-text .emuos-copy-link {
 	flex: none;
-	margin-right: 8px;
+	margin-left: 8px;
 	box-sizing: border-box;
 	display: inline-flex;
 	justify-content: center;

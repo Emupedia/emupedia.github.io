@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { startPage } from './harness.mjs';
 
 const on95 = { theme: 'windows-95', lookandfeel: true };
+// the menu of an icon that is not a folder, with or without Look and feel before Properties
+const FILE_MENU = ['Open', '----', 'Scan for Viruses', 'Add to Zip', '----', 'Send To', '----', 'Cut', 'Copy', '----', 'Create Shortcut', 'Delete', 'Rename', '----', 'Properties'];
+const LOOK_MENU = [...FILE_MENU.slice(0, -2), 'Look and feel', ...FILE_MENU.slice(-2)];
 const labelOf = async (page, name) => (await page.desktopIcons()).find((icon) => icon.name === name).label;
 const selectedIcons = (page) => page.eval("$('a.emuos-desktop-icon.ui-selected').map(function () { return $(this).data('name'); }).get()");
 const openFixtureFolder = async (page) => {
@@ -15,10 +18,10 @@ test('Look and feel per-icon Look', async (t) => {
 
 	t.after(() => page.close());
 
-	await t.test('right-clicking a disguised icon selects it and offers Open, a separator and Look and feel', async () => {
+	await t.test('right-clicking a disguised icon selects it and offers the menu of a file with Look and feel before Properties', async () => {
 		await page.rightClickIcon('WordCraft');
 
-		assert.deepEqual(await page.menu(), ['Open', '----', 'Look and feel']);
+		assert.deepEqual(await page.menu(), LOOK_MENU);
 		assert.deepEqual(await selectedIcons(page), ['WordCraft']);
 		assert.deepEqual(await page.submenu('Look and feel'), ['Follow look and feel era', 'Microsoft Office Word 2007 (2007–present)', 'Microsoft Word 97 (1997–2006)', 'Microsoft Word 95 (1995–1996)']);
 	});
@@ -26,7 +29,7 @@ test('Look and feel per-icon Look', async (t) => {
 	await t.test('right-clicking another disguised icon moves the selection', async () => {
 		await page.rightClickIcon('AniCraft');
 
-		assert.deepEqual(await page.menu(), ['Open', '----', 'Look and feel']);
+		assert.deepEqual(await page.menu(), LOOK_MENU);
 		assert.deepEqual(await selectedIcons(page), ['AniCraft']);
 	});
 
@@ -40,14 +43,11 @@ test('Look and feel per-icon Look', async (t) => {
 		await page.reload(on95);
 	});
 
-	await t.test('a single-era app and a plain app have no Look and feel and keep the desktop menu', async () => {
+	await t.test('a single-era app and a plain app have the menu of a file, with no Look and feel', async () => {
 		for (const name of ['SingleApp', 'Plain App']) {
 			await page.rightClickIcon(name);
 
-			const labels = await page.menu();
-
-			assert.ok(!labels.includes('Look and feel'), name);
-			assert.ok(labels.includes('Themes'), name + ': ' + labels.join(' | '));
+			assert.deepEqual(await page.menu(), FILE_MENU, name);
 		}
 	});
 
