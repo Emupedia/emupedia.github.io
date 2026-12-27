@@ -37,10 +37,9 @@ test('an entry in a folder gets what it requires of the browser, as an icon on t
 		assert.equal(await frameOf(page, name), link, name);
 	}
 
-	// Quake 3 is switched off (requiresdisabled, as Quake 2): its WebAssembly build asks for a CD key and cannot load a level
 	await openFolder(page, 'Windows Games');
 	await openItem(page, 'Quake 3 Arena');
-	assert.equal(await frameOf(page, 'Quake 3 Arena'), '/emupedia-game-quake3/asmjs/');
+	assert.equal(await frameOf(page, 'Quake 3 Arena'), '/emupedia-game-quake3/', 'Quake 3 Arena');
 });
 
 // The Share Link in the About dialog of an entry is of the link the catalog gives it (Doom: the asm.js page), and links like that have been passed around: they still find the entry, which now opens
