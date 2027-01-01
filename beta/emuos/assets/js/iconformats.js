@@ -16,7 +16,7 @@
 } (this, function () {
 	var ORDER = ['svg', 'ico', 'png'];
 	// where the catalog's icons live; the icon CSS of badges and ribbons names its files itself
-	var FOLDERS = ['assets/images/icons/desktop', 'assets/images/icons/lookandfeel'];
+	var FOLDERS = ['assets/images/icons/desktop', 'assets/images/icons/lookandfeel', 'assets/images/icons/classic'];
 
 	function isFormat(value) {
 		return typeof value === 'string' && ORDER.indexOf(value) !== -1;

@@ -119,7 +119,7 @@ test('the Start menu: what it lists, and a click on an item with a submenu opens
 			await page.chooseMenu('Themes', 'Windows ME');
 			list = await programs(page);
 			assert.deepEqual(appLabels(list, 'Gamma Programs'), ['Alpha One 2000', 'BetaTwo', 'Middle Three'], 'the 2000 look sorts first');
-			assert.ok(list.find((entry) => entry.label === 'Gamma Programs').apps[0].icon.endsWith('assets/images/icons/desktop/folder.ico")'));
+			assert.ok(list.find((entry) => entry.label === 'Gamma Programs').apps[0].icon.endsWith('assets/images/icons/classic/folder.svg")'), 'remastered under Windows ME');
 
 			await page.openDesktopMenu();
 			await page.chooseMenu('Themes', 'Look and feel mode');
@@ -136,14 +136,14 @@ test('the Start menu: what it lists, and a click on an item with a submenu opens
 			}())`);
 			const underlined = '<span class="emuos-start-menu-mnemonic">U</span>pdate';
 
-			await page.reload(on95);
+			await page.reload({ theme: 'windows-98', lookandfeel: true });
 
 			let item = await first();
 
 			assert.equal(item.text, 'Windows Update', 'on at start');
 			assert.ok(item.html.includes(underlined), item.html);
 
-			await page.reload(off95);
+			await page.reload({ theme: 'windows-98' });
 			item = await first();
 			assert.equal(item.text, 'EmuOS Update', 'off at start');
 			assert.ok(item.html.includes(underlined), 'the U of Update, not the u of EmuOS: ' + item.html);

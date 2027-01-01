@@ -63,6 +63,34 @@ const run = (stored, pick, options = {}) => {
 };
 const start = (...args) => run(...args).className;
 
+// The icons of Windows 95, 98 and ME (themes/iconThemes): one svg each that holds several drawings and shows the one that fits its size (scripts/make-classic-icons.mjs).
+test('the remastered icons: each holds the pixel art of 16 and 32 pixels and a redraw, and the catalog and the style sheet name only ones that exist', () => {
+	const dir = path.join(emuos, 'assets/images/icons/classic');
+	const names = fs.readdirSync(dir).filter((file) => file.endsWith('.svg'));
+
+	assert.ok(names.length >= 20, 'found ' + names.length);
+
+	for (const name of names) {
+		const svg = fs.readFileSync(path.join(dir, name), 'utf8');
+		const sizes = [...svg.matchAll(/<image [^>]*data-size="(\d+)"/g)].map((match) => Number(match[1]));
+
+		assert.ok(sizes.includes(16) && sizes.includes(32), name + ' has the pixel art: ' + sizes);
+		assert.ok(Math.max(...sizes) >= 48, name + ' has a redraw: ' + sizes);
+		assert.match(svg, /@media/, name + ' shows the drawing of its size');
+	}
+
+	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
+	const css = fs.readFileSync(path.join(emuos, 'assets/styles/css/themes/basic/start-menu.css'), 'utf8');
+	const named = [...Object.values(catalog.iconThemes), ...[...css.matchAll(/icons\/classic\/([a-z0-9-]+)\.svg/g)].map((match) => 'assets/images/icons/classic/' + match[1])];
+
+	assert.ok(named.length > 15, 'named: ' + named.length);
+	assert.deepEqual(named.filter((icon) => !fs.existsSync(path.join(emuos, icon + '.svg'))), []);
+
+	// where they come from, and the licence they come under, go with them
+	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /github\.com\/nestoris\/Win98SE/);
+	assert.match(fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8'), /GNU GENERAL PUBLIC LICENSE\s+Version 2/);
+});
+
 test('the page script of index.html was found', () => {
 	assert.ok(script, 'the script of index.html that starts the page');
 });

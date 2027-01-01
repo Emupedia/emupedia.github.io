@@ -420,6 +420,25 @@
 			}
 		}
 
+		if (catalog && typeof catalog.iconThemes !== 'undefined') {
+			if (!catalog.iconThemes || typeof catalog.iconThemes !== 'object' || Array.isArray(catalog.iconThemes)) {
+				problems.push('iconThemes: must be an object');
+			} else {
+				Object.keys(catalog.iconThemes).forEach(function (key) {
+					// the icon that is replaced is one the page has a file of
+					if (iconExists && !iconExists(key + '.svg') && !iconExists(key + '.ico') && !iconExists(key + '.png')) {
+						problems.push('iconThemes: icon file missing: ' + key);
+					}
+
+					if (typeof catalog.iconThemes[key] !== 'string') {
+						problems.push('iconThemes: ' + key + ' has no icon');
+					} else {
+						checkFiles('iconThemes', catalog.iconThemes[key]);
+					}
+				});
+			}
+		}
+
 		if (catalog && typeof catalog.lookandfeelThemes !== 'undefined') {
 			themes = catalog.lookandfeelThemes;
 

@@ -13,7 +13,15 @@
 		"windows-7": 2009
 	},
 	"iconFormats": {
-		"tests/lookandfeel/fixture-icons/vector": "svg"
+		"tests/lookandfeel/fixture-icons/vector": "svg",
+		"assets/images/icons/classic/folder": "svg",
+		"assets/images/icons/classic/folder-open": "svg",
+		"assets/images/icons/classic/computer": "svg"
+	},
+	"iconThemes": {
+		"assets/images/icons/desktop/folder": "assets/images/icons/classic/folder",
+		"assets/images/icons/desktop/folder-open": "assets/images/icons/classic/folder-open",
+		"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/classic/computer"
 	},
 	"icons": [
 		{

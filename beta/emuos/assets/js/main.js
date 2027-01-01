@@ -140,6 +140,7 @@
 				lookandfeelThemes: desktop.lookandfeelThemes,
 				iconFormats: desktop.iconFormats,
 				iconEras: desktop.iconEras,
+				iconThemes: desktop.iconThemes,
 				icons: desktop.icons
 			});
 		});

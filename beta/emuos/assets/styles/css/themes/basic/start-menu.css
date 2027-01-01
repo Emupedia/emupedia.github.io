@@ -695,3 +695,82 @@
 .theme-windows-2000.lookandfeel-on [data-menu-type=start].emuos-start-menu::before {
 	background: url(../../../../images/themes/windows-2000/start-menu-banner.png) left bottom no-repeat, #000;
 }
+
+/* Windows 95, 98 and ME draw the remastered icons (assets/images/icons/classic): these come after the shared ones above and win */
+.theme-windows-95 [data-start-icon="update"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="update"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="update"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/update.svg);
+}
+
+.theme-windows-95 [data-start-icon="programs"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="programs"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="programs"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/programs.svg);
+}
+
+.theme-windows-95 [data-start-icon="programs-small"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="programs-small"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="programs-small"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/programs.svg);
+}
+
+.theme-windows-95 [data-start-icon="favorites"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="favorites"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="favorites"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/favorites.svg);
+}
+
+.theme-windows-95 [data-start-icon="documents"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="documents"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="documents"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/documents.svg);
+}
+
+.theme-windows-95 [data-start-icon="folder"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="folder"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="folder"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/my-documents.svg);
+}
+
+.theme-windows-95 [data-start-icon="settings"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="settings"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="settings"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/settings.svg);
+}
+
+.theme-windows-95 [data-start-icon="controlpanel"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="controlpanel"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="controlpanel"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/control-panel.svg);
+}
+
+.theme-windows-95 [data-start-icon="find"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="find"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="find"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/find.svg);
+}
+
+.theme-windows-95 [data-start-icon="help"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="help"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="help"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/help.svg);
+}
+
+.theme-windows-95 [data-start-icon="run"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="run"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="run"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/run.svg);
+}
+
+.theme-windows-95 [data-start-icon="logoff"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="logoff"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="logoff"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/logoff.svg);
+}
+
+.theme-windows-95 [data-start-icon="shutdown"] .emuos-start-menu-icon,
+.theme-windows-98 [data-start-icon="shutdown"] .emuos-start-menu-icon,
+.theme-windows-me [data-start-icon="shutdown"] .emuos-start-menu-icon {
+	background-image: url(../../../../images/icons/classic/shutdown.svg);
+}

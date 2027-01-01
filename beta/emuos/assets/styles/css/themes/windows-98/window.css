@@ -151,8 +151,8 @@
 /*noinspection CssOptimizeSimilarProperties,CssReplaceWithShorthandSafely,DuplicatedCode*/
 .theme-windows-98 .emuos-window .ui-dialog-titlebar {
 	background-color: #808080;
-	background: -webkit-gradient(linear, left top, right top, color-stop(0, #808080), color-stop(100%, #c0c0c0)) !important;
-	background: -webkit-linear-gradient(left, #808080, #c0c0c0) !important;
+	background: -webkit-gradient(linear, left top, right top, color-stop(0, #808080), color-stop(100%, #b5b5b5)) !important;
+	background: -webkit-linear-gradient(left, #808080, #b5b5b5) !important;
 	border-radius: 0;
 	font-size: 13px;
 	font-weight: bold;
@@ -162,15 +162,14 @@
 	padding: 0;
 	padding-left: 19px;
 	height: 18px;
-	color: #d4d0c8;
+	color: #c0c0c0;
 	overflow: hidden;
 }
 
 .theme-windows-98 .emuos-window .ui-dialog-titlebar.ui-state-active {
-	/*background-color: #000080;*/
-	background-color: #0a246a;
-	background: -webkit-gradient(linear, left top, right top, color-stop(0, #0a246a), color-stop(100%, #a6caf0)) !important;
-	background: -webkit-linear-gradient(left, #0a246a, #a6caf0) !important;
+	background-color: #000080;
+	background: -webkit-gradient(linear, left top, right top, color-stop(0, #000080), color-stop(100%, #1084d0)) !important;
+	background: -webkit-linear-gradient(left, #000080, #1084d0) !important;
 	border: none;
 	border-bottom: 1px solid #c0c0c0;
 	color: #fff;

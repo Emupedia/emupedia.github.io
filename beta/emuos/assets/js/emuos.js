@@ -30,15 +30,15 @@
 	var messageBoxChordAudio = null;
 	var $window = $(window);
 
-	// The themes, in the order of the Themes menu. start: the Start menu of the theme: 'classic' (one column, Windows 95 to Me), '2000' (the same with the items of
-	// Windows 2000), 'xp', 'vista' or '7' (two columns); Basic and Windows 3.1 keep the classic one. icons: a window shows the icon of its program in the title bar
-	// (Windows 3.1 had none).
+	// The themes, in the order of the Themes menu. start: the Start menu of the theme: 'classic' (one column, Windows 98 and Me), '95' and '2000' (the same with the
+	// items of that Windows), 'xp', 'vista' or '7' (two columns); Basic and Windows 3.1 keep the classic one. icons: a window shows the icon of its program in the title bar
+	// (Windows 3.1 had none). remastered: the theme draws the remastered icons of the catalog's iconThemes.
 	var THEMES = [
 		{ id: 'basic', title: 'Basic', start: 'classic', icons: true },
 		{ id: 'windows-3', title: 'Windows 3.1', start: 'classic', icons: false },
-		{ id: 'windows-95', title: 'Windows 95', start: 'classic', icons: true },
-		{ id: 'windows-98', title: 'Windows 98', start: 'classic', icons: true },
-		{ id: 'windows-me', title: 'Windows ME', start: 'classic', icons: true },
+		{ id: 'windows-95', title: 'Windows 95', start: '95', icons: true, remastered: true },
+		{ id: 'windows-98', title: 'Windows 98', start: 'classic', icons: true, remastered: true },
+		{ id: 'windows-me', title: 'Windows ME', start: 'classic', icons: true, remastered: true },
 		{ id: 'windows-2000', title: 'Windows 2000', start: '2000', icons: true },
 		{ id: 'windows-xp', title: 'Windows XP', start: 'xp', icons: true },
 		{ id: 'windows-vista', title: 'Windows Vista', start: 'vista', icons: true },
@@ -2085,7 +2085,7 @@
 		self._syncLookAndFeelClass();
 
 		// the live site must not be redrawn by a theme switch while no catalog entry has a lookandfeel block (and no icon has looks of its own: iconEras)
-		if (!self._lookAndFeelAvailable() && !(self.options.iconEras && Object.keys(self.options.iconEras).length)) {
+		if (!self._lookAndFeelAvailable() && !(self.options.iconEras && Object.keys(self.options.iconEras).length) && !(self.options.iconThemes && Object.keys(self.options.iconThemes).length)) {
 			return;
 		}
 		var themed = self._themeShowsIcons();
@@ -2098,6 +2098,7 @@
 		self.$body.find('.emuos-folder-window').each(function() {
 			self._refreshFolderLabels($(this));
 			self._renderFolderItems($(this));
+			$(this).find('.emuos-folder-status-right-icon').attr('src', self._getMyComputerIconUrl());
 		});
 
 		self._refreshStartMenu();
@@ -2632,11 +2633,30 @@
 	// With Look and feel mode on, an icon that the catalog's iconEras has a look of the era for is shown as that look (lookandfeel.js, iconFor): the plain folder is the Windows 95
 	// folder under the Windows 95 theme. The table is asked first, so that the settings are read only for the few icons that are in it.
 	EmuOS.prototype._iconUrl = function(icon) {
+		var shown = icon;
+
 		if (this.options.iconEras && Object.prototype.hasOwnProperty.call(this.options.iconEras, icon)) {
-			icon = LookAndFeel.iconFor(this.options.iconEras, icon, this._lookAndFeelContext());
+			shown = LookAndFeel.iconFor(this.options.iconEras, icon, this._lookAndFeelContext());
 		}
 
-		return IconFormats.url(icon, this.options.iconFormats, $sys.browser.isIE);
+		// an era's own look is kept (the folders of Windows 95 under its theme); anything else is the theme's
+		return IconFormats.url(shown === icon ? this._themeIcon(icon) : shown, this.options.iconFormats, $sys.browser.isIE);
+	};
+
+	// Windows 95, 98 and ME draw the remastered icons: the catalog's iconThemes names, for an icon path, the one they draw instead.
+	EmuOS.prototype._themeIcon = function(icon) {
+		var theme = this._getTheme();
+		var icons = this.options.iconThemes;
+
+		return theme && theme.remastered && icons && Object.prototype.hasOwnProperty.call(icons, icon) ? icons[icon] : icon;
+	};
+
+	// The computer in the status bar of a folder window: a picture of the themes, not an icon of the catalog, unless the theme has a remastered one.
+	EmuOS.prototype._getMyComputerIconUrl = function() {
+		var icon = 'assets/images/themes/icons/windows-9x/my-computer';
+		var shown = this._themeIcon(icon);
+
+		return shown === icon ? icon + '.ico' : IconFormats.url(shown, this.options.iconFormats, $sys.browser.isIE);
 	};
 
 	EmuOS.prototype._resolveIcon = function(icon, fallback) {
@@ -4492,8 +4512,10 @@
 	};
 
 	EmuOS.prototype._getWin9xStartMenuItems = function(kind) {
-		// Windows 2000 had no Favorites and no Log Off on its Start menu unless they were asked for, and called Find "Search"
+		// Windows 2000 had no Favorites and no Log Off on its Start menu unless they were asked for, and called Find "Search"; Windows 95 had neither of the two,
+		// and no Windows Update (they came with Internet Explorer 4 and Windows 98)
 		var win2000 = kind === '2000';
+		var without = { '95': ['update', 'favorites', 'logoff'], '2000': ['favorites', 'logoff'] }[kind] || [];
 		var items = [{
 			name: this._startMenuUpdateName(),
 			icon: 'update',
@@ -4547,7 +4569,7 @@
 			icon: 'help',
 			mnemonic: 'H'
 		}, {
-			name: win2000 ? 'Run...' : 'Run',
+			name: 'Run...',
 			icon: 'run',
 			mnemonic: 'R'
 		}, {
@@ -4562,9 +4584,12 @@
 			mnemonic: 'u'
 		}];
 
-		return !win2000 ? items : $.grep(items, function(item) {
-			return item.icon !== 'favorites' && item.icon !== 'logoff';
+		items = $.grep(items, function(item) {
+			return $.inArray(item.icon, without) === -1;
 		});
+
+		// the line under the update item goes with it
+		return items[0].separator ? items.slice(1) : items;
 	};
 
 	EmuOS.prototype._formatStartMenuLabel = function(name, mnemonic) {
@@ -5822,7 +5847,7 @@
 		var restoreState = typeof options.restoreState !== 'undefined' ? options.restoreState : null;
 		var folderId = 'folder-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
 		var iconUrl = self._iconUrl(icon);
-		var myComputerIconUrl = 'assets/images/themes/icons/windows-9x/my-computer.ico';
+		var myComputerIconUrl = self._getMyComputerIconUrl();
 		var address = self._formatFolderAddress(path);
 		var defaultWebView = self._isWindows3xTheme() ? 'false' : 'true';
 		var content = '' +

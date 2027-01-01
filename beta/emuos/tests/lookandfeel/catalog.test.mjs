@@ -461,6 +461,18 @@ const real = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.js
 		assert.equal(LookAndFeel.iconFor({ [FOLDER]: [{ icon: 'no year' }, { from: 1990, to: 1999, icon: 'c' }] }, FOLDER, at({ themeYear: 1995 })), 'c', 'an era without a year is skipped');
 	});
 
+	test('validate: what is wrong with iconThemes is said', () => {
+		const NEW = 'assets/images/icons/classic/folder';
+		const files = [FOLDER + '.ico', FOLDER + '.png', NEW + '.svg'];
+		const check = (iconThemes) => LookAndFeel.validate({ icons: [], iconThemes }, { iconExists: (file) => files.includes(file) });
+
+		assert.deepEqual(check({ [FOLDER]: NEW }), []);
+		assert.deepEqual(check(undefined), []);
+		assert.deepEqual(check([]), ['iconThemes: must be an object']);
+		assert.deepEqual(check({ [FOLDER]: 5 }), ['iconThemes: ' + FOLDER + ' has no icon']);
+		assert.deepEqual(check({ [FOLDER]: NEW + '-not' }), ['iconThemes: icon file missing: ' + NEW + '-not.svg, or ' + NEW + '-not.ico and ' + NEW + '-not.png']);
+	});
+
 	test('validate: what is wrong with iconEras is said', () => {
 		const exists = (set) => ({ iconExists: (file) => set.includes(file) });
 		const files = [FOLDER + '.ico', FOLDER + '.png', OLD + '.ico', OLD + '.png'];

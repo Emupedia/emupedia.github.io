@@ -170,4 +170,132 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		assert.ok((await look(page)).menu.w > 100);
 		await closeStart(page);
 	});
+
+	await t.test('the classic Start menus: Windows 95 had no Windows Update, Favorites or Log Off, and Run has its dots', async () => {
+		const later = ['Windows Update', 'Programs', 'Favorites', 'Documents', 'Settings', 'Find', 'Help', 'Run...', 'Log Off Guest...', 'Shut Down...'];
+		const items = { 'Windows 95': ['Programs', 'Documents', 'Settings', 'Find', 'Help', 'Run...', 'Shut Down...'], 'Windows 98': later, 'Windows ME': later };
+
+		// from the menu, there and back: 95 has a Start menu of its own, which 98 and ME must not keep
+		for (const title of ['Windows 95', 'Windows 98', 'Windows 95', 'Windows ME']) {
+			await page.openDesktopMenu();
+			await page.chooseMenu('Themes', title);
+			assert.deepEqual(await startItems(page), items[title], title);
+		}
+
+		await page.reload({ theme: 'windows-95', lookandfeel: true });
+		assert.deepEqual(await startItems(page), items['Windows 95'], 'a page that starts with Windows 95');
+	});
+
+	await t.test('title bars: plain navy and grey in Windows 95, a fade from navy to blue in 98, and ME keeps the colours of 2000', async () => {
+		await openFolder(page, 'Beta Folder');
+
+		// the title bar of the window as the window in front has it (active true) or one behind
+		const bar = (active) => page.eval(`(function () {
+			var $bar = $('.emuos-window.ui-dialog:visible').last().children('.ui-dialog-titlebar');
+			var was = $bar.hasClass('ui-state-active');
+
+			$bar.toggleClass('ui-state-active', ${active});
+
+			var style = getComputedStyle($bar[0]);
+			var look = { image: style.backgroundImage, color: style.backgroundColor, text: style.color };
+
+			$bar.toggleClass('ui-state-active', was);
+
+			return look;
+		}())`);
+
+		await page.useTheme('windows-95');
+		assert.deepEqual(await bar(true), { image: 'none', color: 'rgb(0, 0, 128)', text: 'rgb(255, 255, 255)' }, 'Windows 95, in front');
+		assert.deepEqual(await bar(false), { image: 'none', color: 'rgb(128, 128, 128)', text: 'rgb(192, 192, 192)' }, 'Windows 95, behind');
+
+		await page.useTheme('windows-98');
+
+		const front = await bar(true);
+		const behind = await bar(false);
+
+		assert.match(front.image, /gradient\(.*rgb\(0, 0, 128\).*rgb\(16, 132, 208\)/, 'Windows 98, in front');
+		assert.equal(front.text, 'rgb(255, 255, 255)');
+		assert.match(behind.image, /gradient\(.*rgb\(128, 128, 128\).*rgb\(181, 181, 181\)/, 'Windows 98, behind');
+		assert.equal(behind.text, 'rgb(192, 192, 192)');
+
+		await page.useTheme('windows-me');
+		assert.match((await bar(true)).image, /gradient\(.*rgb\(10, 36, 106\).*rgb\(166, 202, 240\)/, 'Windows ME is as it was');
+		await page.run("$('.emuos-window.ui-dialog:visible').last().find('.ui-dialog-titlebar-close').trigger('click')");
+		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
+	});
+
+	// where the icons of a theme show: the folder on the desktop, Programs of the Start menu, and in a folder window its title bar (the open folder) and the status bar's computer
+	const icons = async () => {
+		const shown = await page.eval(`(function () {
+			var picture = function (el) { return el ? getComputedStyle(el).backgroundImage : ''; };
+			var $folder = $('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === 'Beta Folder'; });
+
+			return { desktop: picture($folder.find('i.icon')[0]), programs: picture($('ul[data-menu-type=start]').first().children('li[data-start-icon=programs]').find('.emuos-start-menu-icon')[0]) };
+		}())`);
+
+		await openFolder(page, 'Beta Folder');
+		Object.assign(shown, await page.eval(`(function () {
+			var $window = $('.emuos-window.ui-dialog:visible').last();
+
+			return { title: getComputedStyle($window.find('.emuos-window-icon')[0]).backgroundImage, computer: $window.find('.emuos-folder-status-right-icon').attr('src') };
+		}())`));
+		await page.run("$('.emuos-window.ui-dialog:visible').last().find('.ui-dialog-titlebar-close').trigger('click')");
+		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
+
+		return shown;
+	};
+
+	await t.test('Windows 95, 98 and ME draw the remastered icons, the other themes their own', async () => {
+		for (const title of ['Windows 98', 'Windows ME', 'Windows 95']) {
+			await page.openDesktopMenu();
+			await page.chooseMenu('Themes', title);
+			await openStart(page);
+			await closeStart(page);
+
+			const shown = await icons();
+
+			assert.match(shown.desktop, /icons\/classic\/folder\.svg/, title + ', the desktop');
+			assert.match(shown.title, /icons\/classic\/folder-open\.svg/, title + ', the title bar');
+			assert.match(shown.computer, /icons\/classic\/computer\.svg/, title + ', the status bar');
+			assert.match(shown.programs, /icons\/classic\/programs\.svg/, title + ', the Start menu');
+		}
+
+		for (const title of ['Windows 2000', 'Windows XP', 'Basic']) {
+			await page.openDesktopMenu();
+			await page.chooseMenu('Themes', title);
+
+			const shown = await icons();
+
+			assert.match(shown.desktop, /icons\/desktop\/folder\.ico/, title + ', the desktop');
+			assert.match(shown.computer, /my-computer\.ico/, title + ', the status bar');
+			assert.doesNotMatch(shown.programs, /classic/, title + ', the Start menu');
+		}
+	});
+
+	await t.test('a remastered icon is the pixel art where it is 16 px and the redraw where it is 48', async () => {
+		const drawn = await page.eval(`(async function () {
+			var url = 'assets/images/icons/classic/folder.svg';
+			var svg = new DOMParser().parseFromString(await (await fetch(url)).text(), 'image/svg+xml');
+			var part = function (size) { return svg.querySelector('image[data-size="' + size + '"]').getAttribute('xlink:href'); };
+			var pixels = async function (src, size) {
+				var image = new Image(size, size);
+				var canvas = document.createElement('canvas');
+
+				image.src = src;
+				await image.decode();
+				canvas.width = canvas.height = size;
+				canvas.getContext('2d').drawImage(image, 0, 0, size, size);
+
+				return canvas.getContext('2d').getImageData(0, 0, size, size).data.join();
+			};
+
+			return {
+				small: await pixels(url, 16) === await pixels(part(16), 16),
+				large: await pixels(url, 48) === await pixels(part(48), 48),
+				twoDrawings: await pixels(part(16), 48) !== await pixels(part(48), 48)
+			};
+		}())`);
+
+		assert.deepEqual(drawn, { small: true, large: true, twoDrawings: true });
+	});
 });
