@@ -3,14 +3,16 @@
 /* Detached from taskbar so the tall menu does not affect taskbar layout */
 .theme-windows-95 [data-menu-type=start].emuos-start-menu.emuos-start-menu-detached,
 .theme-windows-98 [data-menu-type=start].emuos-start-menu.emuos-start-menu-detached,
-.theme-windows-me [data-menu-type=start].emuos-start-menu.emuos-start-menu-detached {
+.theme-windows-me [data-menu-type=start].emuos-start-menu.emuos-start-menu-detached,
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu.emuos-start-menu-detached {
 	position: fixed;
 	z-index: 9999;
 }
 
 .theme-windows-95 [data-menu-type=start].emuos-start-menu,
 .theme-windows-98 [data-menu-type=start].emuos-start-menu,
-.theme-windows-me [data-menu-type=start].emuos-start-menu {
+.theme-windows-me [data-menu-type=start].emuos-start-menu,
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu {
 	--start-menu-face: #c0c0c0;
 	--start-menu-hilight: #fff;
 	--start-menu-shadow: #808080;
@@ -47,13 +49,15 @@
 
 .theme-windows-95 [data-menu-type=start].emuos-start-menu:not([style*="display: none"]),
 .theme-windows-98 [data-menu-type=start].emuos-start-menu:not([style*="display: none"]),
-.theme-windows-me [data-menu-type=start].emuos-start-menu:not([style*="display: none"]) {
+.theme-windows-me [data-menu-type=start].emuos-start-menu:not([style*="display: none"]),
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu:not([style*="display: none"]) {
 	display: grid !important;
 }
 
 .theme-windows-95 [data-menu-type=start].emuos-start-menu::before,
 .theme-windows-98 [data-menu-type=start].emuos-start-menu::before,
-.theme-windows-me [data-menu-type=start].emuos-start-menu::before {
+.theme-windows-me [data-menu-type=start].emuos-start-menu::before,
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu::before {
 	content: "";
 	position: absolute;
 	left: 2px;
@@ -85,7 +89,8 @@
 	--start-menu-banner: url(../../../../images/themes/emuos/start-98.png);
 }
 
-.theme-windows-me [data-menu-type=start].emuos-start-menu {
+.theme-windows-me [data-menu-type=start].emuos-start-menu,
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu {
 	--start-menu-banner: url(../../../../images/themes/emuos/start-me.png);
 }
 
@@ -106,13 +111,16 @@
 .theme-windows-98 [data-menu-type=start].emuos-start-menu > .ui-menu-item,
 .theme-windows-98 [data-menu-type=start].emuos-start-menu > .ui-menu-divider,
 .theme-windows-me [data-menu-type=start].emuos-start-menu > .ui-menu-item,
-.theme-windows-me [data-menu-type=start].emuos-start-menu > .ui-menu-divider {
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu > .ui-menu-item,
+.theme-windows-me [data-menu-type=start].emuos-start-menu > .ui-menu-divider,
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu > .ui-menu-divider {
 	grid-column: 1;
 }
 
 .theme-windows-95 .emuos-start-menu .ui-menu-item,
 .theme-windows-98 .emuos-start-menu .ui-menu-item,
-.theme-windows-me .emuos-start-menu .ui-menu-item {
+.theme-windows-me .emuos-start-menu .ui-menu-item,
+.theme-windows-2000 .emuos-start-menu .ui-menu-item {
 	padding: 0;
 	margin: 0;
 	height: auto;
@@ -123,7 +131,8 @@
 
 .theme-windows-95 .emuos-start-menu > .ui-menu-item,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item,
-.theme-windows-me .emuos-start-menu > .ui-menu-item {
+.theme-windows-me .emuos-start-menu > .ui-menu-item,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item {
 	margin: 0;
 	position: relative;
 	height: 32px;
@@ -134,7 +143,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item,
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item,
-.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item {
+.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item,
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item {
 	margin: 1px 2px;
 	padding: 0;
 	position: relative;
@@ -146,7 +156,8 @@
 
 .theme-windows-95 .emuos-start-menu .ui-menu-item.emuos-start-menu-has-submenu > .emuos-start-menu-submenu,
 .theme-windows-98 .emuos-start-menu .ui-menu-item.emuos-start-menu-has-submenu > .emuos-start-menu-submenu,
-.theme-windows-me .emuos-start-menu .ui-menu-item.emuos-start-menu-has-submenu > .emuos-start-menu-submenu {
+.theme-windows-me .emuos-start-menu .ui-menu-item.emuos-start-menu-has-submenu > .emuos-start-menu-submenu,
+.theme-windows-2000 .emuos-start-menu .ui-menu-item.emuos-start-menu-has-submenu > .emuos-start-menu-submenu {
 	position: absolute !important;
 	top: -2px !important;
 	left: 100% !important;
@@ -159,7 +170,8 @@
 
 .theme-windows-95 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper,
-.theme-windows-me .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper {
+.theme-windows-me .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper {
 	display: flex;
 	flex-wrap: nowrap;
 	align-items: center;
@@ -181,7 +193,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper,
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper,
-.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper {
+.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper,
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper {
 	display: flex;
 	flex-wrap: nowrap;
 	align-items: center;
@@ -205,15 +218,19 @@
 .theme-windows-95 .emuos-start-menu.ui-menu .ui-state-focus,
 .theme-windows-98 .emuos-start-menu.ui-menu .ui-state-focus,
 .theme-windows-me .emuos-start-menu.ui-menu .ui-state-focus,
+.theme-windows-2000 .emuos-start-menu.ui-menu .ui-state-focus,
 .theme-windows-95 .emuos-start-menu.ui-menu .ui-state-active,
 .theme-windows-98 .emuos-start-menu.ui-menu .ui-state-active,
 .theme-windows-me .emuos-start-menu.ui-menu .ui-state-active,
+.theme-windows-2000 .emuos-start-menu.ui-menu .ui-state-active,
 .theme-windows-95 .emuos-start-menu-submenu.ui-menu .ui-state-focus,
 .theme-windows-98 .emuos-start-menu-submenu.ui-menu .ui-state-focus,
 .theme-windows-me .emuos-start-menu-submenu.ui-menu .ui-state-focus,
+.theme-windows-2000 .emuos-start-menu-submenu.ui-menu .ui-state-focus,
 .theme-windows-95 .emuos-start-menu-submenu.ui-menu .ui-state-active,
 .theme-windows-98 .emuos-start-menu-submenu.ui-menu .ui-state-active,
-.theme-windows-me .emuos-start-menu-submenu.ui-menu .ui-state-active {
+.theme-windows-me .emuos-start-menu-submenu.ui-menu .ui-state-active,
+.theme-windows-2000 .emuos-start-menu-submenu.ui-menu .ui-state-active {
 	margin: 0;
 	border: 0 !important;
 	font-weight: normal !important;
@@ -223,7 +240,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover),
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover),
-.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) {
+.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover),
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) {
 	margin: 1px 2px;
 	padding: 0;
 	background: var(--start-menu-selection);
@@ -235,7 +253,9 @@
 .theme-windows-98 .emuos-start-menu > .ui-menu-item:not(.emuos-start-menu-has-submenu).ui-state-focus,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item:not(.emuos-start-menu-has-submenu):has(> .ui-menu-item-wrapper.ui-state-active),
 .theme-windows-me .emuos-start-menu > .ui-menu-item:not(.emuos-start-menu-has-submenu).ui-state-focus,
-.theme-windows-me .emuos-start-menu > .ui-menu-item:not(.emuos-start-menu-has-submenu):has(> .ui-menu-item-wrapper.ui-state-active) {
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item:not(.emuos-start-menu-has-submenu).ui-state-focus,
+.theme-windows-me .emuos-start-menu > .ui-menu-item:not(.emuos-start-menu-has-submenu):has(> .ui-menu-item-wrapper.ui-state-active),
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item:not(.emuos-start-menu-has-submenu):has(> .ui-menu-item-wrapper.ui-state-active) {
 	margin: 0;
 	padding: 0;
 	background: var(--start-menu-selection);
@@ -247,7 +267,9 @@
 .theme-windows-98 .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu.ui-state-focus,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu:has(> .ui-menu-item-wrapper.ui-state-active),
 .theme-windows-me .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu.ui-state-focus,
-.theme-windows-me .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu:has(> .ui-menu-item-wrapper.ui-state-active) {
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu.ui-state-focus,
+.theme-windows-me .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu:has(> .ui-menu-item-wrapper.ui-state-active),
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu:has(> .ui-menu-item-wrapper.ui-state-active) {
 	margin: 0;
 	padding: 0;
 	background: transparent;
@@ -256,7 +278,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper,
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper,
-.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper {
+.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper,
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper {
 	margin: 0;
 	padding: 2px 4px 2px 2px;
 	background: transparent !important;
@@ -266,16 +289,19 @@
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item.ui-state-focus:not(:has(> .ui-menu-item-wrapper:hover)),
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item.ui-state-focus:not(:has(> .ui-menu-item-wrapper:hover)),
 .theme-windows-me .emuos-start-menu-submenu > .ui-menu-item.ui-state-focus:not(:has(> .ui-menu-item-wrapper:hover)),
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item.ui-state-focus:not(:has(> .ui-menu-item-wrapper:hover)),
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper.ui-state-active):not(:has(> .ui-menu-item-wrapper:hover)),
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper.ui-state-active):not(:has(> .ui-menu-item-wrapper:hover)),
-.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper.ui-state-active):not(:has(> .ui-menu-item-wrapper:hover)) {
+.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper.ui-state-active):not(:has(> .ui-menu-item-wrapper:hover)),
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper.ui-state-active):not(:has(> .ui-menu-item-wrapper:hover)) {
 	background: transparent;
 	color: var(--start-menu-text);
 }
 
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active:not(:hover),
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active:not(:hover),
-.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active:not(:hover) {
+.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active:not(:hover),
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active:not(:hover) {
 	background: transparent !important;
 	color: var(--start-menu-text) !important;
 }
@@ -283,9 +309,11 @@
 .theme-windows-95 .emuos-start-menu > .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper,
 .theme-windows-me .emuos-start-menu > .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper,
 .theme-windows-95 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active,
-.theme-windows-me .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active {
+.theme-windows-me .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active {
 	margin: 0;
 	padding: 0 2px 0 0;
 	background: transparent !important;
@@ -297,7 +325,9 @@
 .theme-windows-98 .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu.ui-state-focus > .ui-menu-item-wrapper,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu > .ui-menu-item-wrapper.ui-state-active,
 .theme-windows-me .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu.ui-state-focus > .ui-menu-item-wrapper,
-.theme-windows-me .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu > .ui-menu-item-wrapper.ui-state-active {
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu.ui-state-focus > .ui-menu-item-wrapper,
+.theme-windows-me .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu > .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item.emuos-start-menu-has-submenu > .ui-menu-item-wrapper.ui-state-active {
 	background: var(--start-menu-selection) !important;
 	color: var(--start-menu-selection-text) !important;
 }
@@ -307,33 +337,39 @@
 .theme-windows-98 .emuos-start-menu .ui-menu-item.ui-state-disabled,
 .theme-windows-98 .emuos-start-menu .ui-menu-item.ui-state-disabled .ui-menu-item-wrapper,
 .theme-windows-me .emuos-start-menu .ui-menu-item.ui-state-disabled,
-.theme-windows-me .emuos-start-menu .ui-menu-item.ui-state-disabled .ui-menu-item-wrapper {
+.theme-windows-2000 .emuos-start-menu .ui-menu-item.ui-state-disabled,
+.theme-windows-me .emuos-start-menu .ui-menu-item.ui-state-disabled .ui-menu-item-wrapper,
+.theme-windows-2000 .emuos-start-menu .ui-menu-item.ui-state-disabled .ui-menu-item-wrapper {
 	opacity: 1;
 	color: var(--start-menu-shadow);
 }
 
 .theme-windows-95 .emuos-start-menu .ui-menu-item.ui-state-disabled.ui-state-focus,
 .theme-windows-98 .emuos-start-menu .ui-menu-item.ui-state-disabled.ui-state-focus,
-.theme-windows-me .emuos-start-menu .ui-menu-item.ui-state-disabled.ui-state-focus {
+.theme-windows-me .emuos-start-menu .ui-menu-item.ui-state-disabled.ui-state-focus,
+.theme-windows-2000 .emuos-start-menu .ui-menu-item.ui-state-disabled.ui-state-focus {
 	background: transparent;
 	color: var(--start-menu-shadow);
 }
 
 .theme-windows-95 .emuos-start-menu .ui-menu-icon.ui-icon,
 .theme-windows-98 .emuos-start-menu .ui-menu-icon.ui-icon,
-.theme-windows-me .emuos-start-menu .ui-menu-icon.ui-icon {
+.theme-windows-me .emuos-start-menu .ui-menu-icon.ui-icon,
+.theme-windows-2000 .emuos-start-menu .ui-menu-icon.ui-icon {
 	display: none;
 }
 
 .theme-windows-95 .emuos-start-menu .ui-menu-icon.ui-icon-caret-1-e,
 .theme-windows-98 .emuos-start-menu .ui-menu-icon.ui-icon-caret-1-e,
-.theme-windows-me .emuos-start-menu .ui-menu-icon.ui-icon-caret-1-e {
+.theme-windows-me .emuos-start-menu .ui-menu-icon.ui-icon-caret-1-e,
+.theme-windows-2000 .emuos-start-menu .ui-menu-icon.ui-icon-caret-1-e {
 	display: none !important;
 }
 
 .theme-windows-95 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon,
-.theme-windows-me .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon {
+.theme-windows-me .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon {
 	flex: 0 0 32px;
 	width: 32px;
 	height: 32px;
@@ -345,7 +381,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon,
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon,
-.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon {
+.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon,
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper > .emuos-start-menu-icon {
 	flex: 0 0 16px;
 	width: 16px;
 	height: 16px;
@@ -357,7 +394,8 @@
 
 .theme-windows-95 .emuos-start-menu-label,
 .theme-windows-98 .emuos-start-menu-label,
-.theme-windows-me .emuos-start-menu-label {
+.theme-windows-me .emuos-start-menu-label,
+.theme-windows-2000 .emuos-start-menu-label {
 	flex: 1 1 auto;
 	min-width: 0;
 	white-space: nowrap;
@@ -367,19 +405,22 @@
 
 .theme-windows-95 .emuos-start-menu-item-text,
 .theme-windows-98 .emuos-start-menu-item-text,
-.theme-windows-me .emuos-start-menu-item-text {
+.theme-windows-me .emuos-start-menu-item-text,
+.theme-windows-2000 .emuos-start-menu-item-text {
 	white-space: nowrap;
 }
 
 .theme-windows-95 .emuos-start-menu-mnemonic,
 .theme-windows-98 .emuos-start-menu-mnemonic,
-.theme-windows-me .emuos-start-menu-mnemonic {
+.theme-windows-me .emuos-start-menu-mnemonic,
+.theme-windows-2000 .emuos-start-menu-mnemonic {
 	text-decoration: underline;
 }
 
 .theme-windows-95 .emuos-start-menu-has-submenu > .ui-menu-item-wrapper::after,
 .theme-windows-98 .emuos-start-menu-has-submenu > .ui-menu-item-wrapper::after,
-.theme-windows-me .emuos-start-menu-has-submenu > .ui-menu-item-wrapper::after {
+.theme-windows-me .emuos-start-menu-has-submenu > .ui-menu-item-wrapper::after,
+.theme-windows-2000 .emuos-start-menu-has-submenu > .ui-menu-item-wrapper::after {
 	content: "";
 	display: block;
 	flex: 0 0 16px;
@@ -399,7 +440,8 @@
 
 .theme-windows-95 .emuos-start-menu > .ui-menu-divider,
 .theme-windows-98 .emuos-start-menu > .ui-menu-divider,
-.theme-windows-me .emuos-start-menu > .ui-menu-divider {
+.theme-windows-me .emuos-start-menu > .ui-menu-divider,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-divider {
 	width: 148px;
 	margin: 0 3px;
 	height: 0;
@@ -411,7 +453,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu.ui-menu,
 .theme-windows-98 .emuos-start-menu-submenu.ui-menu,
-.theme-windows-me .emuos-start-menu-submenu.ui-menu {
+.theme-windows-me .emuos-start-menu-submenu.ui-menu,
+.theme-windows-2000 .emuos-start-menu-submenu.ui-menu {
 	display: none;
 	position: absolute;
 	min-width: 88px;
@@ -435,7 +478,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu > .emuos-start-menu-empty-item,
 .theme-windows-98 .emuos-start-menu-submenu > .emuos-start-menu-empty-item,
-.theme-windows-me .emuos-start-menu-submenu > .emuos-start-menu-empty-item {
+.theme-windows-me .emuos-start-menu-submenu > .emuos-start-menu-empty-item,
+.theme-windows-2000 .emuos-start-menu-submenu > .emuos-start-menu-empty-item {
 	margin: 1px 2px;
 	padding: 0;
 	pointer-events: none;
@@ -443,7 +487,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper,
 .theme-windows-98 .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper,
-.theme-windows-me .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper {
+.theme-windows-me .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper,
+.theme-windows-2000 .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper {
 	display: block;
 	margin: 0;
 	padding: 1px 4px;
@@ -458,7 +503,8 @@
 
 .theme-windows-95 .emuos-start-menu-empty-label,
 .theme-windows-98 .emuos-start-menu-empty-label,
-.theme-windows-me .emuos-start-menu-empty-label {
+.theme-windows-me .emuos-start-menu-empty-label,
+.theme-windows-2000 .emuos-start-menu-empty-label {
 	display: block;
 	white-space: nowrap;
 }
@@ -466,12 +512,15 @@
 .theme-windows-95 .emuos-start-menu-submenu > .emuos-start-menu-empty-item.ui-state-focus,
 .theme-windows-98 .emuos-start-menu-submenu > .emuos-start-menu-empty-item.ui-state-focus,
 .theme-windows-me .emuos-start-menu-submenu > .emuos-start-menu-empty-item.ui-state-focus,
+.theme-windows-2000 .emuos-start-menu-submenu > .emuos-start-menu-empty-item.ui-state-focus,
 .theme-windows-95 .emuos-start-menu-submenu > .emuos-start-menu-empty-item.ui-state-focus > .ui-menu-item-wrapper,
 .theme-windows-98 .emuos-start-menu-submenu > .emuos-start-menu-empty-item.ui-state-focus > .ui-menu-item-wrapper,
 .theme-windows-me .emuos-start-menu-submenu > .emuos-start-menu-empty-item.ui-state-focus > .ui-menu-item-wrapper,
+.theme-windows-2000 .emuos-start-menu-submenu > .emuos-start-menu-empty-item.ui-state-focus > .ui-menu-item-wrapper,
 .theme-windows-95 .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper.ui-state-active,
 .theme-windows-98 .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper.ui-state-active,
-.theme-windows-me .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper.ui-state-active {
+.theme-windows-me .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-2000 .emuos-start-menu-submenu > .emuos-start-menu-empty-item > .ui-menu-item-wrapper.ui-state-active {
 	margin: 0;
 	padding: 1px 4px;
 	border: 0;
@@ -482,7 +531,8 @@
 
 .theme-windows-95 .emuos-start-menu-submenu.ui-menu:not([style*="display: none"]),
 .theme-windows-98 .emuos-start-menu-submenu.ui-menu:not([style*="display: none"]),
-.theme-windows-me .emuos-start-menu-submenu.ui-menu:not([style*="display: none"]) {
+.theme-windows-me .emuos-start-menu-submenu.ui-menu:not([style*="display: none"]),
+.theme-windows-2000 .emuos-start-menu-submenu.ui-menu:not([style*="display: none"]) {
 	display: block !important;
 }
 
@@ -491,10 +541,13 @@
 .theme-windows-98 .emuos-start-menu > .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper > .emuos-start-menu-icon,
 .theme-windows-98 .emuos-start-menu > .ui-menu-item:has(> .ui-menu-item-wrapper.ui-state-active) > .ui-menu-item-wrapper > .emuos-start-menu-icon,
 .theme-windows-me .emuos-start-menu > .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper > .emuos-start-menu-icon,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper > .emuos-start-menu-icon,
 .theme-windows-me .emuos-start-menu > .ui-menu-item:has(> .ui-menu-item-wrapper.ui-state-active) > .ui-menu-item-wrapper > .emuos-start-menu-icon,
+.theme-windows-2000 .emuos-start-menu > .ui-menu-item:has(> .ui-menu-item-wrapper.ui-state-active) > .ui-menu-item-wrapper > .emuos-start-menu-icon,
 .theme-windows-95 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper > .emuos-start-menu-icon,
 .theme-windows-98 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper > .emuos-start-menu-icon,
-.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper > .emuos-start-menu-icon {
+.theme-windows-me .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper > .emuos-start-menu-icon,
+.theme-windows-2000 .emuos-start-menu-submenu > .ui-menu-item:has(> .ui-menu-item-wrapper:hover) > .ui-menu-item-wrapper > .emuos-start-menu-icon {
 	-webkit-filter: grayscale(100%) brightness(30%) sepia(100%) hue-rotate(-180deg) saturate(700%) contrast(0.8);
 	filter: grayscale(100%) brightness(30%) sepia(100%) hue-rotate(-180deg) saturate(700%) contrast(0.8);
 }
@@ -506,100 +559,139 @@
 .theme-windows-98 .emuos-start-menu .ui-state-active a:link,
 .theme-windows-98 .emuos-start-menu .ui-state-active a:visited,
 .theme-windows-me .emuos-start-menu .ui-state-active a,
+.theme-windows-2000 .emuos-start-menu .ui-state-active a,
 .theme-windows-me .emuos-start-menu .ui-state-active a:link,
-.theme-windows-me .emuos-start-menu .ui-state-active a:visited {
+.theme-windows-2000 .emuos-start-menu .ui-state-active a:link,
+.theme-windows-me .emuos-start-menu .ui-state-active a:visited,
+.theme-windows-2000 .emuos-start-menu .ui-state-active a:visited {
 	color: inherit;
 }
 
 /* Start menu item icons */
 .theme-windows-95 [data-start-icon="update"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="update"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="update"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="update"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="update"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_47-32.png);
 }
 
 .theme-windows-95 [data-start-icon="programs"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="programs"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="programs"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="programs"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="programs"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_20-32.png);
 }
 
 .theme-windows-95 [data-start-icon="programs-small"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="programs-small"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="programs-small"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="programs-small"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="programs-small"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_20-16.png);
 }
 
 .theme-windows-95 [data-start-icon="favorites"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="favorites"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="favorites"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="favorites"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="favorites"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_44-32.png);
 }
 
 .theme-windows-95 [data-start-icon="documents"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="documents"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="documents"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="documents"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="documents"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_21-32.png);
 }
 
 .theme-windows-95 [data-start-icon="folder"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="folder"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="folder"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="folder"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="folder"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/directory_open_file_mydocs-1.png);
 }
 
 .theme-windows-95 [data-start-icon="settings"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="settings"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="settings"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="settings"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="settings"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_22-32.png);
 }
 
 .theme-windows-95 [data-start-icon="controlpanel"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="controlpanel"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="controlpanel"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="controlpanel"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="controlpanel"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/directory_control_panel-2.png);
 }
 
 .theme-windows-95 [data-start-icon="find"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="find"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="find"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="find"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="find"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_23-32.png);
 }
 
 .theme-windows-95 [data-start-icon="help"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="help"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="help"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="help"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="help"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_24-32.png);
 }
 
 .theme-windows-95 [data-start-icon="run"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="run"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="run"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="run"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="run"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_25-32.png);
 }
 
 .theme-windows-95 [data-start-icon="logoff"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="logoff"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="logoff"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="logoff"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="logoff"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_45-32.png);
 }
 
 .theme-windows-95 [data-start-icon="shutdown"] .emuos-start-menu-icon,
 .theme-windows-98 [data-start-icon="shutdown"] .emuos-start-menu-icon,
-.theme-windows-me [data-start-icon="shutdown"] .emuos-start-menu-icon {
+.theme-windows-me [data-start-icon="shutdown"] .emuos-start-menu-icon,
+.theme-windows-2000 [data-start-icon="shutdown"] .emuos-start-menu-icon {
 	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_28-32.png);
 }
 
 /* Override generic taskbar start menu rules */
 .theme-windows-95 [data-menu-type=start] .ui-menu-item > a,
 .theme-windows-98 [data-menu-type=start] .ui-menu-item > a,
-.theme-windows-me [data-menu-type=start] .ui-menu-item > a {
+.theme-windows-me [data-menu-type=start] .ui-menu-item > a,
+.theme-windows-2000 [data-menu-type=start] .ui-menu-item > a {
 	padding-right: 0;
 	max-width: none;
 }
 
 .theme-windows-95 [data-menu-type=start] .ui-menu-item > a > .ui-menu-icon,
 .theme-windows-98 [data-menu-type=start] .ui-menu-item > a > .ui-menu-icon,
-.theme-windows-me [data-menu-type=start] .ui-menu-item > a > .ui-menu-icon {
+.theme-windows-me [data-menu-type=start] .ui-menu-item > a > .ui-menu-icon,
+.theme-windows-2000 [data-menu-type=start] .ui-menu-item > a > .ui-menu-icon {
 	margin-right: 0;
+}
+
+/* Windows 2000: the menu of the classic Windows with the colours of 2000 (its face, selection and darker edge), Tahoma, and a banner that fades to black */
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu {
+	--start-menu-face: #d4d0c8;
+	--start-menu-selection: #0a246a;
+	--start-menu-sidebar: #0a246a;
+	--start-menu-banner: url(../../../../images/themes/emuos/start-2000.png);
+	font-family: Tahoma, "Segoe UI", sans-serif;
+	border-right-color: #404040;
+	border-bottom-color: #404040;
+}
+
+
+.theme-windows-2000 [data-menu-type=start].emuos-start-menu::before {
+	background-image: var(--start-menu-banner), linear-gradient(to bottom, #3a6ea5 0%, #0a246a 35%, #000 100%);
+}
+
+/* mode on: the banner of Windows 2000 Professional itself, black above it */
+.theme-windows-2000.lookandfeel-on [data-menu-type=start].emuos-start-menu::before {
+	background: url(../../../../images/themes/windows-2000/start-menu-banner.png) left bottom no-repeat, #000;
 }

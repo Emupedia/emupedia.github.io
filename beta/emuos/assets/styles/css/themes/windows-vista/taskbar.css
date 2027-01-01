@@ -1,0 +1,110 @@
+/* The bar (30 px), the Start orb, task buttons and clock of Windows Vista, drawn with its own pictures. The orb stands 8 px over the bar. */
+.theme-windows-vista .emuos-taskbar {
+	border: 0;
+	overflow: visible;
+	background: #1b1d1f url(../../../../images/themes/windows-vista/bar.png) repeat-x;
+	background-size: 1px 100%;
+	color: #fff;
+	font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-resizable { border-color: transparent; }
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-separator { display: none; }
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-start-container { padding: 0; overflow: visible; }
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-window-buttons-container,
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-buttons-container { padding: 0 0 0 4px; }
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-system-buttons-container { box-sizing: border-box; height: 30px; padding: 4px 6px 0 0; }
+
+.theme-windows-vista .emuos-taskbar .ui-button {
+	position: relative;
+	z-index: 0;
+	margin: 0;
+	padding: 6px 8px 7px;
+	height: 17px;
+	line-height: 17px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: #fff;
+	font-size: 12px;
+	font-weight: normal;
+	outline: none;
+}
+
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button { padding: 3px; }
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-clock { padding: 3px 6px; }
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon { -webkit-filter: invert(100%); filter: invert(100%); }
+
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-window-button::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: -1;
+	display: block;
+	box-sizing: border-box;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 14px 5px 13px 5px;
+	-webkit-border-image: url(../../../../images/themes/windows-vista/task-normal.png) 14 5 13 5 fill stretch;
+	border-image: url(../../../../images/themes/windows-vista/task-normal.png) 14 5 13 5 fill stretch;
+	pointer-events: none;
+}
+
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-window-button:hover::before {
+	border-image-source: url(../../../../images/themes/windows-vista/task-hover.png);
+}
+
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-window-button.ui-state-active::before {
+	border-image-source: url(../../../../images/themes/windows-vista/task-active.png);
+}
+
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-window-button.ui-state-active:hover::before {
+	border-image-source: url(../../../../images/themes/windows-vista/task-active-hover.png);
+}
+
+.theme-windows-vista .emuos-taskbar .ui-button.emuos-taskbar-start-button {
+	width: 58px;
+	height: 30px;
+	padding: 0;
+	font-size: 0;
+}
+
+.theme-windows-vista .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-vista .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon-space { display: none; }
+
+/* Look and feel mode off: an orb of EmuOS's own with its logo */
+.theme-windows-vista .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	content: '';
+	position: absolute;
+	top: -5px;
+	left: 10px;
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	background: url(../../../../images/themes/icons/emuos/start.png) center / 22px 22px no-repeat, radial-gradient(circle at 50% 30%, #8fd6ff, #1d6fc4 45%, #0a2a55 80%);
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.theme-windows-vista .emuos-taskbar .ui-button.emuos-taskbar-start-button:hover::before { -webkit-filter: brightness(1.2); filter: brightness(1.2); }
+
+/* mode on: the orb of Windows Vista */
+.theme-windows-vista.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	top: -8px;
+	left: 0;
+	width: 60px;
+	height: 38px;
+	border-radius: 0;
+	box-shadow: none;
+	-webkit-filter: none;
+	filter: none;
+	background: url(../../../../images/themes/windows-vista/orb-normal.png) 0 0 no-repeat;
+}
+
+.theme-windows-vista.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:hover::before { background-image: url(../../../../images/themes/windows-vista/orb-hover.png); }
+
+.theme-windows-vista.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:active::before,
+.theme-windows-vista.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button.ui-state-active::before { background-image: url(../../../../images/themes/windows-vista/orb-pressed.png); }

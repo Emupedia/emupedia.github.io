@@ -32,7 +32,8 @@ const bootArt = (page, theme, on, extra = '') => page.eval(`(function () {
 	document.body.appendChild(boot);
 	html.className = 'emuos boot theme-${theme}${on ? ' lookandfeel-on' : ''}${extra}';
 
-	var art = { behind: getComputedStyle(boot).backgroundImage, over: getComputedStyle(container).backgroundImage };
+	var pseudo = function (el, which) { return getComputedStyle(el, which).backgroundImage; };
+	var art = { behind: getComputedStyle(boot).backgroundImage, over: getComputedStyle(container).backgroundImage, moving: pseudo(container, '::before'), logo: pseudo(boot, '::before'), words: pseudo(boot, '::after') };
 
 	html.className = before;
 	document.body.removeChild(boot);
@@ -114,13 +115,26 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 		}
 	});
 
-	await t.test('boot screens: Windows 3.1 has an EmuOS card and the Microsoft Windows card with the mode on, Windows 7 has no EmuOS art', async () => {
+	await t.test('boot screens: Windows 3.1 has an EmuOS card and the Microsoft Windows card with the mode on, Windows 7 animates the Windows flag only with the mode on', async () => {
 		const off = await bootArt(page, 'windows-3', false);
 		const on = await bootArt(page, 'windows-3', true);
 
 		assert.match(off.behind, /boot\/emuos-3\/emuos-31\.png/);
 		assert.match(on.behind, /boot\/windows-3\/win31\.png/);
-		assert.deepEqual(await bootArt(page, 'windows-7', false), await bootArt(page, 'windows-7', true), 'windows-7');
+		assert.match((await bootArt(page, 'windows-7', true)).moving, /boot\/windows-7\/boot-transparent\.png/);
+		assert.match((await bootArt(page, 'windows-7', false)).moving, /logos\/emupedia\/emupedia-logo\.svg/);
+	});
+
+	await t.test('boot screens: Windows 2000 and XP show a logo and its words, EmuOS\'s with the mode off and Windows\' with it on', async () => {
+		for (const [theme, folder, flag] of [['windows-2000', '2000', 'windows-3x'], ['windows-xp', 'xp', 'windows-2002-2012']]) {
+			const off = await bootArt(page, theme, false);
+			const on = await bootArt(page, theme, true);
+
+			assert.match(off.logo, /logos\/emupedia\/emupedia-logo\.svg/, theme + ', mode off');
+			assert.match(off.words, new RegExp('boot/emuos-' + folder + '/wordmark\\.svg'), theme + ', mode off');
+			assert.match(on.logo, new RegExp('logos/windows/' + flag + '\\.svg'), theme + ', mode on');
+			assert.match(on.words, new RegExp('boot/windows-' + folder + '/wordmark\\.svg'), theme + ', mode on');
+		}
 	});
 
 	await t.test('Start button: the EmuOS logo with the mode off, the Windows flag with it on, on every theme that has the button', async () => {
@@ -186,7 +200,13 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 			assert.doesNotMatch((await bootArt(page, theme, false))[layer], /xmas/, `${theme}: without the class the picture is the plain one`);
 		}
 
-		assert.deepEqual(await bootArt(page, 'windows-7', false, XMAS), await bootArt(page, 'windows-7', false), 'windows-7 has no EmuOS art');
+		assert.match(note((await bootArt(page, 'windows-7', false, XMAS)).moving), /emupedia-logo-xmas\.svg/, 'windows-7, mode off: the Christmas logo');
+		assert.doesNotMatch((await bootArt(page, 'windows-7', true, XMAS)).moving, /xmas/, 'windows-7, mode on: the flag that turns has no hat');
+
+		for (const theme of ['windows-2000', 'windows-xp']) {
+			assert.match(note((await bootArt(page, theme, false, XMAS)).logo), /emupedia-logo-xmas\.svg/, theme + ', mode off');
+			assert.match(note((await bootArt(page, theme, true, XMAS)).logo), /logos\/windows\/windows-[0-9a-z-]+-xmas\.svg/, theme + ', mode on: the Windows logo with the hat');
+		}
 	});
 
 	await t.test('wallpapers: the Christmas ones of Windows 3.1, 98 and Me with the mode off, the Windows ones with the hat with it on (Windows 95 has clouds, no logo)', async () => {
@@ -205,6 +225,18 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 		assert.match(await themed(page, 'windows-3', false, wall, XMAS), /windows-3x\/castle\.bmp/, 'the bricks are under the Christmas logo too');
 		assert.match(await themed(page, 'windows-3', true, wall, XMAS), /windows-3x\/castle\.bmp/, 'and under the Windows flag with the hat');
 		assert.doesNotMatch(await themed(page, 'windows-95', true, wall, XMAS), /xmas/, 'the clouds of Windows 95 have no logo to put a hat on');
+	});
+
+	await t.test('Windows XP, Vista and 7 at Christmas: the hat on their Start buttons, and the Emupedia logo with the hat on their desktops with the mode off', async () => {
+		const button = "getComputedStyle(document.querySelector('.emuos-taskbar-start-button'), '::before').backgroundImage";
+		const wall = "getComputedStyle($('.emuos-desktop')[0]).backgroundImage";
+
+		for (const [theme, windows] of [['windows-xp', /windows-xp\/start-word-xmas\.png/], ['windows-vista', /windows-vista\/orb-normal-xmas\.png/], ['windows-7', /windows-7\/orb-100-pm-xmas\.png/]]) {
+			assert.match(note(await themed(page, theme, false, button, XMAS)), /icons\/emuos\/start-xmas\.png/, theme + ', mode off');
+			assert.match(note(await themed(page, theme, true, button, XMAS)), windows, theme + ', mode on');
+			assert.doesNotMatch(await themed(page, theme, true, button), /xmas/, theme + ', without the class');
+			assert.match(note(await themed(page, theme, false, wall, XMAS)), /emupedia-logo-xmas\.svg/, theme + ', desktop, mode off');
+		}
 	});
 
 	await t.test('Start button: the Christmas logo on every theme that has the button with the mode off, the Windows flag with the hat with it on', async () => {

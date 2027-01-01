@@ -1,0 +1,378 @@
+/* frame: side columns of Luna, outer to inner; top corners rounded, bottom square */
+.theme-windows-xp .emuos-window {
+	padding: 0 4px 4px;
+	border: none;
+	border-radius: 7px 7px 0 0;
+	background-color: #758cdc;
+	box-shadow: inset 1px 0 0 #5b68cd, inset -1px 0 0 #5b68cd, inset 0 -1px 0 #5b68cd, inset 2px 0 0 #7480dc, inset -2px 0 0 #7480dc, inset 0 -2px 0 #7480dc;
+}
+
+.theme-windows-xp .emuos-window.emuos-window-top {
+	background-color: #0855dd;
+	box-shadow: inset 1px 0 0 #0019cf, inset -1px 0 0 #00138c, inset 0 -1px 0 #00138c, inset 2px 0 0 #0831d9, inset -2px 0 0 #001ea0, inset 0 -2px 0 #001ea0, inset 3px 0 0 #1254e7, inset -3px 0 0 #003ddd, inset 0 -3px 0 #003ddd;
+}
+
+/* the caption: Windows XP's own picture, cut in nine, behind the title */
+.theme-windows-xp .emuos-window .ui-dialog-titlebar {
+	position: relative;
+	z-index: 0;
+	margin: 0 -4px;
+	padding: 0 0 0 27px;
+	height: 29px;
+	overflow: hidden;
+	border: none;
+	border-radius: 7px 7px 0 0;
+	background: transparent;
+	color: #d8e4f8;
+	font-family: "Trebuchet MS", Tahoma, sans-serif;
+	font-size: 13px;
+	font-weight: bold;
+}
+
+.theme-windows-xp .emuos-window .ui-dialog-titlebar::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: -1;
+	display: block;
+	box-sizing: border-box;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 9px 35px 17px 28px;
+	-webkit-border-image: url(../../../../images/themes/windows-xp/caption-inactive.png) 9 35 17 28 fill stretch;
+	border-image: url(../../../../images/themes/windows-xp/caption-inactive.png) 9 35 17 28 fill stretch;
+	pointer-events: none;
+}
+
+.theme-windows-xp .emuos-window .ui-dialog-titlebar.ui-state-active {
+	background: transparent;
+	color: #fff;
+	text-shadow: 1px 1px 0 #0a1883;
+}
+
+.theme-windows-xp .emuos-window .ui-dialog-titlebar.ui-state-active::before {
+	border-image-source: url(../../../../images/themes/windows-xp/caption-active.png);
+}
+
+.theme-windows-xp .emuos-window .ui-dialog-titlebar .ui-dialog-title {
+	line-height: 29px;
+	margin: 0;
+}
+
+.theme-windows-xp .emuos-window .ui-dialog-titlebar .emuos-window-icon {
+	left: 6px;
+	top: 14px;
+}
+
+.theme-windows-xp .emuos-window .emuos-window-content {
+	padding: 0;
+	height: calc(100% - 29px) !important;
+	background-color: #fff;
+	font-family: Tahoma, "Segoe UI", sans-serif;
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.theme-windows-xp .emuos-window .emuos-window-content.emuos-window-type-help {
+	background-color: #ece9d8;
+	padding: 10px;
+}
+
+.theme-windows-xp .emuos-window .emuos-window-content p {
+	margin: 0;
+	padding: 0;
+}
+
+/* caption buttons: 21 x 21, 23 apart, the close button red. The pictures of the states of each lie under one another: normal, hover, pressed, disabled, and the same
+   four for a window that is not the active one */
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only {
+	top: 5px;
+	width: 21px;
+	height: 21px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: url(../../../../images/themes/windows-xp/luna-caption-button.png) 0 -84px no-repeat;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only:hover {
+	background-position: 0 -105px;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only:active {
+	background-position: 0 -126px;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar.ui-state-active .ui-button-icon-only {
+	background-position: 0 0;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar.ui-state-active .ui-button-icon-only:hover {
+	background-position: 0 -21px;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar.ui-state-active .ui-button-icon-only:active {
+	background-position: 0 -42px;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close {
+	right: 6px !important;
+	background-image: url(../../../../images/themes/windows-xp/luna-close-button.png);
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-maximize-restore {
+	right: 29px !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-minimize {
+	right: 52px !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-newtab {
+	right: 79px !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-fullscreen {
+	right: 102px !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-help {
+	right: 125px !important;
+}
+
+/* the glyphs: 13 x 13 at 4,4, in the same order of states */
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only .ui-button-icon {
+	top: 4px;
+	left: 4px;
+	width: 13px;
+	height: 13px;
+	margin: 0;
+	background-repeat: no-repeat !important;
+	background-position: 0 -52px !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar.ui-state-active .ui-button-icon-only .ui-button-icon {
+	background-position: 0 0 !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar.ui-state-active .ui-button-icon-only:hover .ui-button-icon {
+	background-position: 0 -13px !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar.ui-state-active .ui-button-icon-only:active .ui-button-icon {
+	background-position: 0 -26px !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close .ui-icon-closethick {
+	background-image: url(../../../../images/themes/windows-xp/luna-glyph-close.png) !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-maximize-restore .ui-icon-newwin {
+	background-image: url(../../../../images/themes/windows-xp/luna-glyph-maximize.png) !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-maximize-restore .ui-icon-arrow-4-diag {
+	background-image: url(../../../../images/themes/windows-xp/luna-glyph-restore.png) !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-minimize .ui-icon-minusthick {
+	background-image: url(../../../../images/themes/windows-xp/luna-glyph-minimize.png) !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-help .ui-icon-help {
+	background-image: url(../../../../images/themes/windows-xp/luna-glyph-help.png) !important;
+}
+
+/* full screen and new tab are EmuOS's own buttons: their glyphs are drawn here */
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-fullscreen .ui-icon-arrow-4-diag {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M1 1h5L1 6zM12 12H7l5-5zM1 12V7l5 5zM12 1v5L7 1z' fill='%23fff'/%3E%3C/svg%3E") !important;
+	background-position: 0 0 !important;
+}
+
+.theme-windows-xp .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-newtab .ui-icon-extlink {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M5 2h2v3h3v2H7v3H5V7H2V5h3z' fill='%23fff'/%3E%3C/svg%3E") !important;
+	background-position: 0 0 !important;
+}
+
+/* push buttons of the dialogs */
+.theme-windows-xp .emuos-window .emuos-window-content .ui-button {
+	border: 1px solid #003c74;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #fff, #f3f2ea 45%, #ece9d8 85%, #d6d0c5);
+	box-shadow: none;
+	color: #000;
+}
+
+.theme-windows-xp .emuos-window .emuos-window-content .ui-button:hover {
+	box-shadow: inset 0 0 0 2px #f8b636;
+}
+
+.theme-windows-xp .emuos-window .emuos-window-content .ui-button:active {
+	background: linear-gradient(180deg, #d1ccc1, #e3e2da 15%, #e9e7dc);
+}
+
+/* folder windows */
+.theme-windows-xp .emuos-folder-toolbars,
+.theme-windows-xp .emuos-folder-toolbar-row.emuos-folder-menubar,
+.theme-windows-xp .emuos-folder-toolbar-row.emuos-folder-toolbar,
+.theme-windows-xp .emuos-folder-toolbar-row.emuos-folder-addressbar,
+.theme-windows-xp .emuos-folder-status,
+.theme-windows-xp .emuos-folder-status-left,
+.theme-windows-xp .emuos-folder-status-middle,
+.theme-windows-xp .emuos-folder-status-right {
+	background-color: #ece9d8;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-row + .emuos-folder-toolbar-row {
+	border-top-color: #fff;
+	box-shadow: 0 -1px 0 #aca899;
+}
+
+.theme-windows-xp .emuos-folder-menubar-item,
+.theme-windows-xp .emuos-folder-toolbar-button,
+.theme-windows-xp .emuos-folder-toolbar-dropdown {
+	border: 1px solid transparent;
+	border-radius: 3px;
+	background-color: transparent;
+	box-shadow: none;
+	color: #000;
+}
+
+.theme-windows-xp .emuos-folder-menubar-item:hover,
+.theme-windows-xp .emuos-folder-menubar-item.ui-state-active {
+	border-color: #316ac5;
+	border-radius: 0;
+	background-color: #316ac5;
+	color: #fff;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button:not(.is-disabled):hover,
+.theme-windows-xp .emuos-folder-toolbar-dropdown:not(.is-disabled):hover {
+	border-color: #cecec3;
+	background-color: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button:not(.is-disabled):active,
+.theme-windows-xp .emuos-folder-toolbar-dropdown:not(.is-disabled):active {
+	border-color: #aca899;
+	background-color: #e3e0d0;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-sep {
+	background: #aca899;
+}
+
+.theme-windows-xp .emuos-folder-status-left,
+.theme-windows-xp .emuos-folder-status-middle,
+.theme-windows-xp .emuos-folder-status-right {
+	border: none;
+	box-shadow: inset 1px 0 0 #aca899;
+}
+
+.theme-windows-xp .emuos-folder-address-compound {
+	border: 1px solid #7f9db9;
+	background: #fff;
+	box-shadow: none;
+}
+
+.theme-windows-xp .emuos-folder-address-dropdown {
+	border: 1px solid #fff;
+	border-radius: 2px;
+	background: linear-gradient(180deg, #cbdafd, #b9cbf8);
+	color: #4d6185;
+}
+
+/* the blue task pane of XP */
+.theme-windows-xp .emuos-folder-sidebar {
+	background: linear-gradient(180deg, #7ba2e7, #6375d6);
+}
+
+.theme-windows-xp .emuos-folder-sidebar-inner {
+	margin: 10px 8px;
+	padding: 8px 8px 10px;
+	border-radius: 6px 6px 0 0;
+	background: #d6dff7;
+}
+
+.theme-windows-xp .emuos-folder-sidebar-title {
+	color: #215dc6;
+}
+
+.theme-windows-xp .emuos-folder-splitter {
+	border: 0;
+	background: #6375d6;
+}
+
+.theme-windows-xp .emuos-folder-items {
+	background: #fff;
+}
+
+.theme-windows-xp .emuos-folder-item {
+	color: #000;
+}
+
+.theme-windows-xp .emuos-folder-item.ui-selected span,
+.theme-windows-xp .emuos-folder-items[data-view-mode="details"] .emuos-folder-item.ui-selected {
+	background: #316ac5;
+	color: #fff;
+}
+
+.theme-windows-xp .emuos-folder-items[data-view-mode="details"] .emuos-folder-item.ui-selected .col-name .label,
+.theme-windows-xp .emuos-folder-items[data-view-mode="details"] .emuos-folder-item.ui-selected .col-size,
+.theme-windows-xp .emuos-folder-items[data-view-mode="details"] .emuos-folder-item.ui-selected .col-type,
+.theme-windows-xp .emuos-folder-items[data-view-mode="details"] .emuos-folder-item.ui-selected .col-modified {
+	background: transparent;
+	color: inherit;
+}
+
+/* menus: white, a grey frame, the blue highlight */
+.theme-windows-xp .ui-menu.emuos-folder-menu,
+.theme-windows-xp .ui-menu.ui-contextmenu,
+.theme-windows-xp .ui-contextmenu .ui-menu {
+	border: 1px solid #aca899;
+	border-radius: 0;
+	background: #fff;
+	box-shadow: 3px 3px 4px rgba(0, 0, 0, 0.35);
+	color: #000;
+	font-family: Tahoma, "Segoe UI", sans-serif;
+	font-size: 11px;
+	font-weight: normal;
+}
+
+.theme-windows-xp .ui-menu.emuos-folder-menu .ui-menu-item,
+.theme-windows-xp .emuos-window .ui-menu.emuos-folder-menu .ui-menu-item {
+	margin: 0 2px;
+	padding: 0;
+	height: auto;
+	border: 0;
+	font-size: 11px;
+	font-weight: normal;
+}
+
+.theme-windows-xp .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus,
+.theme-windows-xp .ui-menu.emuos-folder-menu .ui-menu-item-wrapper.ui-state-active {
+	margin: 0;
+	height: auto;
+	border: 0;
+	background: #316ac5;
+	color: #fff;
+	font-weight: normal;
+}
+
+.theme-windows-xp .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper {
+	margin: 0;
+	background: #316ac5;
+	color: #fff;
+}
+
+.theme-windows-xp .ui-menu.emuos-folder-menu .ui-menu-divider {
+	margin: 3px 4px;
+	border-top: 1px solid #aca899;
+	border-bottom: 0;
+}

@@ -307,6 +307,19 @@ test('windows: Windows ME has its banner as a picture, and the lines of 98', () 
 	assert.deepEqual(me.resources, pair('System resources:', '83% Free'));
 });
 
+test('windows: under the Windows 2000 theme the year 2000 is Windows 2000, not Windows ME', () => {
+	const w2k = About.lines('winme', { ...info, windows: true, year: 2000, theme: 'windows-2000' });
+
+	assert.equal(w2k.product, 'Microsoft (R) Windows');
+	assert.equal(w2k.version, 'Version 5.0 (Build 2195: Service Pack 4)');
+	assert.equal(w2k.copyright, 'Copyright (C) 1981-1999 Microsoft Corp.');
+	assert.equal(w2k.banner, 'Windows 2000 Professional');
+	assert.deepEqual(w2k.art, { logo: 'windows-3x', bannerLogo: null, bannerImage: null, hero: null });
+	assert.equal(About.lines('winme', { ...info, windows: true, year: 2000, theme: 'windows-me' }).banner, 'Windows Millennium Edition');
+	// another year under that theme is that year's Windows
+	assert.equal(About.lines('win9x', { ...info, windows: true, year: 1998, theme: 'windows-2000' }).version, 'Windows 98');
+});
+
 test('windows: XP has its banner with the flag, the notes of its banner and the licence agreement sentence', () => {
 	const xp = windows(2003);
 

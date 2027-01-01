@@ -1,0 +1,115 @@
+.theme-windows-xp div:not(.client_decoration) ::selection {
+	background: #316ac5;
+	color: #fff;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-moz-selection {
+	background: #316ac5;
+	color: #fff;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar {
+	width: 17px;
+	height: 17px;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-track {
+	background: #f3f1ec;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-track:vertical {
+	background: linear-gradient(90deg, #eeede5, #f3f1ec 20%, #fefefb);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-track:horizontal {
+	background: linear-gradient(180deg, #eeede5, #f3f1ec 20%, #fefefb);
+}
+
+/* the arrow buttons and the thumbs are Windows XP's own pictures */
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button {
+	width: 17px;
+	height: 17px;
+	background-repeat: no-repeat;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:vertical:decrement {
+	background-image: url(../../../../images/themes/windows-xp/scroll-up-normal.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:vertical:decrement:hover {
+	background-image: url(../../../../images/themes/windows-xp/scroll-up-hover.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:vertical:decrement:active {
+	background-image: url(../../../../images/themes/windows-xp/scroll-up-pressed.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:vertical:increment {
+	background-image: url(../../../../images/themes/windows-xp/scroll-down-normal.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:vertical:increment:hover {
+	background-image: url(../../../../images/themes/windows-xp/scroll-down-hover.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:vertical:increment:active {
+	background-image: url(../../../../images/themes/windows-xp/scroll-down-pressed.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+	background-image: url(../../../../images/themes/windows-xp/scroll-left-normal.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:horizontal:decrement:hover {
+	background-image: url(../../../../images/themes/windows-xp/scroll-left-hover.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:horizontal:decrement:active {
+	background-image: url(../../../../images/themes/windows-xp/scroll-left-pressed.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:horizontal:increment {
+	background-image: url(../../../../images/themes/windows-xp/scroll-right-normal.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:horizontal:increment:hover {
+	background-image: url(../../../../images/themes/windows-xp/scroll-right-hover.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-button:single-button:horizontal:increment:active {
+	background-image: url(../../../../images/themes/windows-xp/scroll-right-pressed.png);
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-thumb:vertical {
+	border-style: solid;
+	border-color: transparent;
+	border-width: 5px 4px;
+	-webkit-border-image: url(../../../../images/themes/windows-xp/thumb-v-normal.png) 5 4 5 4 fill stretch;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-thumb:vertical:hover {
+	-webkit-border-image: url(../../../../images/themes/windows-xp/thumb-v-hover.png) 5 4 5 4 fill stretch;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-thumb:vertical:active {
+	-webkit-border-image: url(../../../../images/themes/windows-xp/thumb-v-pressed.png) 5 4 5 4 fill stretch;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-thumb:horizontal {
+	border-style: solid;
+	border-color: transparent;
+	border-width: 4px 5px;
+	-webkit-border-image: url(../../../../images/themes/windows-xp/thumb-h-normal.png) 4 5 4 5 fill stretch;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-thumb:horizontal:hover {
+	-webkit-border-image: url(../../../../images/themes/windows-xp/thumb-h-hover.png) 4 5 4 5 fill stretch;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-thumb:horizontal:active {
+	-webkit-border-image: url(../../../../images/themes/windows-xp/thumb-h-pressed.png) 4 5 4 5 fill stretch;
+}
+
+.theme-windows-xp div:not(.client_decoration) ::-webkit-scrollbar-corner {
+	background: #ece9d8;
+}

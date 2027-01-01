@@ -1,0 +1,300 @@
+/* What Windows Vista and 7 draw alike: desktop icons, selection, scroll bars, folder windows and menus. */
+.theme-windows-vista .emuos-desktop-icon,
+.theme-windows-7 .emuos-desktop-icon {
+	font-family: "Segoe UI", Tahoma, sans-serif;
+	font-size: 12px;
+	font-weight: normal;
+	text-shadow: none;
+	border: 1px solid transparent;
+	border-radius: 3px;
+}
+
+.theme-windows-vista .emuos-desktop-icon span,
+.theme-windows-7 .emuos-desktop-icon span {
+	display: block;
+	color: #fff;
+	background-color: transparent;
+	text-shadow: 0 1px 3px #000, 0 0 2px #000;
+}
+
+.theme-windows-vista .emuos-desktop-icon:hover,
+.theme-windows-7 .emuos-desktop-icon:hover {
+	background-color: rgba(190, 220, 255, 0.18);
+	border-color: rgba(220, 235, 255, 0.35);
+	box-shadow: none;
+}
+
+.theme-windows-vista .emuos-desktop-icon.ui-selecting,
+.theme-windows-7 .emuos-desktop-icon.ui-selecting,
+.theme-windows-vista .emuos-desktop-icon.ui-selected,
+.theme-windows-7 .emuos-desktop-icon.ui-selected {
+	background-color: rgba(150, 200, 255, 0.35);
+	border-color: rgba(210, 232, 255, 0.7);
+}
+
+.theme-windows-vista .emuos-desktop-icon.ui-sortable-helper,
+.theme-windows-7 .emuos-desktop-icon.ui-sortable-helper,
+.theme-windows-vista .emuos-desktop-icon.ui-draggable-dragging,
+.theme-windows-7 .emuos-desktop-icon.ui-draggable-dragging {
+	border: 1px solid transparent;
+}
+
+.theme-windows-vista div:not(.client_decoration) ::selection,
+.theme-windows-7 div:not(.client_decoration) ::selection {
+	background: #3399ff;
+	color: #fff;
+}
+
+.theme-windows-vista div:not(.client_decoration) ::-webkit-scrollbar,
+.theme-windows-7 div:not(.client_decoration) ::-webkit-scrollbar {
+	width: 17px;
+	height: 17px;
+}
+
+.theme-windows-vista div:not(.client_decoration) ::-webkit-scrollbar-track,
+.theme-windows-7 div:not(.client_decoration) ::-webkit-scrollbar-track {
+	background: #efefef;
+	box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.18);
+}
+
+.theme-windows-vista div:not(.client_decoration) ::-webkit-scrollbar-thumb,
+.theme-windows-7 div:not(.client_decoration) ::-webkit-scrollbar-thumb {
+	background: linear-gradient(90deg, #f5f5f5, #d6d6da 50%, #c0c0c4);
+	border: 1px solid #979797;
+	border-radius: 3px;
+	box-shadow: inset 0 0 0 1px #fff;
+}
+
+.theme-windows-vista div:not(.client_decoration) ::-webkit-scrollbar-thumb:horizontal,
+.theme-windows-7 div:not(.client_decoration) ::-webkit-scrollbar-thumb:horizontal {
+	background: linear-gradient(180deg, #f5f5f5, #d6d6da 50%, #c0c0c4);
+}
+
+.theme-windows-vista div:not(.client_decoration) ::-webkit-scrollbar-corner,
+.theme-windows-7 div:not(.client_decoration) ::-webkit-scrollbar-corner {
+	background: #efefef;
+}
+
+.theme-windows-vista .emuos-window .emuos-window-content,
+.theme-windows-7 .emuos-window .emuos-window-content {
+	padding: 0;
+	background-color: #fff;
+	font-family: "Segoe UI", Tahoma, sans-serif;
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.theme-windows-vista .emuos-window .emuos-window-content.emuos-window-type-help,
+.theme-windows-7 .emuos-window .emuos-window-content.emuos-window-type-help {
+	background-color: #f0f0f0;
+	padding: 10px;
+}
+
+.theme-windows-vista .emuos-window .emuos-window-content p,
+.theme-windows-7 .emuos-window .emuos-window-content p {
+	margin: 0;
+	padding: 0;
+}
+
+.theme-windows-vista .emuos-window .emuos-window-content .ui-button,
+.theme-windows-7 .emuos-window .emuos-window-content .ui-button {
+	border: 1px solid #707070;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #f2f2f2, #ebebeb 49%, #ddd 50%, #cfcfcf);
+	box-shadow: inset 0 0 0 1px #fcfcfc;
+	color: #000;
+}
+
+.theme-windows-vista .emuos-window .emuos-window-content .ui-button:hover,
+.theme-windows-7 .emuos-window .emuos-window-content .ui-button:hover {
+	border-color: #3c7fb1;
+	background: linear-gradient(180deg, #eaf6fd, #d9f0fc 49%, #bee6fd 50%, #a7d9f5);
+}
+
+.theme-windows-vista .emuos-folder-toolbars,
+.theme-windows-7 .emuos-folder-toolbars,
+.theme-windows-vista .emuos-folder-toolbar-row.emuos-folder-menubar,
+.theme-windows-7 .emuos-folder-toolbar-row.emuos-folder-menubar,
+.theme-windows-vista .emuos-folder-status,
+.theme-windows-7 .emuos-folder-status,
+.theme-windows-vista .emuos-folder-status-left,
+.theme-windows-7 .emuos-folder-status-left,
+.theme-windows-vista .emuos-folder-status-middle,
+.theme-windows-7 .emuos-folder-status-middle,
+.theme-windows-vista .emuos-folder-status-right,
+.theme-windows-7 .emuos-folder-status-right {
+	background-color: #f0f0f0;
+	box-shadow: none;
+	border-color: #d6e5f5;
+}
+
+.theme-windows-vista .emuos-folder-toolbar-row.emuos-folder-toolbar,
+.theme-windows-7 .emuos-folder-toolbar-row.emuos-folder-toolbar,
+.theme-windows-vista .emuos-folder-toolbar-row.emuos-folder-addressbar,
+.theme-windows-7 .emuos-folder-toolbar-row.emuos-folder-addressbar {
+	background: linear-gradient(180deg, #fdfdfe, #e6effb 50%, #dce7f5 51%, #e9f0fa);
+}
+
+.theme-windows-vista .emuos-folder-menubar-item,
+.theme-windows-7 .emuos-folder-menubar-item,
+.theme-windows-vista .emuos-folder-toolbar-button,
+.theme-windows-7 .emuos-folder-toolbar-button,
+.theme-windows-vista .emuos-folder-toolbar-dropdown,
+.theme-windows-7 .emuos-folder-toolbar-dropdown {
+	border: 1px solid transparent;
+	border-radius: 3px;
+	background: transparent;
+	box-shadow: none;
+	color: #000;
+}
+
+.theme-windows-vista .emuos-folder-menubar-item:hover,
+.theme-windows-7 .emuos-folder-menubar-item:hover,
+.theme-windows-vista .emuos-folder-menubar-item.ui-state-active,
+.theme-windows-7 .emuos-folder-menubar-item.ui-state-active,
+.theme-windows-vista .emuos-folder-toolbar-button:not(.is-disabled):hover,
+.theme-windows-7 .emuos-folder-toolbar-button:not(.is-disabled):hover,
+.theme-windows-vista .emuos-folder-toolbar-dropdown:not(.is-disabled):hover,
+.theme-windows-7 .emuos-folder-toolbar-dropdown:not(.is-disabled):hover {
+	border-color: #b8d6fb;
+	background: linear-gradient(180deg, #fafbfd, #ebf3fd);
+}
+
+.theme-windows-vista .emuos-folder-toolbar-button:not(.is-disabled):active,
+.theme-windows-7 .emuos-folder-toolbar-button:not(.is-disabled):active,
+.theme-windows-vista .emuos-folder-toolbar-dropdown:not(.is-disabled):active,
+.theme-windows-7 .emuos-folder-toolbar-dropdown:not(.is-disabled):active {
+	border-color: #7da2ce;
+	background: #dcebfc;
+}
+
+.theme-windows-vista .emuos-folder-toolbar-sep,
+.theme-windows-7 .emuos-folder-toolbar-sep {
+	background: #c5d3e4;
+}
+
+.theme-windows-vista .emuos-folder-address-compound,
+.theme-windows-7 .emuos-folder-address-compound {
+	border: 1px solid #8e9cae;
+	border-radius: 2px;
+	background: #fff;
+	box-shadow: none;
+}
+
+.theme-windows-vista .emuos-folder-address-dropdown,
+.theme-windows-7 .emuos-folder-address-dropdown {
+	border: 0;
+	border-left: 1px solid #c5d3e4;
+	background: #f4f8fd;
+	color: #333;
+}
+
+.theme-windows-vista .emuos-folder-sidebar,
+.theme-windows-7 .emuos-folder-sidebar {
+	background: #f1f5fb;
+}
+
+.theme-windows-vista .emuos-folder-sidebar-title,
+.theme-windows-7 .emuos-folder-sidebar-title {
+	color: #1e395b;
+}
+
+.theme-windows-vista .emuos-folder-splitter,
+.theme-windows-7 .emuos-folder-splitter {
+	border: 0;
+	background: #d6e5f5;
+}
+
+.theme-windows-vista .emuos-folder-items,
+.theme-windows-7 .emuos-folder-items {
+	background: #fff;
+}
+
+.theme-windows-vista .emuos-folder-item,
+.theme-windows-7 .emuos-folder-item {
+	color: #000;
+	border: 1px solid transparent;
+	border-radius: 3px;
+}
+
+.theme-windows-vista .emuos-folder-item.ui-selected,
+.theme-windows-7 .emuos-folder-item.ui-selected,
+.theme-windows-vista .emuos-folder-items[data-view-mode="details"] .emuos-folder-item.ui-selected,
+.theme-windows-7 .emuos-folder-items[data-view-mode="details"] .emuos-folder-item.ui-selected {
+	border-color: #7da2ce;
+	background: linear-gradient(180deg, #dcebfc, #c1dbfc);
+	color: #000;
+}
+
+.theme-windows-vista .emuos-folder-item.ui-selected span,
+.theme-windows-7 .emuos-folder-item.ui-selected span {
+	background: transparent;
+	color: #000;
+}
+
+.theme-windows-vista .emuos-folder-status-left,
+.theme-windows-7 .emuos-folder-status-left,
+.theme-windows-vista .emuos-folder-status-middle,
+.theme-windows-7 .emuos-folder-status-middle,
+.theme-windows-vista .emuos-folder-status-right,
+.theme-windows-7 .emuos-folder-status-right {
+	border: none;
+}
+
+.theme-windows-vista .ui-menu.emuos-folder-menu,
+.theme-windows-7 .ui-menu.emuos-folder-menu,
+.theme-windows-vista .ui-menu.ui-contextmenu,
+.theme-windows-7 .ui-menu.ui-contextmenu,
+.theme-windows-vista .ui-contextmenu .ui-menu,
+.theme-windows-7 .ui-contextmenu .ui-menu {
+	border: 1px solid #979797;
+	border-radius: 0;
+	background: #f0f0f0;
+	box-shadow: 3px 3px 4px rgba(0, 0, 0, 0.3);
+	color: #000;
+	font-family: "Segoe UI", Tahoma, sans-serif;
+	font-size: 12px;
+	font-weight: normal;
+}
+
+.theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item,
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item,
+.theme-windows-vista .emuos-window .ui-menu.emuos-folder-menu .ui-menu-item,
+.theme-windows-7 .emuos-window .ui-menu.emuos-folder-menu .ui-menu-item {
+	margin: 0 3px;
+	padding: 0;
+	height: auto;
+	border: 0;
+	font-size: 12px;
+	font-weight: normal;
+}
+
+.theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus,
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus,
+.theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item-wrapper.ui-state-active {
+	margin: 0 3px;
+	height: auto;
+	border: 0;
+	background: transparent;
+	color: #000;
+	font-weight: normal;
+}
+
+.theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper,
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper {
+	margin: 0;
+	border: 0;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #f5faff, #d7e9ff);
+	box-shadow: inset 0 0 0 1px #98c4fa;
+	color: #000;
+}
+
+.theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-divider,
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-divider {
+	margin: 3px 2px 3px 28px;
+	border-top: 1px solid #e0e0e0;
+	border-bottom: 1px solid #fff;
+}
+

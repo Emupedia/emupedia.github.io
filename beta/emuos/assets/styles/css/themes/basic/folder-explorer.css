@@ -243,7 +243,8 @@
 .theme-basic .emuos-folder-menu-checkable[aria-checked="true"] .emuos-folder-menu-checkbox-area::after,
 .theme-windows-95 .emuos-folder-menu-checkable[aria-checked="true"] .emuos-folder-menu-checkbox-area::after,
 .theme-windows-98 .emuos-folder-menu-checkable[aria-checked="true"] .emuos-folder-menu-checkbox-area::after,
-.theme-windows-me .emuos-folder-menu-checkable[aria-checked="true"] .emuos-folder-menu-checkbox-area::after {
+.theme-windows-me .emuos-folder-menu-checkable[aria-checked="true"] .emuos-folder-menu-checkbox-area::after,
+.theme-windows-2000 .emuos-folder-menu-checkable[aria-checked="true"] .emuos-folder-menu-checkbox-area::after {
 	mask-position: center -1px;
 	-webkit-mask-position: center -1px;
 }
@@ -252,7 +253,8 @@
 .theme-basic .emuos-folder-menu .ui-menu-item-wrapper .ui-icon:not(.ui-icon-check):not(.ui-menu-icon),
 .theme-windows-95 .emuos-folder-menu .ui-menu-item-wrapper .ui-icon:not(.ui-icon-check):not(.ui-menu-icon),
 .theme-windows-98 .emuos-folder-menu .ui-menu-item-wrapper .ui-icon:not(.ui-icon-check):not(.ui-menu-icon),
-.theme-windows-me .emuos-folder-menu .ui-menu-item-wrapper .ui-icon:not(.ui-icon-check):not(.ui-menu-icon) {
+.theme-windows-me .emuos-folder-menu .ui-menu-item-wrapper .ui-icon:not(.ui-icon-check):not(.ui-menu-icon),
+.theme-windows-2000 .emuos-folder-menu .ui-menu-item-wrapper .ui-icon:not(.ui-icon-check):not(.ui-menu-icon) {
 	top: -2px;
 	bottom: 2px;
 }
@@ -260,7 +262,8 @@
 /* the dot of the pixel font themes; in Basic the dot is already in the middle */
 .theme-windows-95 .emuos-folder-menu-radio[aria-checked="true"] .emuos-folder-menu-checkbox-area.radio::after,
 .theme-windows-98 .emuos-folder-menu-radio[aria-checked="true"] .emuos-folder-menu-checkbox-area.radio::after,
-.theme-windows-me .emuos-folder-menu-radio[aria-checked="true"] .emuos-folder-menu-checkbox-area.radio::after {
+.theme-windows-me .emuos-folder-menu-radio[aria-checked="true"] .emuos-folder-menu-checkbox-area.radio::after,
+.theme-windows-2000 .emuos-folder-menu-radio[aria-checked="true"] .emuos-folder-menu-checkbox-area.radio::after {
 	mask-position: center -1px;
 	-webkit-mask-position: center -1px;
 }

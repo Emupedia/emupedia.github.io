@@ -1,0 +1,159 @@
+/* Windows Vista (the Basic theme): its caption and frame pictures. Vista had no pictures of minimize and maximize here, those are drawn. */
+.theme-windows-vista .emuos-window {
+	padding: 0 8px 8px;
+	border: 0;
+	border-radius: 6px 6px 0 0;
+	background: linear-gradient(90deg, #4d4d4d 0, #4d4d4d 1px, #fff 1px, #fff 2px, #d7e4f2 2px, #d7e4f2 calc(100% - 2px), #fff calc(100% - 2px), #fff calc(100% - 1px), #4d4d4d calc(100% - 1px));
+	box-shadow: inset 0 -1px 0 #4d4d4d, inset 0 -2px 0 #fff, 0 0 8px rgba(0, 0, 0, 0.4);
+}
+
+.theme-windows-vista .emuos-window.emuos-window-top {
+	background:
+		url(../../../../images/themes/windows-vista/frame-left-active.png) left 0 top 0 / 8px 92px no-repeat,
+		url(../../../../images/themes/windows-vista/frame-right-active.png) right 0 top 0 / 8px 92px no-repeat,
+		linear-gradient(90deg, #000 0, #000 1px, #fff 1px, #fff 2px, #c3d8ed 2px, #c3d8ed 7px, #b9d1ea 7px, #b9d1ea calc(100% - 7px), #c3d8ed calc(100% - 7px), #c3d8ed calc(100% - 2px), #fff calc(100% - 2px), #fff calc(100% - 1px), #000 calc(100% - 1px));
+	box-shadow: inset 0 -1px 0 #000, inset 0 -2px 0 #fff, 0 0 12px rgba(0, 0, 0, 0.5);
+}
+
+.theme-windows-vista .emuos-window .ui-dialog-titlebar {
+	position: relative;
+	z-index: 0;
+	margin: 0 -8px;
+	padding: 0 0 0 31px;
+	height: 28px;
+	overflow: hidden;
+	border: 0;
+	border-radius: 6px 6px 0 0;
+	background: transparent;
+	color: #434e54;
+	font: normal 12px/28px "Segoe UI", Tahoma, sans-serif;
+}
+
+.theme-windows-vista .emuos-window .ui-dialog-titlebar::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: -1;
+	display: block;
+	box-sizing: border-box;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 9px 35px 17px 28px;
+	-webkit-border-image: url(../../../../images/themes/windows-vista/caption-inactive.png) 9 35 17 28 fill stretch;
+	border-image: url(../../../../images/themes/windows-vista/caption-inactive.png) 9 35 17 28 fill stretch;
+	pointer-events: none;
+}
+
+.theme-windows-vista .emuos-window .ui-dialog-titlebar.ui-state-active {
+	background: transparent;
+	color: #000;
+}
+
+.theme-windows-vista .emuos-window .ui-dialog-titlebar.ui-state-active::before {
+	border-image-source: url(../../../../images/themes/windows-vista/caption-active.png);
+}
+
+.theme-windows-vista .emuos-window .ui-dialog-titlebar .ui-dialog-title {
+	margin: 0;
+	line-height: 28px;
+}
+
+.theme-windows-vista .emuos-window .ui-dialog-titlebar .emuos-window-icon {
+	left: 9px;
+	top: 14px;
+}
+
+.theme-windows-vista .emuos-window .emuos-window-content {
+	height: calc(100% - 28px) !important;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only {
+	height: 17px;
+	top: 5px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0 0 3px 3px;
+	box-shadow: none;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only {
+	width: 25px;
+	border: 1px solid #4e6a8a;
+	border-radius: 2px;
+	box-sizing: border-box;
+	background: linear-gradient(180deg, #e3edf8, #c8d9ee 45%, #a6c0e0 50%, #bcd0ea);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only:hover {
+	background: linear-gradient(180deg, #eef8ff, #b9e3ff 45%, #6fc3f5 50%, #a5e0ff);
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close {
+	right: 8px !important;
+	width: 28px;
+	border: 0;
+	box-shadow: none;
+	background: url(../../../../images/themes/windows-vista/close-inactive.png) 0 0 / 100% 100% no-repeat;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar.ui-state-active .ui-dialog-titlebar-close {
+	background: url(../../../../images/themes/windows-vista/close-normal.png) 0 0 / 100% 100% no-repeat;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close:hover {
+	background: url(../../../../images/themes/windows-vista/close-hover.png) 0 0 / 100% 100% no-repeat;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close:active {
+	background: url(../../../../images/themes/windows-vista/close-pressed.png) 0 0 / 100% 100% no-repeat;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-maximize-restore { right: 38px !important; }
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-minimize { right: 65px !important; }
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-newtab { right: 96px !important; }
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-fullscreen { right: 123px !important; }
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-help { right: 150px !important; }
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .ui-button-icon-only .ui-button-icon {
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	background-position: center !important;
+	background-repeat: no-repeat !important;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close .ui-icon-closethick {
+	background-image: url(../../../../images/themes/windows-vista/close-glyph.png) !important;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-maximize-restore .ui-icon-newwin {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M2 2h9v9H2zM4 5v4h5V5z' fill='%23fff' stroke='%23333' stroke-width='.8' fill-rule='evenodd'/%3E%3C/svg%3E") !important;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-maximize-restore .ui-icon-arrow-4-diag {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M4 2h7v7H9V5H4zM2 5h7v7H2zM4 8v2h3V8z' fill='%23fff' stroke='%23333' stroke-width='.8' fill-rule='evenodd'/%3E%3C/svg%3E") !important;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-minimize .ui-icon-minusthick {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M2 8h9v3H2z' fill='%23fff' stroke='%23333' stroke-width='.8'/%3E%3C/svg%3E") !important;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-fullscreen .ui-icon-arrow-4-diag {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M1 1h5L1 6zM12 12H7l5-5zM1 12V7l5 5zM12 1v5L7 1z' fill='%23fff' stroke='%23333' stroke-width='.5'/%3E%3C/svg%3E") !important;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-newtab .ui-icon-extlink {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M5 2h3v3h3v3H8v3H5V8H2V5h3z' fill='%23fff' stroke='%23333' stroke-width='.8'/%3E%3C/svg%3E") !important;
+}
+
+.theme-windows-vista .emuos-window.ui-dialog .ui-dialog-titlebar .emuos-window-button-help .ui-icon-help {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Ctext x='6.5' y='11' font-family='Tahoma,sans-serif' font-size='13' font-weight='bold' text-anchor='middle' fill='%23fff' stroke='%23333' stroke-width='.6'%3E%3F%3C/text%3E%3C/svg%3E") !important;
+}
+

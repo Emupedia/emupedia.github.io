@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="light" cx="0.5" cy="0.42" r="0.75"><stop offset="0" stop-color="#8fd3ff"/><stop offset="0.35" stop-color="#2f86d6"/><stop offset="1" stop-color="#0a2d63"/></radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#light)"/>
+  <g fill="#fff" fill-opacity="0.06">
+    <path d="M960 450 120 1080H520ZM960 450 900 1080h260ZM960 450l520 630h300ZM960 450 1920 700v170ZM960 450 0 620v150Z"/>
+  </g>
+</svg>

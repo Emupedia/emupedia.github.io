@@ -1,0 +1,173 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startPage } from './harness.mjs';
+
+// The themes of the Windows that the desktop did not have: 2000, XP, Vista and 7. One page, the theme chosen from the Themes menu as a visitor does.
+
+const THEMES = ['Basic', 'Windows 3.1', 'Windows 95', 'Windows 98', 'Windows ME', 'Windows 2000', 'Windows XP', 'Windows Vista', 'Windows 7'];
+
+// the items at the top of the Start menu of each, by their text
+const NEW = [
+	{ id: 'windows-2000', title: 'Windows 2000', start: ['Windows Update', 'Programs', 'Documents', 'Settings', 'Search', 'Help', 'Run...', 'Shut Down...'] },
+	{ id: 'windows-xp', title: 'Windows XP', start: ['All Programs', 'My Documents', 'My Recent Documents', 'My Pictures', 'My Music', 'My Computer', 'Control Panel', 'Printers and Faxes', 'Help and Support', 'Search', 'Run...', 'Log Off', 'Turn Off Computer'] },
+	{ id: 'windows-vista', title: 'Windows Vista', start: ['All Programs', 'Documents', 'Pictures', 'Music', 'Games', 'Search', 'Recent Items', 'Computer', 'Network', 'Connect To', 'Control Panel', 'Default Programs', 'Help and Support', 'Shut down'] },
+	{ id: 'windows-7', title: 'Windows 7', start: ['All Programs', 'Documents', 'Pictures', 'Music', 'Games', 'Computer', 'Control Panel', 'Devices and Printers', 'Default Programs', 'Help and Support', 'Shut down'] }
+];
+
+const text = "var text = function (li) { return $(li).clone().children('ul').remove().end().text().replace(/\\s+/g, ' ').trim(); };";
+
+const themeItems = (page) => page.eval(`(function () {
+	${text}
+	return $('ul.ui-contextmenu li').filter(function () { return text(this) === 'Themes'; }).first().children('ul').children('li').map(function () { return text(this); }).get();
+}())`);
+
+const startItems = (page) => page.eval(`(function () {
+	${text}
+	return $('ul[data-menu-type=start]').first().children('li.ui-menu-item').map(function () { return text(this); }).get();
+}())`);
+
+const openStart = async (page) => {
+	await page.run("$('.emuos-taskbar-start-button').first().trigger('click')");
+	await page.waitFor("$('ul[data-menu-type=start]').first().is(':visible')");
+	await page.settle();
+};
+
+const closeStart = async (page) => {
+	await page.run("$('.emuos-taskbar').taskbar('instance')._hideMenus()");
+	await page.waitFor("!$('ul[data-menu-type=start]').first().is(':visible')");
+};
+
+// the boxes of the taskbar, the Start button and the open Start menu, and what the menu lists under All Programs (or Programs)
+const look = (page) => page.eval(`(function () {
+	${text}
+	var box = function (el) { var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }; };
+	var $menu = $('ul[data-menu-type=start]').first();
+	var $programs = $menu.children('li').filter(function () { return $(this).attr('data-start-icon') === 'programs'; }).first();
+
+	return {
+		taskbar: box($('.emuos-taskbar')[0]),
+		button: box($('.emuos-taskbar-start-button')[0]),
+		menu: box($menu[0]),
+		items: $menu.children('li.ui-menu-item').map(function () { return box(this); }).get(),
+		folders: $programs.children('ul').children('li').map(function () { return text(this); }).get(),
+		page: { w: window.innerWidth, h: window.innerHeight }
+	};
+}())`);
+
+const openFolder = async (page, name) => {
+	await page.run(`$('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === ${JSON.stringify(name)}; }).first().trigger('dblclick')`);
+	await page.waitFor("$('.emuos-window.ui-dialog:visible').length > 0");
+	await page.settle();
+};
+
+const windowLook = (page) => page.eval(`(function () {
+	var $window = $('.emuos-window.ui-dialog:visible').last();
+	var box = function (el) { var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) }; };
+	var $bar = $window.children('.ui-dialog-titlebar');
+
+	return {
+		window: box($window[0]),
+		bar: box($bar[0]),
+		// the caption is the title bar's own, a picture behind it, or the frame of glass that it lies in
+		background: getComputedStyle($bar[0]).backgroundImage + ' ' + getComputedStyle($bar[0], '::before').borderImageSource + ' ' + getComputedStyle($window[0]).backgroundImage,
+		close: box($bar.find('.ui-dialog-titlebar-close')[0])
+	};
+}())`);
+
+test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
+	const page = await startPage({ catalog: 'start', storage: { theme: 'windows-98', lookandfeel: true } });
+
+	t.after(() => page.close());
+
+	await t.test('the Themes menu has every Windows, in the order they came out', async () => {
+		await page.openDesktopMenu();
+
+		const items = await themeItems(page);
+
+		assert.deepEqual(items.slice(0, THEMES.length), THEMES);
+		await page.closeMenu();
+	});
+
+	for (const theme of NEW) {
+		await t.test(`${theme.title}: chosen from the menu, it is saved and draws its own taskbar, Start menu and windows`, async () => {
+			await page.openDesktopMenu();
+			await page.chooseMenu('Themes', theme.title);
+
+			assert.equal(await page.eval(`$('html').hasClass('theme-${theme.id}')`), true);
+			assert.equal(await page.eval("($('html').attr('class').match(/\\btheme-[a-z0-9-]+/g) || []).length"), 1, 'one theme class');
+			assert.equal((await page.storage()).theme, theme.id);
+
+			assert.deepEqual(await startItems(page), theme.start);
+			await openStart(page);
+
+			const shown = await look(page);
+
+			assert.ok(shown.button.w > 0 && shown.button.h > 0, 'there is a Start button');
+			assert.ok(shown.taskbar.bottom === shown.page.h && shown.taskbar.h >= 28, 'the taskbar is at the bottom: ' + JSON.stringify(shown.taskbar));
+			assert.ok(shown.menu.bottom <= shown.taskbar.top + 2 && shown.menu.top >= 0 && shown.menu.left >= 0, 'the Start menu opens above the taskbar, on screen: ' + JSON.stringify(shown.menu));
+			assert.ok(shown.items.every((item) => item.w > 0 && item.h > 0 && item.left >= shown.menu.left - 2 && item.right <= shown.menu.right + 2 && item.top >= shown.menu.top - 2 && item.bottom <= shown.menu.bottom + 2), 'every item is inside the menu: ' + JSON.stringify({ menu: shown.menu, items: shown.items }));
+
+			// no two items lie on one another
+			for (let a = 0; a < shown.items.length; a++) {
+				for (let b = a + 1; b < shown.items.length; b++) {
+					const one = shown.items[a];
+					const two = shown.items[b];
+					const over = Math.min(one.right, two.right) - Math.max(one.left, two.left) > 1 && Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top) > 1;
+
+					assert.equal(over, false, `${theme.start[a]} and ${theme.start[b]} overlap`);
+				}
+			}
+
+			assert.ok(shown.folders.includes('Gamma Programs'), 'the catalog folders are under it: ' + shown.folders.join(', '));
+			await closeStart(page);
+
+			await openFolder(page, 'Beta Folder');
+
+			const window = await windowLook(page);
+
+			assert.ok(window.bar.h >= 18 && window.bar.w >= window.window.w - 20, 'a title bar: ' + JSON.stringify(window.bar));
+			assert.match(window.background, /gradient|url\(/, 'with the colours of the theme');
+			assert.ok(window.close.w > 0 && window.close.right <= window.window.right && window.close.left > window.window.left + window.window.w / 2, 'the close button is at the right: ' + JSON.stringify(window.close));
+			await page.run("$('.emuos-window.ui-dialog:visible').last().find('.ui-dialog-titlebar-close').trigger('click')");
+			await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
+		});
+
+		await t.test(`${theme.title}: a page that starts with it has its Start menu`, async () => {
+			await page.reload({ theme: theme.id, lookandfeel: true });
+
+			assert.equal(await page.eval(`$('html').hasClass('theme-${theme.id}')`), true);
+			assert.deepEqual(await startItems(page), theme.start);
+		});
+
+		await t.test(`${theme.title}: on a phone, upright and on its side, the whole Start menu is on the screen`, async () => {
+			for (const [width, height] of [[375, 700], [800, 380]]) {
+				await page.resize(width, height);
+				await page.waitFor(`$('.emuos-taskbar').outerWidth() <= ${width}`);
+				await openStart(page);
+
+				const shown = await look(page);
+
+				assert.ok(shown.menu.left >= 0 && shown.menu.right <= width + 1 && shown.menu.top >= 0 && shown.menu.bottom <= shown.taskbar.top + 2, `${width}x${height}: ` + JSON.stringify({ menu: shown.menu, taskbar: shown.taskbar }));
+				await closeStart(page);
+			}
+
+			await page.resize(1400, 900);
+			await page.waitFor("$('.emuos-taskbar').outerWidth() >= 1390 && $('.desktop').first().outerWidth() >= 1390");
+			await openStart(page);
+			assert.equal(await page.eval("$('ul[data-menu-type=start]')[0].style.transform"), '', 'on a big screen it has its own size again');
+			await closeStart(page);
+		});
+	}
+
+	await t.test('going back to Windows 98 brings back its Start menu', async () => {
+		await page.openDesktopMenu();
+		await page.chooseMenu('Themes', 'Windows 98');
+
+		const items = await startItems(page);
+
+		assert.ok(items.includes('Find') && items.includes('Log Off Guest...') && !items.includes('All Programs'), items.join(', '));
+		await openStart(page);
+		assert.ok((await look(page)).menu.w > 100);
+		await closeStart(page);
+	});
+});

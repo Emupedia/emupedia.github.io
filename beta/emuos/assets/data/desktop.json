@@ -6,7 +6,11 @@
 		"windows-3": 1992,
 		"windows-95": 1995,
 		"windows-98": 1998,
-		"windows-me": 2000
+		"windows-me": 2000,
+		"windows-2000": 2000,
+		"windows-xp": 2001,
+		"windows-vista": 2007,
+		"windows-7": 2009
 	},
 	"iconEras": {
 		"assets/images/icons/desktop/folder": [{

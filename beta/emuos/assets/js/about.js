@@ -134,6 +134,8 @@
 	var WINDOWS_10 = { 2015: '1511 (OS Build 10586.1176)', 2016: '1607 (OS Build 14393.5006)', 2017: '1709 (OS Build 16299.1127)', 2018: '1809 (OS Build 17763.6659)', 2019: '1909 (OS Build 18363.4046)', 2020: '20H2 (OS Build 19042.1889)' };
 	var WINDOWS_11 = { 2021: '21H2 (OS Build 22000.2538)', 2022: '22H2 (OS Build 22621.3007)', 2023: '23H2 (OS Build 22631.4602)', 2024: '24H2 (OS Build 26100.2605)' };
 
+	var WINDOWS_2000 = { product: 'Microsoft (R) Windows', version: 'Version 5.0 (Build 2195: Service Pack 4)', copyright: 'Copyright (C) 1981-1999 Microsoft Corp.', memory: 'Physical memory available to Windows:', resources: 'System resources:', banner: 'Windows 2000 Professional', art: { logo: 'windows-3x' } };
+
 	// The Windows of a year, as its About dialog showed it: what it called itself, its version, its copyright, the labels of its memory lines, and its logos.
 	function edition(year) {
 		var rights = ' Microsoft Corporation. All rights reserved.';
@@ -184,7 +186,8 @@
 	// Puts the Windows of the year in place of EmuOS in the lines of a layout (Look and feel mode on): its name, version, copyright, licence, labels and logos.
 	function asWindows(out, layout, info, memory, free) {
 		var year = isYear(info.year) ? info.year : (DEFAULT_YEAR[layout] || currentYear());
-		var windows = edition(year);
+		// 2000 is the year of two Windows: Windows 2000 under its theme, else Windows ME
+		var windows = year === 2000 && info.theme === 'windows-2000' ? WINDOWS_2000 : edition(year);
 
 		out.title = windows.title || 'About Windows';
 		out.product = windows.product;

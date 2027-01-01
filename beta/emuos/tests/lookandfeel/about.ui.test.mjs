@@ -227,8 +227,8 @@ test('Help > About EmuOS opens the About dialog of the year the desktop shows', 
 		});
 	}
 
-	// Look and feel mode off: the dialog is EmuOS's own, with the Emupedia logo, in the layout of the theme's year (Windows 3.1, 95, 98, ME; Basic has no year and shows today's)
-	for (const [theme, era] of [['windows-3', 'win31'], ['windows-95', 'win9x'], ['windows-98', 'win9x'], ['windows-me', 'winme'], ['basic', 'flat']]) {
+	// Look and feel mode off: the dialog is EmuOS's own, with the Emupedia logo, in the layout of the theme's year (3.1, 95, 98, ME, 2000, XP, Vista, 7; Basic has no year and shows today's)
+	for (const [theme, era] of [['windows-3', 'win31'], ['windows-95', 'win9x'], ['windows-98', 'win9x'], ['windows-me', 'winme'], ['windows-2000', 'winme'], ['windows-xp', 'winxp'], ['windows-vista', 'aero'], ['windows-7', 'aero'], ['basic', 'flat']]) {
 		await t.test(`mode off, ${theme}: the ${era} layout, EmuOS's own`, async () => {
 			await setMode(page, false);
 			await page.useTheme(theme);
@@ -262,7 +262,7 @@ test('Help > About EmuOS opens the About dialog of the year the desktop shows', 
 				assert.match(dialog.mode, /Enhanced Mode$/);
 				assert.match(dialog.memory, /^Memory: [\d,]+ KB Free$/);
 				assert.match(dialog.paragraph, /non-commercial testing and evaluation/);
-			} else if (era === 'win9x' || era === 'winme') {
+			} else if (era === 'win9x' || era === 'winme' || era === 'winxp') {
 				assert.match(dialog.memory, /^Physical memory available to EmuOS: [\d,]+ KB$/);
 				assert.equal(dialog.licenseName, 'Emupedia Visitor');
 			} else {

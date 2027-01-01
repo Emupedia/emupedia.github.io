@@ -150,7 +150,7 @@ test('page icons: in the Christmas season the .ico and the SVG icon of the page 
 });
 
 test('saved theme: a visitor with a theme boots it, at once, and nothing is written', () => {
-	for (const theme of ['windows-95', 'windows-98', 'windows-me', 'windows-3', 'basic']) {
+	for (const theme of ['windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7', 'windows-3', 'basic']) {
 		const result = run({ theme });
 
 		assert.deepEqual(result.classes, ['emuos boot theme-' + theme + ' lookandfeel-on', 'emuos post'], theme + ': the POST class, then the boot class (the mode is on by default), without the POST screens');
@@ -241,8 +241,11 @@ test('every picture the boot screens, the wallpapers, the Start button and the S
 
 	addCss(html, emuos);
 
-	for (const theme of ['windows-3', 'windows-95', 'windows-98', 'windows-me']) {
+	for (const theme of ['windows-3', 'windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7']) {
 		for (const name of ['desktop.css', 'taskbar.css']) {
+			// the page draws them only when it names them
+			assert.ok(html.includes('assets/styles/css/themes/' + theme + '/' + name), theme + '/' + name + ' is linked');
+
 			const css = path.join(emuos, 'assets/styles/css/themes', theme, name);
 
 			addCss(fs.readFileSync(css, 'utf8'), path.dirname(css));

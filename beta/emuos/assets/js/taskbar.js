@@ -2912,10 +2912,11 @@
 			}
 
 			var $html = $('html');
-			var isWin9x = $html.hasClass('theme-windows-95') || $html.hasClass('theme-windows-98') || $html.hasClass('theme-windows-me');
+			// every Windows after 3.1 draws an icon beside each item
+			var hasIcons = /(?:^|\s)theme-windows-(?!3(?:\s|$))/.test($html.attr('class') || '');
 			var isWin3x = $html.hasClass('theme-windows-3');
 
-			if (!isWin9x && !isWin3x) {
+			if (!hasIcons && !isWin3x) {
 				return;
 			}
 
@@ -2960,7 +2961,7 @@
 				$wrapper.children('.ui-icon, .ui-menu-icon').remove();
 				$wrapper.empty();
 
-				if (isWin9x) {
+				if (hasIcons) {
 					var $startIcon = $('<span class="emuos-start-menu-icon" aria-hidden="true"></span>');
 					var startIconUrl = $li.attr('data-start-icon-url');
 

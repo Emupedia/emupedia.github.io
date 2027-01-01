@@ -8,6 +8,7 @@
 //   assets/images/themes/wallpapers/windows-98/windows-98-remastered-xmas-1920x1080.png   the hat rests on the 98 of the logotype
 //   assets/images/themes/wallpapers/windows-me/windows-me-remastered-xmas-1920x1080.png   the hat is on the flag in the green frame
 //   assets/images/themes/icons/windows-9x/start-xmas.png                       the flag of the Start button, 16 px
+//   assets/images/themes/windows-xp/start-word-xmas.png, windows-7/orb-100-pm-xmas.png, windows-vista/orb-*-xmas.png   the Start buttons of XP, Vista and 7
 //   assets/images/logos/windows/windows-<...>-xmas.svg                         the logos of the About dialog of 3.1 to 98, Me and XP to 7 (not of Windows 8, 10 and 11, see LATER)
 // Each picture says where its hat goes: the middle of the hat's picture (the hat is 480 x 349 units inside 512 x 512), how wide its artwork is, and the turn, in the picture's own
 // pixels (units, for an SVG). The hat is the one of the Emupedia logo, flipped the same way (the pompom hangs on the right) and turned as the owner drew it on the Windows logos.
@@ -101,6 +102,12 @@ export const PICTURES = [
 ];
 // the Start button is 16 px: the flag stays as it is and the hat, as big as the corner allows, is over its top right corner
 export const START_HAT = { x: 11.5, y: 3.5, w: 9, turn: LEANING };
+// The Start buttons of XP, Vista and 7 have the flag of Windows in their pictures: every frame of them (the states, one under the other) gets the hat, over the flag
+export const BUTTONS = [
+	{ file: 'themes/windows-xp/start-word.png', size: [72, 90], frames: 3, hat: { x: 17, y: 8, w: 13 } },
+	{ file: 'themes/windows-7/orb-100-pm.png', size: [54, 162], frames: 3, hat: { x: 34, y: 17, w: 18 } },
+	...['normal', 'hover', 'pressed'].map((state) => ({ file: `themes/windows-vista/orb-${state}.png`, size: [60, 38], frames: 1, hat: { x: 37, y: 10, w: 18 } }))
+];
 // symmetric: the box grows by the same on both sides (the wallpaper is centred and sized by its box), otherwise only where the hat needs room
 export const SVGS = [
 	{ file: 'themes/wallpapers/windows-3x/winlogo.svg', flag: [7.7, 0, 196.4, 152], symmetric: true },
@@ -221,6 +228,18 @@ for (const picture of PICTURES) {
 	photocraft({ width: 16, height: 16, background: 'transparent', name: 'start' }, [
 		['file.placeEmbedded', { path: path.join(images, 'themes/icons/windows-9x/start.png'), scale: 100, center: [8, 8], smartObject: false }],
 		['file.placeEmbedded', { path: hatPicture(START_HAT.w, START_HAT.turn), scale: 100, center: [START_HAT.x, START_HAT.y], smartObject: false }]
+	], out);
+	console.log('written', out);
+}
+
+for (const button of BUTTONS) {
+	const out = where(button.file);
+	const [width, height] = button.size;
+
+	fs.mkdirSync(path.dirname(out), { recursive: true });
+	photocraft({ width, height, background: 'transparent', name: 'button' }, [
+		['file.placeEmbedded', { path: path.join(images, button.file), scale: 100, center: [width / 2, height / 2], smartObject: false }],
+		...Array.from({ length: button.frames }, (_, frame) => ['file.placeEmbedded', { path: hatPicture(button.hat.w, LEANING), scale: 100, center: [button.hat.x, button.hat.y + frame * height / button.frames], smartObject: false }])
 	], out);
 	console.log('written', out);
 }

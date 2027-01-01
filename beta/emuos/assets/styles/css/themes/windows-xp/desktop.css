@@ -1,0 +1,55 @@
+/* Windows XP (Luna blue). Numbers and colours: Bevel95 (github.com/madkmedia/Bevel95), core/src/luna.rs, xp.rs and theme.rs. */
+
+/* Look and feel mode off: hills of EmuOS's own drawing with its logo; with the mode on (class lookandfeel-on on the html element) the wallpaper of Windows XP */
+.theme-windows-xp .emuos-desktop {
+	background-color: #004e98;
+	background-image: url(../../../../images/logos/emupedia/emupedia-logo.svg), url(../../../../images/themes/wallpapers/windows-xp/emuos-hills.svg);
+	background-repeat: no-repeat, no-repeat;
+	background-position: center 40%, center;
+	background-size: auto 30%, cover;
+}
+
+.theme-windows-xp.lookandfeel-on .emuos-desktop {
+	background-image: url(../../../../images/themes/wallpapers/windows-xp/bliss.jpg);
+	background-position: center;
+	background-size: cover;
+}
+
+.theme-windows-xp .emuos-desktop-icon {
+	font-family: Tahoma, "Segoe UI", sans-serif;
+	font-size: 12px;
+	font-weight: normal;
+	text-shadow: none;
+}
+
+.theme-windows-xp .emuos-desktop-icon span {
+	display: block;
+	color: #fff;
+	background-color: transparent;
+	text-shadow: 1px 1px 2px #000;
+}
+
+.theme-windows-xp .emuos-desktop-icon.ui-sortable-helper span,
+.theme-windows-xp .emuos-desktop-icon.ui-draggable-dragging span,
+.theme-windows-xp .emuos-desktop-icon.ui-selecting span,
+.theme-windows-xp .emuos-desktop-icon.ui-selected span {
+	background-color: #316ac5;
+	text-shadow: none;
+}
+
+.theme-windows-xp .emuos-desktop-icon.ui-selecting i,
+.theme-windows-xp .emuos-desktop-icon.ui-selected i {
+	-webkit-filter: brightness(70%) sepia(100%) hue-rotate(180deg) saturate(300%);
+	filter: brightness(70%) sepia(100%) hue-rotate(180deg) saturate(300%);
+}
+
+.theme-windows-xp .emuos-desktop-icon:hover {
+	background-color: transparent;
+	border: none;
+	box-shadow: none;
+}
+
+.theme-windows-xp .emuos-desktop-icon.ui-sortable-helper,
+.theme-windows-xp .emuos-desktop-icon.ui-draggable-dragging {
+	border: none;
+}

@@ -25,7 +25,7 @@ test('the real catalog with Look and feel mode', async (t) => {
 		const labels = await page.menu();
 
 		assert.ok(labels.includes('Themes'), 'the menu opened: ' + labels.join(' | '));
-		assert.deepEqual(await page.submenu('Themes'), ['Basic', 'Windows 3.1', 'Windows 95', 'Windows 98', 'Windows ME', '----', 'Look and feel mode', 'Look and feel era', 'Reset all looks', '----', 'Effects', 'Seasonal Effects']);
+		assert.deepEqual(await page.submenu('Themes'), ['Basic', 'Windows 3.1', 'Windows 95', 'Windows 98', 'Windows ME', 'Windows 2000', 'Windows XP', 'Windows Vista', 'Windows 7', '----', 'Look and feel mode', 'Look and feel era', 'Reset all looks', '----', 'Effects', 'Seasonal Effects']);
 	});
 
 	await t.test('theme switches leave the About text of every icon alone', async () => {

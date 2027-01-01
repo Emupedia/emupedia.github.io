@@ -1,0 +1,119 @@
+/* The glass bar (40 px) of Windows 7, its orb and its square task buttons that show the icon alone. */
+.theme-windows-7 .emuos-taskbar {
+	border: 0;
+	overflow: visible;
+	background: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0, rgba(0, 0, 0, 0.6) 1px, rgba(255, 255, 255, 0.4) 1px, rgba(255, 255, 255, 0.4) 2px, rgba(0, 0, 0, 0.23) 2px), rgba(74, 130, 190, 0.72);
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+	color: #fff;
+	font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-resizable { border-color: transparent; }
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-separator { display: none; }
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-start-container { padding: 0; overflow: visible; }
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-window-buttons-container,
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-buttons-container { padding: 0 0 0 5px; }
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-system-buttons-container { box-sizing: border-box; height: 40px; padding: 8px 0 0; }
+
+.theme-windows-7 .emuos-taskbar .ui-button {
+	position: relative;
+	margin: 0;
+	padding: 3px 6px;
+	height: 18px;
+	line-height: 18px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: #fff;
+	font-size: 12px;
+	font-weight: normal;
+	outline: none;
+}
+
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon { -webkit-filter: invert(100%); filter: invert(100%); }
+
+/* the task buttons: 60 by 40, 2 apart, the icon alone */
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-window-button {
+	box-sizing: border-box;
+	width: 60px;
+	/* the base sheet caps a button at 20em, which is nothing with no letters */
+	max-width: 60px !important;
+	height: 40px;
+	margin: 0 2px 0 0;
+	padding: 4px 14px;
+	background: url(../../../../images/themes/windows-7/task-normal.png) 0 0 / 100% 100% no-repeat;
+	font-size: 0;
+}
+
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-window-button .ui-button-icon {
+	position: static;
+	display: block;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+}
+
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-window-button:hover { background-image: url(../../../../images/themes/windows-7/task-hover.png); }
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-window-button.ui-state-active { background-image: url(../../../../images/themes/windows-7/task-active.png); }
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-window-button.ui-state-active:hover { background-image: url(../../../../images/themes/windows-7/task-active-hover.png); }
+
+/* the sliver at the end that shows the desktop */
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-minimize-all {
+	box-sizing: border-box;
+	width: 15px;
+	height: 40px;
+	margin: -8px 0 0 6px;
+	padding: 0;
+	vertical-align: top;
+	background: url(../../../../images/themes/windows-7/aero-show-desktop-pm.png) 0 0 no-repeat;
+}
+
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-minimize-all:hover { background-position: 0 -40px; }
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-minimize-all:active { background-position: 0 -80px; }
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-minimize-all .ui-button-icon { display: none; }
+
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-start-button {
+	z-index: 1;
+	width: 54px;
+	height: 40px;
+	padding: 0;
+	font-size: 0;
+}
+
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon-space { display: none; }
+
+/* Look and feel mode off: an orb of EmuOS's own with its logo */
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	content: '';
+	position: absolute;
+	top: 1px;
+	left: 8px;
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	background: url(../../../../images/themes/icons/emuos/start.png) center / 22px 22px no-repeat, radial-gradient(circle at 50% 30%, #b9e8ff, #2f8be0 48%, #0d3a6e 82%);
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.theme-windows-7 .emuos-taskbar .ui-button.emuos-taskbar-start-button:hover::before { -webkit-filter: brightness(1.2); filter: brightness(1.2); }
+
+/* mode on: the orb of Windows 7, standing 7 px over the bar */
+.theme-windows-7.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	top: -7px;
+	left: 0;
+	width: 54px;
+	height: 54px;
+	border-radius: 0;
+	box-shadow: none;
+	-webkit-filter: none;
+	filter: none;
+	background: url(../../../../images/themes/windows-7/orb-100-pm.png) 0 0 no-repeat;
+}
+
+.theme-windows-7.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:hover::before { background-position: 0 -54px; }
+
+.theme-windows-7.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:active::before,
+.theme-windows-7.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button.ui-state-active::before { background-position: 0 -108px; }

@@ -19,10 +19,15 @@
 	background-image: url(../../../../../images/themes/wallpapers/windows-me/emuos-me-remastered-xmas-1920x1080.png);
 }
 
+.theme-windows-2000.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
+	background-image: url(../../../../../images/themes/wallpapers/windows-3x/emuos-logo-xmas.png);
+}
+
 /* the Start button */
 .theme-windows-3.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
 .theme-windows-95.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
 .theme-windows-98.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-2000.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
 .theme-windows-me.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon {
 	background-image: url(../../../../../images/themes/icons/emuos/start-xmas.png);
 }
@@ -58,8 +63,55 @@
 .theme-windows-3.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
 .theme-windows-95.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
 .theme-windows-98.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-2000.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
 .theme-windows-me.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon {
 	background-image: url(../../../../../images/themes/icons/windows-9x/start-xmas.png);
+}
+
+/* Windows XP, Vista and 7: the logo on their desktops and their Start buttons (themes/windows-*). The layers under the logo are those of the plain rules. */
+.theme-windows-xp.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
+	background-image: url(../../../../../images/logos/emupedia/emupedia-logo-xmas.svg), url(../../../../../images/themes/wallpapers/windows-xp/emuos-hills.svg);
+}
+
+.theme-windows-vista.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
+	background-image: url(../../../../../images/logos/emupedia/emupedia-logo-xmas.svg), url(../../../../../images/themes/wallpapers/windows-vista/aurora.svg);
+}
+
+.theme-windows-7.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
+	background-image: url(../../../../../images/logos/emupedia/emupedia-logo-xmas.svg), url(../../../../../images/themes/wallpapers/windows-7/emuos-blue.svg);
+}
+
+.theme-windows-xp.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	background-image: url(../../../../../images/themes/icons/emuos/start-xmas.png);
+}
+
+.theme-windows-vista.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	background-image: url(../../../../../images/themes/icons/emuos/start-xmas.png), radial-gradient(circle at 50% 30%, #8fd6ff, #1d6fc4 45%, #0a2a55 80%);
+}
+
+.theme-windows-7.emuos-xmas-logo:not(.lookandfeel-on) .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	background-image: url(../../../../../images/themes/icons/emuos/start-xmas.png), radial-gradient(circle at 50% 30%, #b9e8ff, #2f8be0 48%, #0d3a6e 82%);
+}
+
+.theme-windows-xp.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	background-image: url(../../../../../images/themes/windows-xp/start-word-xmas.png);
+}
+
+.theme-windows-7.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	background-image: url(../../../../../images/themes/windows-7/orb-100-pm-xmas.png);
+}
+
+.theme-windows-vista.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	background-image: url(../../../../../images/themes/windows-vista/orb-normal-xmas.png);
+}
+
+.theme-windows-vista.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:hover::before {
+	background-image: url(../../../../../images/themes/windows-vista/orb-hover-xmas.png);
+}
+
+.theme-windows-vista.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:active::before,
+.theme-windows-vista.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button.ui-state-active::before {
+	background-image: url(../../../../../images/themes/windows-vista/orb-pressed-xmas.png);
 }
 
 /* The About dialog (Look and feel mode on, the logos of Windows). The twins of the logos have a margin for the hat, so they would be shown smaller in the box of the plain logo (contain). Each box

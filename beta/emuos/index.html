@@ -595,6 +595,218 @@
 
 			/* endregion */
 
+			/* region Windows 2000, XP and Vista */
+
+			/* A logo, its words and a bar that moves, drawn with the four pseudo-elements of the boot screen: EmuOS's logo and words, with Look and feel mode on (class
+			   lookandfeel-on) the ones of Windows. Windows Vista had the bar and no logo. */
+			.emuos.boot.theme-windows-2000 body,
+			.emuos.boot.theme-windows-xp body,
+			.emuos.boot.theme-windows-vista body {
+				background-color: #000;
+				color: #fff;
+			}
+
+			.emuos.boot.theme-windows-2000 body {
+				background-color: #fff;
+				color: #000;
+			}
+
+			.emuos.boot.theme-windows-2000 .emuos-boot,
+			.emuos.boot.theme-windows-xp .emuos-boot,
+			.emuos.boot.theme-windows-vista .emuos-boot {
+				position: absolute;
+				left: 0;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				background-color: #000;
+				overflow: hidden;
+			}
+
+			.emuos.boot.theme-windows-2000 .emuos-boot {
+				background-color: #fff;
+			}
+
+			.emuos.boot.theme-windows-2000 .emuos-boot .emuos-boot-container .emuos-boot-screen-wrapper,
+			.emuos.boot.theme-windows-xp .emuos-boot .emuos-boot-container .emuos-boot-screen-wrapper,
+			.emuos.boot.theme-windows-vista .emuos-boot .emuos-boot-container .emuos-boot-screen-wrapper {
+				display: none;
+			}
+
+			.emuos.boot.theme-windows-2000 .emuos-boot::before,
+			.emuos.boot.theme-windows-2000 .emuos-boot::after,
+			.emuos.boot.theme-windows-2000 .emuos-boot-container::before,
+			.emuos.boot.theme-windows-2000 .emuos-boot-container::after,
+			.emuos.boot.theme-windows-xp .emuos-boot::before,
+			.emuos.boot.theme-windows-xp .emuos-boot::after,
+			.emuos.boot.theme-windows-xp .emuos-boot-container::before,
+			.emuos.boot.theme-windows-xp .emuos-boot-container::after,
+			.emuos.boot.theme-windows-vista .emuos-boot::before,
+			.emuos.boot.theme-windows-vista .emuos-boot::after,
+			.emuos.boot.theme-windows-vista .emuos-boot-container::before,
+			.emuos.boot.theme-windows-vista .emuos-boot-container::after {
+				position: absolute;
+				left: 50%;
+				display: block;
+				content: '';
+				background-repeat: no-repeat;
+				background-position: center;
+				background-size: contain;
+				transform: translateX(-50%);
+			}
+
+			.emuos.boot.theme-windows-xp .emuos-boot::before {
+				top: 24%;
+				width: 170px;
+				height: 150px;
+				background-image: url(assets/images/logos/emupedia/emupedia-logo.svg);
+			}
+
+			.emuos.boot.theme-windows-xp.lookandfeel-on .emuos-boot::before {
+				background-image: url(assets/images/logos/windows/windows-2002-2012.svg);
+			}
+
+			.emuos.boot.theme-windows-2000 .emuos-boot::before {
+				top: 14%;
+				width: 170px;
+				height: 200px;
+				background-image: url(assets/images/logos/emupedia/emupedia-logo.svg);
+			}
+
+			.emuos.boot.theme-windows-2000.lookandfeel-on .emuos-boot::before {
+				background-image: url(assets/images/logos/windows/windows-3x.svg);
+			}
+
+			.emuos.boot.theme-windows-xp .emuos-boot::after {
+				top: calc(24% + 160px);
+				width: 320px;
+				height: 80px;
+				background-image: url(assets/images/themes/boot/emuos-xp/wordmark.svg);
+			}
+
+			.emuos.boot.theme-windows-xp.lookandfeel-on .emuos-boot::after {
+				background-image: url(assets/images/themes/boot/windows-xp/wordmark.svg);
+			}
+
+			.emuos.boot.theme-windows-2000 .emuos-boot::after {
+				top: calc(14% + 215px);
+				width: 360px;
+				height: 96px;
+				background-image: url(assets/images/themes/boot/emuos-2000/wordmark.svg);
+			}
+
+			.emuos.boot.theme-windows-2000.lookandfeel-on .emuos-boot::after {
+				background-image: url(assets/images/themes/boot/windows-2000/wordmark.svg);
+			}
+
+			.emuos.boot.theme-windows-vista .emuos-boot::after {
+				bottom: 8%;
+				width: 400px;
+				height: auto;
+				content: '\A9  Emupedia';
+				font: 14px 'Segoe UI', sans-serif;
+				text-align: center;
+				color: #bfbfbf;
+			}
+
+			.emuos.boot.theme-windows-vista.lookandfeel-on .emuos-boot::after {
+				content: '\A9  Microsoft Corporation';
+			}
+
+			.emuos.boot.theme-windows-xp .emuos-boot-container::before {
+				top: 72%;
+				width: 176px;
+				height: 14px;
+				border: 2px solid #b2b2b2;
+				border-radius: 7px;
+			}
+
+			.emuos.boot.theme-windows-xp .emuos-boot-container::after {
+				top: calc(72% + 4px);
+				width: 168px;
+				height: 10px;
+				background-image: linear-gradient(90deg, transparent 0, transparent 2px, #2a3ecf 2px, #2a3ecf 10px, transparent 10px, transparent 12px, #5b6ee8 12px, #5b6ee8 20px, transparent 20px, transparent 22px, #8f9ff5 22px, #8f9ff5 30px, transparent 30px);
+				background-size: 32px 10px;
+				background-position: -32px 0;
+				animation: emuos-boot-blocks 2s steps(33) infinite;
+			}
+
+			.emuos.boot.theme-windows-2000 .emuos-boot-container::before {
+				bottom: 10%;
+				width: 360px;
+				height: 18px;
+				background-color: #d4d0c8;
+				box-shadow: inset -1px -1px 0 #fff, inset 1px 1px 0 #808080;
+			}
+
+			.emuos.boot.theme-windows-2000 .emuos-boot-container::after {
+				bottom: calc(10% + 3px);
+				width: 354px;
+				height: 12px;
+				background-image: repeating-linear-gradient(90deg, #0a246a 0, #0a246a 8px, transparent 8px, transparent 10px);
+				background-size: auto;
+				background-repeat: no-repeat;
+				animation: emuos-boot-fill 6s steps(36) infinite;
+				transform: none;
+				left: calc(50% - 177px);
+			}
+
+			.emuos.boot.theme-windows-vista .emuos-boot-container::before {
+				top: 55%;
+				width: 200px;
+				height: 16px;
+				border: 2px solid #6e6e6e;
+				border-radius: 10px;
+				box-shadow: inset 0 0 4px #333;
+			}
+
+			.emuos.boot.theme-windows-vista .emuos-boot-container::after {
+				top: calc(55% + 5px);
+				width: 192px;
+				height: 10px;
+				border-radius: 5px;
+				background-image: linear-gradient(90deg, transparent 0, #0a7a0a 25%, #4fe04f 50%, #0a7a0a 75%, transparent 100%);
+				background-size: 64px 10px;
+				background-position: -64px 0;
+				animation: emuos-boot-glow 2s linear infinite;
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-2000:not(.lookandfeel-on) .emuos-boot::before,
+			.emuos.boot.emuos-xmas-logo.theme-windows-xp:not(.lookandfeel-on) .emuos-boot::before {
+				background-image: url(assets/images/logos/emupedia/emupedia-logo-xmas.svg);
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-xp.lookandfeel-on .emuos-boot::before {
+				background-image: url(assets/images/logos/windows/windows-2002-2012-xmas.svg);
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-2000.lookandfeel-on .emuos-boot::before {
+				background-image: url(assets/images/logos/windows/windows-3x-xmas.svg);
+			}
+
+			@keyframes emuos-boot-blocks {
+				to {
+					background-position: 168px 0;
+				}
+			}
+
+			@keyframes emuos-boot-fill {
+				from {
+					width: 0;
+				}
+				to {
+					width: 354px;
+				}
+			}
+
+			@keyframes emuos-boot-glow {
+				to {
+					background-position: 192px 0;
+				}
+			}
+
+			/* endregion */
+
 			/* region Christmas logo */
 
 			/* The Christmas logo (the logo with the Santa hat) from the 20th of December, the 19th in a leap year, to the 31st, or when Christmas is chosen from the Seasonal Effects menu: the
@@ -723,6 +935,32 @@
 			}
 
 			/* endregion */
+
+			/* the animation of Windows 7 is Windows' own flag: with Look and feel mode off the EmuOS logo glows in its place, and EmuOS is what starts */
+			.emuos.boot.theme-windows-7:not(.lookandfeel-on) .emuos-boot::after {
+				content: 'Starting EmuOS';
+			}
+
+			.emuos.boot.theme-windows-7:not(.lookandfeel-on) .emuos-boot .emuos-boot-container::before {
+				height: 200px;
+				background-image: url(assets/images/logos/emupedia/emupedia-logo.svg);
+				background-position: center;
+				background-size: contain;
+				animation: emuos-boot-pulse 1.5s ease-in-out infinite alternate;
+			}
+
+			.emuos.boot.emuos-xmas-logo.theme-windows-7:not(.lookandfeel-on) .emuos-boot .emuos-boot-container::before {
+				background-image: url(assets/images/logos/emupedia/emupedia-logo-xmas.svg);
+			}
+
+			@keyframes emuos-boot-pulse {
+				from {
+					opacity: 0.55;
+				}
+				to {
+					opacity: 1;
+				}
+			}
 
 			/* region Effects */
 
@@ -1238,6 +1476,31 @@
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-me/desktop.css" />
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-me/window.css" />
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-me/taskbar.css" />
+
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-2000/reset.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-2000/cursors.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-2000/scrollbar.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-2000/desktop.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-2000/window.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-2000/taskbar.css" />
+
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-xp/reset.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-xp/desktop.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-xp/window.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-xp/taskbar.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-xp/start-menu.css" />
+
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-aero/aero.css" />
+
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-vista/desktop.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-vista/window.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-vista/taskbar.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-vista/start-menu.css" />
+
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-7/desktop.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-7/window.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-7/taskbar.css" />
+		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/windows-7/start-menu.css" />
 
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/basic/message-box.css" />
 		<link type="text/css" rel="stylesheet" href="assets/styles/css/themes/basic/about.css" />

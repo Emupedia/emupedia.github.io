@@ -1,0 +1,328 @@
+/* The Start menu of Windows 7 (Aero), 411 by 476: glass, programs on a white pane with All Programs and the search box under them, the user's picture standing
+   over the top of the right column, Shut down at the foot. Its places are Bevel95's (core/src/seven/menu.rs), its pictures Windows 7's own. */
+.theme-windows-7 [data-menu-type=start].emuos-start-menu.emuos-start-menu-detached {
+	position: fixed;
+	z-index: 9999;
+}
+
+.theme-windows-7 .emuos-start-menu .ui-menu-item {
+	position: relative;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	height: auto;
+	list-style: none;
+	background: transparent;
+}
+
+.theme-windows-7 .emuos-start-menu .ui-menu-item > .ui-menu-item-wrapper {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+}
+
+.theme-windows-7 .emuos-start-menu .ui-menu-item.ui-state-focus,
+.theme-windows-7 .emuos-start-menu .ui-menu-item.ui-state-active {
+	margin: 0;
+	border: 0;
+	background: transparent;
+}
+
+.theme-windows-7 .emuos-start-menu .ui-menu-icon {
+	display: none;
+}
+
+.theme-windows-7 .emuos-start-menu-icon {
+	flex: none;
+	display: block;
+	width: 32px;
+	height: 32px;
+	margin: 0 7px 0 2px;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: contain;
+}
+
+.theme-windows-7 .emuos-start-menu-label {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.theme-windows-7 .emuos-start-menu > .ui-menu-divider {
+	margin: 0;
+	border: 0;
+}
+
+/* the programs, every 38 */
+.theme-windows-7 .emuos-start-menu > [data-start-column="left"] {
+	width: 246px;
+	margin: 0 0 2px 11px;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="left"] > .ui-menu-item-wrapper {
+	height: 36px;
+	padding: 0 6px 0 0;
+	border: 1px solid transparent;
+	color: #282828;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="all"] > .ui-menu-item-wrapper {
+	height: 23px;
+	padding-left: 13px;
+	border: 1px solid transparent;
+	color: #000;
+	font-weight: bold;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="all"] > .ui-menu-item-wrapper::before {
+	content: '';
+	width: 18px;
+	height: 18px;
+	margin-right: 8px;
+	background: url(../../../../images/themes/windows-7/menu-all-programs-arrow-96-pm.png) no-repeat;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="all"] > .ui-menu-item-wrapper > .emuos-start-menu-icon,
+.theme-windows-7 .emuos-start-menu > [data-start-column="right"] > .ui-menu-item-wrapper > .emuos-start-menu-icon {
+	display: none;
+}
+
+/* the places on the right, every 35, under the user's name */
+.theme-windows-7 .emuos-start-menu > [data-start-column="right"] > .ui-menu-item-wrapper {
+	height: 33px;
+	padding: 0 7px;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 3px;
+	color: #fff;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="right"] > .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-7 .emuos-start-menu > [data-start-column="right"].ui-state-focus > .ui-menu-item-wrapper {
+	border-width: 3px;
+	-webkit-border-image: url(../../../../images/themes/windows-7/menu-right-hot-pm.png) 3 fill stretch;
+	border-image: url(../../../../images/themes/windows-7/menu-right-hot-pm.png) 3 fill stretch;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="left"] > .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-7 .emuos-start-menu > [data-start-column="left"].ui-state-focus > .ui-menu-item-wrapper {
+	margin: 0;
+	border-width: 3px;
+	padding: 0 4px 0 0;
+	-webkit-border-image: url(../../../../images/themes/windows-7/menu-row-hot-795.png) 3 fill stretch;
+	border-image: url(../../../../images/themes/windows-7/menu-row-hot-795.png) 3 fill stretch;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="all"] > .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-7 .emuos-start-menu > [data-start-column="all"].ui-state-focus > .ui-menu-item-wrapper {
+	margin: 0;
+	border: 1px solid #6f98c9;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #d2e6fc, #aed2fc);
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="right"][data-start-icon=""],
+.theme-windows-7 .emuos-start-menu .emuos-start-menu-has-submenu > .ui-menu-item-wrapper {
+	cursor: default;
+}
+
+/* the fly-outs of All Programs */
+.theme-windows-7 .emuos-start-menu-submenu.ui-menu {
+	box-sizing: border-box;
+	width: max-content;
+	min-width: 184px;
+	max-width: 320px;
+	padding: 3px;
+	list-style: none;
+	border: 1px solid #979797;
+	border-radius: 0;
+	background: #f0f0f0;
+	box-shadow: 3px 3px 5px rgba(0, 0, 0, 0.35);
+	color: #000;
+	text-shadow: none;
+	font-weight: normal;
+}
+
+.theme-windows-7 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper {
+	height: 22px;
+	padding: 0 20px 0 4px;
+	border: 1px solid transparent;
+}
+
+.theme-windows-7 .emuos-start-menu-submenu > .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper,
+.theme-windows-7 .emuos-start-menu-submenu > .ui-menu-item > .ui-menu-item-wrapper.ui-state-active {
+	margin: 0;
+	border: 1px solid #98c4fa;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #f5faff, #d7e9ff);
+}
+
+.theme-windows-7 .emuos-start-menu-submenu > .ui-menu-item.ui-state-disabled {
+	opacity: 0.5;
+}
+
+.theme-windows-7 .emuos-start-menu-submenu .emuos-start-menu-icon {
+	width: 16px;
+	height: 16px;
+	margin: 0 8px 0 0;
+}
+
+.theme-windows-7 .emuos-start-menu-submenu [data-start-icon="programs-small"] > .ui-menu-item-wrapper > .emuos-start-menu-icon {
+	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_20-16.png);
+}
+
+.theme-windows-7 .emuos-start-menu-submenu .emuos-start-menu-has-submenu > .ui-menu-item-wrapper::after,
+.theme-windows-7 .emuos-start-menu > [data-start-column="right"].emuos-start-menu-has-submenu > .ui-menu-item-wrapper::after {
+	content: '';
+	margin-left: auto;
+	border: 3px solid transparent;
+	border-left-color: currentColor;
+	border-right: 0;
+}
+
+.theme-windows-7 .emuos-start-menu .ui-menu-item.emuos-start-menu-has-submenu > .emuos-start-menu-submenu {
+	position: absolute !important;
+	top: -4px !important;
+	right: auto !important;
+	bottom: auto !important;
+	left: 100% !important;
+	margin: 0 !important;
+	z-index: 2;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="all"].emuos-start-menu-has-submenu > .emuos-start-menu-submenu {
+	top: auto !important;
+	bottom: -4px !important;
+}
+
+.theme-windows-7 [data-menu-type=start].emuos-start-menu {
+	box-sizing: border-box;
+	width: 411px;
+	height: 476px;
+	margin: 0;
+	padding: 11px 0 0;
+	list-style: none;
+	border: 1px solid rgba(0, 0, 0, 0.55);
+	border-radius: 6px;
+	background:
+		linear-gradient(#d6dfe8, #d6dfe8) 18px 390px / 232px 1px no-repeat,
+		linear-gradient(#f1f5fb, #f1f5fb) 7px 422px / 247px 46px no-repeat,
+		linear-gradient(#fff, #fff) 7px 7px / 247px 416px no-repeat,
+		linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.6) 50%, rgba(0, 0, 0, 0.29)) right top / 150px 100% no-repeat,
+		rgba(74, 120, 176, 0.82);
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 3px 3px 10px rgba(0, 0, 0, 0.5);
+	color: #282828;
+	font-family: "Segoe UI", Tahoma, sans-serif;
+	font-size: 12px;
+	line-height: 14px;
+}
+
+/* the picture of the user in its frame, 28 px over the menu, and the name */
+.theme-windows-7 [data-menu-type=start].emuos-start-menu::before {
+	content: 'Guest';
+	position: absolute;
+	top: -29px;
+	left: 260px;
+	box-sizing: border-box;
+	width: 149px;
+	height: 106px;
+	padding: 72px 0 0 15px;
+	background:
+		url(../../../../images/themes/windows-7/menu-tile-64-pm.png) 43px 0 no-repeat,
+		url(../../../../images/themes/windows-7/menu-user-picture-48.png) 51px 8px no-repeat;
+	color: #fff;
+	line-height: 33px;
+	text-shadow: 0 1px 2px #000;
+	pointer-events: none;
+}
+
+/* the search box */
+.theme-windows-7 [data-menu-type=start].emuos-start-menu::after {
+	content: 'Search programs and files';
+	position: absolute;
+	left: 20px;
+	top: 433px;
+	box-sizing: border-box;
+	width: 222px;
+	height: 22px;
+	padding: 0 0 0 7px;
+	border: 1px solid #9aa9bd;
+	border-radius: 2px;
+	background: url(../../../../images/themes/windows-7/menu-search-glass-4.png) 201px 2px no-repeat, #fff;
+	color: #6d6d6d;
+	font-style: italic;
+	line-height: 20px;
+	pointer-events: none;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="all"] {
+	position: absolute;
+	left: 11px;
+	top: 394px;
+	width: 246px;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="right"] {
+	position: absolute;
+	left: 267px;
+	top: calc(43px + (var(--row) + 1) * 35px + var(--separators) * 3px);
+	width: 137px;
+}
+
+.theme-windows-7 .emuos-start-menu > .ui-menu-divider[data-start-column="right"] {
+	position: absolute;
+	left: 269px;
+	top: calc(43px + (var(--row) + 1) * 35px + var(--separators) * 3px);
+	width: 133px;
+	height: 2px;
+	background: url(../../../../images/themes/windows-7/menu-separator-810-pm.png) no-repeat;
+}
+
+/* Shut down and the arrow beside it */
+.theme-windows-7 .emuos-start-menu > [data-start-column="footer"] {
+	position: absolute;
+	left: 265px;
+	top: 432px;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="footer"] > .ui-menu-item-wrapper {
+	justify-content: center;
+	width: 73px;
+	height: 24px;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 4px 3px 4px 4px;
+	-webkit-border-image: url(../../../../images/themes/windows-7/shutdown-normal.png) 4 3 4 4 fill stretch;
+	border-image: url(../../../../images/themes/windows-7/shutdown-normal.png) 4 3 4 4 fill stretch;
+	color: #fff;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="footer"] > .ui-menu-item-wrapper > .emuos-start-menu-icon {
+	display: none;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="footer"] > .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-7 .emuos-start-menu > [data-start-column="footer"].ui-state-focus > .ui-menu-item-wrapper {
+	margin: 0;
+	border-width: 4px 3px 4px 4px;
+	-webkit-border-image: url(../../../../images/themes/windows-7/shutdown-hover.png) 4 3 4 4 fill stretch;
+	border-image: url(../../../../images/themes/windows-7/shutdown-hover.png) 4 3 4 4 fill stretch;
+}
+
+.theme-windows-7 .emuos-start-menu > [data-start-column="footer"]::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 73px;
+	width: 23px;
+	height: 24px;
+	background: url(../../../../images/themes/windows-7/shutdown-arrow-normal.png) no-repeat;
+}

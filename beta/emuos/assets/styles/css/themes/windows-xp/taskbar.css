@@ -1,0 +1,174 @@
+/* The bar (30 px), Start button, task buttons and notification area of Windows XP, drawn with its own pictures (assets/images/themes/windows-xp, cut from Bevel95's). */
+.theme-windows-xp .emuos-taskbar {
+	border: none;
+	background: #245ddb url(../../../../images/themes/windows-xp/taskbar.png) repeat-x;
+	background-size: 50px 100%;
+	color: #fff;
+	font-family: Tahoma, "Segoe UI", sans-serif;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-resizable {
+	border-color: transparent;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-separator {
+	display: none;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-start-container {
+	padding: 0;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-window-buttons-container,
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-buttons-container {
+	padding: 3px 0 0 4px;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container {
+	padding: 0;
+}
+
+.theme-windows-xp .emuos-taskbar .ui-button {
+	position: relative;
+	z-index: 0;
+	margin: 0;
+	padding: 4px 8px;
+	height: 17px;
+	line-height: 17px;
+	border: none;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: #fff;
+	font-size: 11px;
+	font-weight: normal;
+	outline: none;
+}
+
+/* the task buttons: the picture of each state, cut in nine, behind the label */
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-window-button {
+	margin: 0 0 2px;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-window-button::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: -1;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 6px 5px 6px 6px;
+	-webkit-border-image: url(../../../../images/themes/windows-xp/task-normal.png) 6 5 6 6 fill stretch;
+	border-image: url(../../../../images/themes/windows-xp/task-normal.png) 6 5 6 6 fill stretch;
+	pointer-events: none;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-window-button:hover::before {
+	border-image-source: url(../../../../images/themes/windows-xp/task-hover.png);
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-window-button.ui-state-active::before {
+	border-image-source: url(../../../../images/themes/windows-xp/task-active.png);
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-window-button.ui-state-active:hover::before {
+	border-image-source: url(../../../../images/themes/windows-xp/task-active-hover.png);
+}
+
+/* the Start button: the green face, and over it the flag and "start"; each has its normal, hover and pressed picture under the one before */
+.theme-windows-xp .emuos-taskbar .ui-button.emuos-taskbar-start-button {
+	width: 99px;
+	height: 30px;
+	padding: 0;
+	background: url(../../../../images/themes/windows-xp/start-button.png) 0 0 no-repeat;
+	font-size: 0;
+}
+
+.theme-windows-xp .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
+.theme-windows-xp .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon-space {
+	display: none;
+}
+
+.theme-windows-xp .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	content: 'start';
+	position: absolute;
+	top: 0;
+	left: 8px;
+	width: 72px;
+	height: 30px;
+	padding-left: 26px;
+	box-sizing: border-box;
+	background: url(../../../../images/themes/icons/emuos/start.png) 2px center no-repeat;
+	background-size: 20px 20px;
+	color: #fff;
+	font: italic bold 18px/28px "Franklin Gothic Medium", Tahoma, sans-serif;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
+	text-align: left;
+}
+
+/* Look and feel mode on: the flag and the word of Windows XP */
+.theme-windows-xp.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button::before {
+	content: '';
+	padding: 0;
+	background: url(../../../../images/themes/windows-xp/start-word.png) 0 0 no-repeat;
+	background-size: auto;
+}
+
+.theme-windows-xp .emuos-taskbar .ui-button.emuos-taskbar-start-button:hover {
+	background-position: 0 -33px;
+}
+
+.theme-windows-xp.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:hover::before {
+	background-position: 0 -30px;
+}
+
+.theme-windows-xp .emuos-taskbar .ui-button.emuos-taskbar-start-button:active,
+.theme-windows-xp .emuos-taskbar .ui-button.emuos-taskbar-start-button.ui-state-active {
+	background-position: 0 -66px;
+}
+
+.theme-windows-xp.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:active::before,
+.theme-windows-xp.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button.ui-state-active::before {
+	background-position: 0 -60px;
+}
+
+/* the notification area: the lighter blue with its dark line, cut in nine */
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container {
+	position: relative;
+	z-index: 0;
+	box-sizing: border-box;
+	height: 30px;
+	padding: 4px 4px 0 14px;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: -1;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 12px 10px 12px 34px;
+	-webkit-border-image: url(../../../../images/themes/windows-xp/tray.png) 12 10 12 34 fill stretch;
+	border-image: url(../../../../images/themes/windows-xp/tray.png) 12 10 12 34 fill stretch;
+	pointer-events: none;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button {
+	padding: 3px;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-clock {
+	padding: 3px 6px;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon {
+	-webkit-filter: invert(100%);
+	filter: invert(100%);
+}

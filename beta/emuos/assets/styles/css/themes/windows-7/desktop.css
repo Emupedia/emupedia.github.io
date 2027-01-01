@@ -1,0 +1,15 @@
+/* Windows 7. The taskbar, Start orb, caption buttons and Start menu use its own pictures (assets/images/themes/windows-7, cut from Bevel95's). With Look and feel mode
+   on the wallpaper is the one of Windows 7 with its flag; off, a blue light of EmuOS's own with its logo. */
+.theme-windows-7 .emuos-desktop {
+	background-color: #0a2d63;
+	background-image: url(../../../../images/logos/emupedia/emupedia-logo.svg), url(../../../../images/themes/wallpapers/windows-7/emuos-blue.svg);
+	background-repeat: no-repeat, no-repeat;
+	background-position: center 40%, center;
+	background-size: auto 30%, cover;
+}
+
+.theme-windows-7.lookandfeel-on .emuos-desktop {
+	background-image: url(../../../../images/themes/desktop/windows-7/logo.png), url(../../../../images/themes/desktop/windows-7/default.png);
+	background-position: center, center bottom;
+	background-size: auto, cover;
+}

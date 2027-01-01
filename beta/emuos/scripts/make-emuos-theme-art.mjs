@@ -70,4 +70,12 @@ for (const [folder, file, number, windowsSize, numberSize, numberLeft] of [['win
 	], path.join(images, `${folder}/${file}.png`));
 }
 
+// The EmuOS banner of Windows 2000: as the menu of its items is taller, it is longer than the ones of 95 to Me (with the mode on the theme shows Windows 2000's
+// own banner, themes/windows-2000/start-menu-banner.png).
+run({ width: 118, height: 21, background: 'transparent' }, [
+	['type.create', { x: 4, y: 17, text: 'EmuOS', font: 'Franklin Gothic Demi', size: 19, color: '#ffffff' }],
+	['type.create', { x: 68, y: 17, text: '2000', font: 'Franklin Gothic Book', size: 19, color: '#ffffff' }],
+	['image.imageRotation.90ccw']
+], path.join(images, 'emuos/start-2000.png'));
+
 console.log('done');

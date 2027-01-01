@@ -51,7 +51,8 @@ and `boot/boot.psd` itself. Also the old logo and not named by any page: `emuped
 Words, not pictures: the first line of the BIOS screen a first-time visitor sees says "Starting EmuOS..." (mode on: "Starting Windows...", `index.html`), and the first
 Start menu item says "EmuOS Update" (mode on: "Windows Update", `EmuOS._startMenuUpdateName`).
 
-Not made, so this stays Windows art in both modes: the Windows 7 boot animation (no theme menu entry reaches it).
+With the mode off the Windows 7 theme boots with the Emupedia logo glowing where the flag of Windows 7 turns, and says "Starting EmuOS". The boot screens of 2000 and XP are the Emupedia logo over
+`boot/emuos-2000/wordmark.svg` and `boot/emuos-xp/wordmark.svg` (rules in `index.html`); the pictures of the other Windows themes are listed in `../SOURCES.md`.
 
 ## The Santa hat on the Windows art
 

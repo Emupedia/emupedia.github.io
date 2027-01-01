@@ -30,6 +30,34 @@
 	var messageBoxChordAudio = null;
 	var $window = $(window);
 
+	// The themes, in the order of the Themes menu. start: the Start menu of the theme: 'classic' (one column, Windows 95 to Me), '2000' (the same with the items of
+	// Windows 2000), 'xp', 'vista' or '7' (two columns); Basic and Windows 3.1 keep the classic one. icons: a window shows the icon of its program in the title bar
+	// (Windows 3.1 had none).
+	var THEMES = [
+		{ id: 'basic', title: 'Basic', start: 'classic', icons: true },
+		{ id: 'windows-3', title: 'Windows 3.1', start: 'classic', icons: false },
+		{ id: 'windows-95', title: 'Windows 95', start: 'classic', icons: true },
+		{ id: 'windows-98', title: 'Windows 98', start: 'classic', icons: true },
+		{ id: 'windows-me', title: 'Windows ME', start: 'classic', icons: true },
+		{ id: 'windows-2000', title: 'Windows 2000', start: '2000', icons: true },
+		{ id: 'windows-xp', title: 'Windows XP', start: 'xp', icons: true },
+		{ id: 'windows-vista', title: 'Windows Vista', start: 'vista', icons: true },
+		{ id: 'windows-7', title: 'Windows 7', start: '7', icons: true }
+	];
+	var THEME_CLASSES = $.map(THEMES, function(theme) { return 'theme-' + theme.id; }).join(' ');
+	// the programs at the top of the Start menu of XP, Vista and 7: those of the catalog with these names, where it has them
+	var PINNED_PROGRAMS = ['EmuChat', 'Notepad', 'Paint', 'Winamp'];
+
+	function findTheme(id) {
+		for (var i = 0; i < THEMES.length; i++) {
+			if (THEMES[i].id === id) {
+				return THEMES[i];
+			}
+		}
+
+		return null;
+	}
+
 	if (typeof $.fn.hasScrollBar === 'undefined') {
 		$.fn.hasScrollBar = function() {
 			var el = this.get(0);
@@ -208,35 +236,11 @@
 			case 'theme-basic':
 				break;
 			case 'theme-windows-3':
-				// noinspection JSJQueryEfficiency
-				if (typeof $('.emuos-window .window.emuos-window-content').mCustomScrollbar === 'function') {
-					$('.emuos-window .window.emuos-window-content').mCustomScrollbar({
-						axis: 'y',
-						scrollbarPosition: 'inside',
-						scrollInertia: 0,
-						alwaysShowScrollbar: 0,
-						keyboard: {
-							enable: true
-						},
-						scrollButtons: {
-							enable: true
-						},
-						mouseWheel: {
-							enable: true
-						},
-						advanced: {
-							updateOnContentResize: true,
-							updateOnImageLoad: true,
-							updateOnSelectorChange: true
-						},
-						live: true
-					});
-				}
+				self._enableWindows3xScrollbars();
 				break;
-			case 'theme-windows-95':
-			case 'theme-windows-98':
-			case 'theme-windows-me':
-				self.options.start = self._getWin9xStartMenuItems();
+			default:
+				self._startMenuKind = self._getStartMenuKind();
+				self.options.start = self._getStartMenuItems(self._startMenuKind);
 				break;
 		}
 
@@ -875,24 +879,11 @@
 				});
 			}
 
-			var themeMenu = [{
-				title: 'Basic',
-				cmd: 'basic'
-			} , {
-				title: 'Windows 3.1',
-				cmd: 'windows-3'
-			} , {
-				title: 'Windows 95',
-				cmd: 'windows-95'
-			} , {
-				title: 'Windows 98',
-				cmd: 'windows-98'
-			} , {
-				title: 'Windows ME',
-				cmd: 'windows-me'
-			} , {
+			var themeMenu = $.map(THEMES, function(theme) {
+				return { title: theme.title, cmd: theme.id };
+			}).concat([{
 				title: '----'
-			}];
+			}]);
 
 			// what changes the look of the desktop sits in the Themes menu: the look and feel items, then the seasonal effects
 			if (self._lookAndFeelAvailable()) {
@@ -1013,87 +1004,15 @@
 						self.desktopIcons = self._getDesktopIcons(self.options.icons, self.useFolders);
 						renderDesktopIcons(self.desktopIcons);
 						break;
-					case 'basic':
-						self.$html.removeClass('theme-windows-3 theme-windows-95 theme-windows-98 theme-windows-me').addClass('theme-basic');
-
-						// noinspection JSJQueryEfficiency
-						if (typeof $('.emuos-window .window.emuos-window-content').mCustomScrollbar === 'function') {
-							// noinspection JSJQueryEfficiency
-							$('.emuos-window .window.emuos-window-content').mCustomScrollbar('destroy');
-						}
-						self.$taskbar.taskbar('option', 'resizableHandleOffset', 0).taskbar('instance')._refresh();
-						self._syncFolderWebViewForTheme();
-						break;
-					case 'windows-3':
-						self.$html.removeClass('theme-basic theme-windows-95 theme-windows-98 theme-windows-me').addClass('theme-windows-3');
-						// noinspection JSJQueryEfficiency
-						if (typeof $('.emuos-window .window.emuos-window-content').mCustomScrollbar === 'function') {
-							// noinspection JSJQueryEfficiency
-							$('.emuos-window .window.emuos-window-content').mCustomScrollbar('destroy');
-							// noinspection JSJQueryEfficiency
-							$('.emuos-window .window.emuos-window-content').mCustomScrollbar({
-								axis: 'y',
-								scrollbarPosition: 'inside',
-								scrollInertia: 0,
-								alwaysShowScrollbar: 0,
-								keyboard: {
-									enable: true
-								},
-								scrollButtons: {
-									enable: true
-								},
-								mouseWheel: {
-									enable: true
-								},
-								advanced: {
-									updateOnContentResize: true,
-									updateOnImageLoad: true,
-									updateOnSelectorChange: true
-								},
-								live: true
-							});
-						}
-						self.$taskbar.taskbar('option', 'resizableHandleOffset', 0).taskbar('instance')._refresh();
-						self._syncFolderWebViewForTheme();
-						break;
-					case 'windows-95':
-						self.$html.removeClass('theme-basic theme-windows-3 theme-windows-98 theme-windows-me').addClass('theme-windows-95');
-						// noinspection JSJQueryEfficiency
-						if (typeof $('.emuos-window .window.emuos-window-content').mCustomScrollbar === 'function') {
-							$('.emuos-window .window.emuos-window-content').mCustomScrollbar('destroy');
-						}
-						self.$taskbar.taskbar('option', 'resizableHandleOffset', 1).taskbar('instance')._refresh();
-						self._syncFolderWebViewForTheme();
-						break;
-					case 'windows-98':
-						self.$html.removeClass('theme-basic theme-windows-3 theme-windows-95 theme-windows-me').addClass('theme-windows-98');
-						// noinspection JSJQueryEfficiency
-						if (typeof $('.emuos-window .window.emuos-window-content').mCustomScrollbar === 'function') {
-							$('.emuos-window .window.emuos-window-content').mCustomScrollbar('destroy');
-						}
-						self.$taskbar.taskbar('option', 'resizableHandleOffset', 1).taskbar('instance')._refresh();
-						self._syncFolderWebViewForTheme();
-						break;
-					case 'windows-me':
-						self.$html.removeClass('theme-basic theme-windows-3 theme-windows-95 theme-windows-98').addClass('theme-windows-me');
-						// noinspection JSJQueryEfficiency
-						if (typeof $('.emuos-window .window.emuos-window-content').mCustomScrollbar === 'function') {
-							$('.emuos-window .window.emuos-window-content').mCustomScrollbar('destroy');
-						}
-						self.$taskbar.taskbar('option', 'resizableHandleOffset', 1).taskbar('instance')._refresh();
-						self._syncFolderWebViewForTheme();
-						break;
 				}
 
-				if (typeof simplestorage !== 'undefined') {
-					if (typeof simplestorage.set === 'function') {
-						if (ui.cmd === 'basic' || ui.cmd === 'windows-3' || ui.cmd === 'windows-95' || ui.cmd === 'windows-98' || ui.cmd === 'windows-me') {
-							simplestorage.set('theme', ui.cmd);
-						}
+				if (findTheme(ui.cmd)) {
+					self._applyTheme(ui.cmd);
+
+					if (typeof simplestorage !== 'undefined' && typeof simplestorage.set === 'function') {
+						simplestorage.set('theme', ui.cmd);
 					}
-				}
 
-				if (ui.cmd === 'basic' || ui.cmd === 'windows-3' || ui.cmd === 'windows-95' || ui.cmd === 'windows-98' || ui.cmd === 'windows-me') {
 					// the look and feel era is Follow Theme unless it is chosen, and choosing a theme is choosing its era: an era picked under another theme (a year, or Default) does not stay
 					self._setLookAndFeelSetting('lookandfeelYear', undefined);
 					self._refreshLookAndFeel();
@@ -2169,7 +2088,7 @@
 		if (!self._lookAndFeelAvailable() && !(self.options.iconEras && Object.keys(self.options.iconEras).length)) {
 			return;
 		}
-		var themed = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me');
+		var themed = self._themeShowsIcons();
 
 		if (typeof self._renderDesktopIcons === 'function') {
 			self.desktopIcons = self._getDesktopIcons(self.options.icons, self.useFolders);
@@ -3001,7 +2920,7 @@
 		var title = this._folderDisplayTitle(location.path, location.title);
 		var $windowWidget = this._getFolderWindowWidget($folder);
 		var iconUrl = this._iconUrl(location.icon);
-		var themed = this.$html.hasClass('theme-basic') || this.$html.hasClass('theme-windows-95') || this.$html.hasClass('theme-windows-98') || this.$html.hasClass('theme-windows-me');
+		var themed = this._themeShowsIcons();
 
 		location.title = title;
 		$folder.find('.emuos-folder-address-input').first().val(this._formatFolderAddress(location.path));
@@ -3731,7 +3650,7 @@
 		var windowIcon = typeof options.windowIcon !== 'undefined' ? options.windowIcon : 'assets/images/icons/desktop/folder-open';
 		var $ownerWin = options.parent ? $(options.parent).first() : $();
 		var ownerInstance = null;
-		var resolvedIcon = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me') ? (windowIcon !== '' ? self._iconUrl(windowIcon) : null) : '';
+		var resolvedIcon = self._themeShowsIcons() ? (windowIcon !== '' ? self._iconUrl(windowIcon) : null) : '';
 		var windowOptions = {
 			title: title,
 			width: 'auto',
@@ -3914,7 +3833,7 @@
 		// With Look and feel mode on the dialog is the About dialog of the Windows of that year, with its text and its logo; with the mode off it is EmuOS's own.
 		var asWindows = settings.enabled === true;
 		// the dialog is a window too
-		var lines = About.lines(layout, $.extend(self._aboutInfo($('.emuos-window').length + 1), { windows: asWindows, year: year }));
+		var lines = About.lines(layout, $.extend(self._aboutInfo($('.emuos-window').length + 1), { windows: asWindows, year: year, theme: self._getTheme() ? self._getTheme().id : '' }));
 		var $box = $('<div class="emuos-about emuos-about-' + layout + ' emuos-about-brand-' + (asWindows ? 'windows' : 'emuos') + '"></div>').attr('data-product', lines.product);
 		var $main = $('<div class="emuos-about-main"></div>');
 		var $text = $('<div class="emuos-about-text"></div>');
@@ -3978,7 +3897,7 @@
 		var windowIcon = typeof options.windowIcon !== 'undefined' ? options.windowIcon : 'assets/images/icons/desktop/emupedia' + (self.$html.hasClass('emuos-xmas-logo') ? '-xmas' : '');
 		var $ownerWin = options.parent ? $(options.parent).first() : $();
 		var ownerInstance = null;
-		var themed = self.$html.hasClass('theme-basic') || self.$html.hasClass('theme-windows-95') || self.$html.hasClass('theme-windows-98') || self.$html.hasClass('theme-windows-me');
+		var themed = self._themeShowsIcons();
 		var windowOptions = {
 			title: lines.title,
 			width: 'auto',
@@ -4188,7 +4107,15 @@
 		var taskbar = this.$taskbar && this.$taskbar.length ? this.$taskbar[0].getBoundingClientRect() : null;
 		var move;
 
-		if (!$row.length || $menu.css('display') === 'none') {
+		if ($menu.css('display') === 'none') {
+			return;
+		}
+
+		if (!$row.length) {
+			if ($menu.hasClass('emuos-start-menu')) {
+				this._fitStartMenu(menu, taskbar);
+			}
+
 			return;
 		}
 
@@ -4198,6 +4125,28 @@
 		if (move.dx !== appliedX || move.dy !== appliedY) {
 			menu.style.transform = move.dx || move.dy ? 'translate(' + move.dx + 'px, ' + move.dy + 'px)' : '';
 			$menu.attr('data-menu-fit', move.dx + ',' + move.dy);
+		}
+	};
+
+	// The Start menus of XP, Vista and 7 are up to 411 wide and 569 high: on a screen too small for one it is made smaller, as a whole, and stands on the taskbar as
+	// before (the scale keeps its bottom left corner, so the top is where the foot is less its own height). On a screen that holds it, it is left as it is.
+	EmuOS.prototype._fitStartMenu = function(menu, taskbar) {
+		var floor = taskbar && taskbar.top > 0 ? taskbar.top : window.innerHeight;
+		// the picture of the user of Windows 7 stands over the top of the menu
+		var over = this.$html.hasClass('theme-windows-7') ? 29 : 0;
+		var scale = Math.min(1, document.documentElement.clientWidth / menu.offsetWidth, floor / (menu.offsetHeight + over));
+		var value = scale < 1 ? 'scale(' + scale.toFixed(3) + ')' : '';
+		var top = Math.round(floor - menu.offsetHeight) + 'px';
+
+		// a style is written only when it changes, as writing it is what calls this again
+		if ((menu.getAttribute('data-menu-scale') || '') !== value) {
+			menu.setAttribute('data-menu-scale', value);
+			menu.style.transformOrigin = value ? 'left bottom' : '';
+			menu.style.transform = value;
+		}
+
+		if (value && menu.style.top !== top) {
+			menu.style.top = top;
 		}
 	};
 
@@ -4299,6 +4248,20 @@
 				return $(this).attr('data-start-icon') === 'update';
 			}).first().find('.emuos-start-menu-item-text').first().html(self._formatStartMenuLabel(self._startMenuUpdateName(), 'U'));
 
+			$(this).children('li[data-start-app]').each(function() {
+				var $pinned = $(this);
+				var entry = self._findEntryByName($pinned.attr('data-start-app'));
+				var iconUrl;
+
+				if (!entry) {
+					return;
+				}
+
+				iconUrl = self._iconUrl(self._displayIcon(entry, 'assets/images/icons/desktop/joystick'));
+				setLabel($pinned, self._displayName(entry));
+				$pinned.attr('data-start-icon-url', iconUrl).find('.emuos-start-menu-icon').first().css('background-image', 'url("' + iconUrl + '")');
+			});
+
 			var $programs = $(this).children('li').filter(function() {
 				return $(this).attr('data-start-icon') === 'programs';
 			}).first().children('ul').first();
@@ -4351,8 +4314,187 @@
 		return this._getLookAndFeelSettings().enabled === true ? 'Windows Update' : 'EmuOS Update';
 	};
 
-	EmuOS.prototype._getWin9xStartMenuItems = function() {
-		return [{
+	// The theme of the page (the class of the html element), null when it has none of the table's.
+	EmuOS.prototype._getTheme = function() {
+		var match = (this.$html.attr('class') || '').match(/(?:^|\s)theme-([a-z0-9-]+)(?:\s|$)/);
+
+		return match ? findTheme(match[1]) : null;
+	};
+
+	EmuOS.prototype._themeShowsIcons = function() {
+		var theme = this._getTheme();
+
+		return theme !== null && theme.icons;
+	};
+
+	// The scroll bars of Windows 3.1 are drawn by a plugin, not by the browser.
+	EmuOS.prototype._enableWindows3xScrollbars = function() {
+		var $content = $('.emuos-window .window.emuos-window-content');
+
+		if (typeof $content.mCustomScrollbar !== 'function') {
+			return;
+		}
+
+		$content.mCustomScrollbar({
+			axis: 'y',
+			scrollbarPosition: 'inside',
+			scrollInertia: 0,
+			alwaysShowScrollbar: 0,
+			keyboard: {
+				enable: true
+			},
+			scrollButtons: {
+				enable: true
+			},
+			mouseWheel: {
+				enable: true
+			},
+			advanced: {
+				updateOnContentResize: true,
+				updateOnImageLoad: true,
+				updateOnSelectorChange: true
+			},
+			live: true
+		});
+	};
+
+	// Puts the page under a theme: the class, the scroll bars of 3.1, the Start menu of the theme, the taskbar and the open folder windows.
+	EmuOS.prototype._applyTheme = function(id) {
+		var $content = $('.emuos-window .window.emuos-window-content');
+
+		this.$html.removeClass(THEME_CLASSES).addClass('theme-' + id);
+
+		if (typeof $content.mCustomScrollbar === 'function') {
+			$content.mCustomScrollbar('destroy');
+		}
+
+		if (id === 'windows-3') {
+			this._enableWindows3xScrollbars();
+		}
+
+		this._syncStartMenu();
+		// Windows 95 and later let the taskbar be resized
+		this.$taskbar.taskbar('option', 'resizableHandleOffset', id === 'basic' || id === 'windows-3' ? 0 : 1).taskbar('instance')._refresh();
+		this._syncFolderWebViewForTheme();
+	};
+
+	EmuOS.prototype._getStartMenuKind = function() {
+		var theme = this._getTheme();
+
+		return theme === null ? 'classic' : theme.start;
+	};
+
+	EmuOS.prototype._getStartMenuItems = function(kind) {
+		switch (kind) {
+			case 'xp':
+				return this._getXpStartMenuItems();
+			case 'vista':
+			case '7':
+				return this._getAeroStartMenuItems(kind);
+		}
+
+		return this._getWin9xStartMenuItems(kind);
+	};
+
+	// A theme with another Start menu than the one on the page gets its own in place of it; the taskbar draws its button and menu when it is refreshed.
+	EmuOS.prototype._syncStartMenu = function() {
+		var kind = this._getStartMenuKind();
+
+		if (!this.options.start || kind === this._startMenuKind) {
+			return;
+		}
+
+		$('ul[data-menu-type=start]').each(function() {
+			var $menu = $(this);
+
+			if ($menu.hasClass('ui-menu')) {
+				$menu.menu('destroy');
+			}
+
+			$menu.remove();
+		});
+
+		this._startMenuKind = kind;
+		this.options.start = this._getStartMenuItems(kind);
+		this.$taskbar.append(this._buildStartMenuHtml());
+	};
+
+	// All Programs of XP, Vista and 7: what Programs of the classic menu has.
+	EmuOS.prototype._getAllProgramsItem = function() {
+		return {
+			name: 'All Programs',
+			icon: 'programs',
+			column: 'all',
+			hasSubmenu: true,
+			submenu: this._sortStartMenuItems([{
+				name: 'StartUp',
+				icon: 'programs-small'
+			}].concat(this._getStartMenuFolders()))
+		};
+	};
+
+	EmuOS.prototype._getPinnedStartMenuItems = function() {
+		var self = this;
+
+		return $.map(PINNED_PROGRAMS, function(name) {
+			var entry = self._findEntryByName(name);
+
+			if (!entry) {
+				return null;
+			}
+
+			return {
+				name: self._displayName(entry),
+				app: name,
+				iconUrl: self._iconUrl(self._displayIcon(entry, 'assets/images/icons/desktop/joystick')),
+				column: 'left'
+			};
+		});
+	};
+
+	// The two columns of XP: programs on the left with All Programs under them, the places of the computer on the right, Log Off and Turn Off at the foot.
+	EmuOS.prototype._getXpStartMenuItems = function() {
+		return this._getPinnedStartMenuItems().concat([
+			this._getAllProgramsItem(),
+			{ name: 'My Documents', icon: 'documents', column: 'right' },
+			{ name: 'My Recent Documents', icon: 'recent', column: 'right', hasSubmenu: true, submenu: [] },
+			{ name: 'My Pictures', icon: 'pictures', column: 'right' },
+			{ name: 'My Music', icon: 'music', column: 'right' },
+			{ name: 'My Computer', icon: 'computer', column: 'right' },
+			{ separator: true, column: 'right' },
+			{ name: 'Control Panel', icon: 'controlpanel', column: 'right' },
+			{ name: 'Printers and Faxes', icon: 'printers', column: 'right' },
+			{ separator: true, column: 'right' },
+			{ name: 'Help and Support', icon: 'help', column: 'right' },
+			{ name: 'Search', icon: 'find', column: 'right' },
+			{ name: 'Run...', icon: 'run', column: 'right' },
+			{ name: 'Log Off', icon: 'logoff', column: 'footer' },
+			{ name: 'Turn Off Computer', icon: 'shutdown', column: 'footer' }
+		]);
+	};
+
+	// The two columns of Vista and 7: programs on the left with All Programs and the search box under them, the places on the right (the user's name is drawn over
+	// them), Shut down at the foot.
+	EmuOS.prototype._getAeroStartMenuItems = function(kind) {
+		var right = $.map(kind === '7' ?
+			['Documents', 'Pictures', 'Music', 'Games', '', 'Computer', '', 'Control Panel', 'Devices and Printers', 'Default Programs', 'Help and Support'] :
+			['Documents', 'Pictures', 'Music', 'Games', '', 'Search', 'Recent Items', 'Computer', 'Network', 'Connect To', '', 'Control Panel', 'Default Programs', 'Help and Support'],
+		function(name) {
+			if (name === '') {
+				return { separator: true, column: 'right' };
+			}
+
+			// Recent Items opens a menu of its own
+			return name === 'Recent Items' ? { name: name, column: 'right', hasSubmenu: true, submenu: [] } : { name: name, column: 'right' };
+		});
+
+		return this._getPinnedStartMenuItems().concat([this._getAllProgramsItem()], right, [{ name: 'Shut down', icon: 'shutdown', column: 'footer' }]);
+	};
+
+	EmuOS.prototype._getWin9xStartMenuItems = function(kind) {
+		// Windows 2000 had no Favorites and no Log Off on its Start menu unless they were asked for, and called Find "Search"
+		var win2000 = kind === '2000';
+		var items = [{
 			name: this._startMenuUpdateName(),
 			icon: 'update',
 			mnemonic: 'U'
@@ -4395,9 +4537,9 @@
 				mnemonic: 'C'
 			}]
 		}, {
-			name: 'Find',
+			name: win2000 ? 'Search' : 'Find',
 			icon: 'find',
-			mnemonic: 'F',
+			mnemonic: win2000 ? 'C' : 'F',
 			hasSubmenu: true,
 			submenu: []
 		}, {
@@ -4405,7 +4547,7 @@
 			icon: 'help',
 			mnemonic: 'H'
 		}, {
-			name: 'Run',
+			name: win2000 ? 'Run...' : 'Run',
 			icon: 'run',
 			mnemonic: 'R'
 		}, {
@@ -4419,6 +4561,10 @@
 			icon: 'shutdown',
 			mnemonic: 'u'
 		}];
+
+		return !win2000 ? items : $.grep(items, function(item) {
+			return item.icon !== 'favorites' && item.icon !== 'logoff';
+		});
 	};
 
 	EmuOS.prototype._formatStartMenuLabel = function(name, mnemonic) {
@@ -4457,16 +4603,39 @@
 		var escapeAttribute = function(value) {
 			return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 		};
+		// how many items and separators of the right column, and of the foot, have gone before
+		var count = { right: 0, separators: 0, footer: 0 };
+		var place = function(item) {
+			if (!item.column) {
+				return '';
+			}
+
+			var style = '';
+
+			if (item.column === 'right') {
+				style = ' style="--row:' + count.right + ';--separators:' + count.separators + '"';
+
+				if (item.separator) {
+					count.separators++;
+				} else {
+					count.right++;
+				}
+			} else if (item.column === 'footer') {
+				style = ' style="--row:' + count.footer++ + '"';
+			}
+
+			return ' data-start-column="' + item.column + '"' + style;
+		};
 
 		for (var i = 0; i < items.length; i++) {
 			var item = items[i];
 
 			if (item.separator) {
-				html += '<li class="ui-menu-divider"></li>';
+				html += '<li class="ui-menu-divider"' + place(item) + '></li>';
 				continue;
 			}
 
-			html += '<li';
+			html += '<li' + place(item);
 
 			if (item.icon) {
 				html += ' data-start-icon="' + item.icon + '"';
@@ -4578,13 +4747,11 @@
 
 	EmuOS.prototype._syncDesktopContextMenuStates = function($menu) {
 		var self = this;
-		var themeCommands = {
-			basic: 'theme-basic',
-			'windows-3': 'theme-windows-3',
-			'windows-95': 'theme-windows-95',
-			'windows-98': 'theme-windows-98',
-			'windows-me': 'theme-windows-me'
-		};
+		var themeCommands = {};
+
+		$.each(THEMES, function(index, theme) {
+			themeCommands[theme.id] = 'theme-' + theme.id;
+		});
 		var iconSizeCommands = [
 			'view-huge-icons',
 			'view-extra-large-icons',
@@ -6148,7 +6315,7 @@
 			dragStop: dragStop,
 			resizeStop: resizeStop,
 			icons: {
-				main: this.$html.hasClass('theme-basic') || this.$html.hasClass('theme-windows-95') || this.$html.hasClass('theme-windows-98') || this.$html.hasClass('theme-windows-me') ? (icon !== '' ? this._iconUrl(icon) : null) : '',
+				main: this._themeShowsIcons() ? (icon !== '' ? this._iconUrl(icon) : null) : '',
 				// the taskbar button shows the icon under every theme, also under Windows 3.1, which has no app icon in the title bar
 				taskbar: icon !== '' ? this._iconUrl(icon) : null
 			}
@@ -6319,7 +6486,7 @@
 				collision: 'fit'
 			},
 			icons: {
-				main: this.$html.hasClass('theme-basic') || this.$html.hasClass('theme-windows-95') || this.$html.hasClass('theme-windows-98') || this.$html.hasClass('theme-windows-me') ? (icon !== '' ? this._iconUrl(icon) : null) : '',
+				main: this._themeShowsIcons() ? (icon !== '' ? this._iconUrl(icon) : null) : '',
 				// the taskbar button shows the icon under every theme, also under Windows 3.1, which has no app icon in the title bar
 				taskbar: icon !== '' ? this._iconUrl(icon) : null
 			}

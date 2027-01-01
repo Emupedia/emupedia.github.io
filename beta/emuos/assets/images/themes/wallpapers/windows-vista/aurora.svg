@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#04121f"/><stop offset="0.55" stop-color="#0b4a5c"/><stop offset="1" stop-color="#0d6a4a"/></linearGradient>
+    <linearGradient id="a" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3fd39a" stop-opacity="0"/><stop offset="0.5" stop-color="#9dffd0" stop-opacity="0.65"/><stop offset="1" stop-color="#4fc4ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1b8fd0" stop-opacity="0"/><stop offset="0.5" stop-color="#6fe0ff" stop-opacity="0.45"/><stop offset="1" stop-color="#b8ffb0" stop-opacity="0"/></linearGradient>
+    <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <g filter="url(#soft)">
+    <path d="M-100 980C420 700 640 860 1040 560S1660 120 2040 140v130C1700 320 1500 520 1200 740S520 900-100 1180Z" fill="url(#a)"/>
+    <path d="M-100 760C300 560 700 700 1100 420S1600 40 2020-20v90C1700 160 1480 380 1180 600S480 760-100 900Z" fill="url(#b)"/>
+  </g>
+  <g fill="none" stroke="#d8fff0" stroke-opacity="0.35" stroke-width="2">
+    <path d="M-40 960C460 700 660 830 1050 560S1650 150 1990 180"/>
+    <path d="M-40 1010C480 760 700 880 1090 610S1660 230 1990 250"/>
+  </g>
+</svg>
