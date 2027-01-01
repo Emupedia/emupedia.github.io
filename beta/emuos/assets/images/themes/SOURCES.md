@@ -9,10 +9,18 @@ frames. The pictures are Microsoft's artwork; Bevel95's GPL licence does not cov
 | `windows-xp/` | Luna (blue): taskbar, Start button and its word, task buttons, notification area, captions, caption buttons, scroll bar, Start menu |
 | `windows-vista/` | Vista Basic: taskbar, Start orb, task buttons, window frame, close button, Start menu |
 | `windows-7/` | Aero: Start orb, task buttons, caption buttons and their glow, Start menu |
-| `wallpapers/windows-xp/bliss.jpg` | the Windows XP wallpaper (Bliss), 3840x2160 |
+| `wallpapers/windows-xp/bliss.jpg` | the Windows XP wallpaper (Bliss), a 4K remaster from [Emupedia's wallpapers](https://github.com/Emupedia/wallpapers) (`docs/images/wallpapers/windows`), 3840x2160 |
 
-Drawn for EmuOS, not from Windows: `wallpapers/windows-xp/emuos-hills.svg`, `wallpapers/windows-vista/aurora.svg`, `wallpapers/windows-7/emuos-blue.svg`, the words of the boot screens
-(`boot/*/wordmark.svg`) and `emuos/start-2000.png` (`scripts/make-emuos-theme-art.mjs`). The numbers and colours of the themes (sizes, places, gradients) are Bevel95's.
+`windows-xp/toolbar/` is Explorer's toolbar, from the Luna icons of [xfce-winxp-tc](https://github.com/rozniak/xfce-winxp-tc) (`icons/luna`), copied as they are. They are Microsoft's artwork too.
+
+Drawn for EmuOS, not from Windows: `wallpapers/windows-xp/emuos-hills.svg`, `wallpapers/windows-vista/aurora.svg`, `wallpapers/windows-7/emuos-blue.svg` and
+`emuos/start-2000.png` (`scripts/make-emuos-theme-art.mjs`). The numbers and colours of the themes (sizes, places, gradients) are Bevel95's.
+
+The boot screens of 2000 and XP (`boot/windows-2000`, `boot/windows-xp` and their EmuOS twins) are drawn again at 1680x1050 by `scripts/make-boot-remasters.mjs`, after the screens of those Windows (the
+examples in the same wallpapers folder): with the logo vectors of `assets/images/logos/windows`, Franklin Gothic, and parts of the Windows Me screens. The Christmas twins of the Windows ones get
+their hat from `scripts/make-windows-xmas-art.mjs`.
+The same script draws the boot cards of Windows 3.1 again at 1420x1700 (`boot/windows-3/win31-remastered.png`, `boot/emuos-3/emuos-31-remastered.png`), four times the pixel cards beside them,
+which are kept; the page shows the remastered ones.
 
 With Look and feel mode off a theme shows EmuOS art where it would show a Windows logo or wallpaper (Start button, boot screen, desktop); the rest of the chrome is the same. Vista has no wallpaper of its
 own here, its desktop shows `aurora.svg` in both modes.

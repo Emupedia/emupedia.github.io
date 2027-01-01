@@ -21,8 +21,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pack } from './icon-tools.mjs';
-import { readPng, writePng } from './png-tools.mjs';
+import { pack, readFrames } from './icon-tools.mjs';
+import { writePng } from './png-tools.mjs';
 import { readPix, readPixelSvg } from './pixel-art.mjs';
 
 const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,49 +30,6 @@ const icons = path.join(emuos, 'assets/images/icons');
 const art = (file) => path.join(emuos, 'scripts/art', file);
 const out = process.argv[2] || icons;
 const SIZES = [192, 96, 48, 32, 16];
-
-// the 32-bit frames of an .ico as { size: RGBA pixels }, the ones that are a DIB (folder.ico) and the ones that are a PNG (emupedia-tv.ico)
-const readFrames = (file) => {
-	const buffer = fs.readFileSync(file);
-	const result = {};
-
-	for (let i = 0; i < buffer.readUInt16LE(4); i++) {
-		const entry = 6 + i * 16;
-		const size = buffer[entry] || 256;
-		const at = buffer.readUInt32LE(entry + 12);
-
-		if (buffer.readUInt16LE(entry + 6) !== 32) {
-			continue;
-		}
-
-		if (buffer.readUInt32LE(at) === 40 && buffer.readInt32LE(at + 4) === size) {
-			const pixels = new Uint8Array(size * size * 4);
-
-			// a DIB: the lines from the bottom up, each pixel blue, green, red, alpha
-			for (let y = 0; y < size; y++) {
-				for (let x = 0; x < size; x++) {
-					const from = at + 40 + ((size - 1 - y) * size + x) * 4;
-
-					pixels.set([buffer[from + 2], buffer[from + 1], buffer[from], buffer[from + 3]], (y * size + x) * 4);
-				}
-			}
-
-			result[size] = pixels;
-		} else if (buffer.readUInt32BE(at) === 0x89504e47) {
-			const temp = path.join(os.tmpdir(), `folder-icons-${size}-${process.pid}.png`);
-
-			fs.writeFileSync(temp, buffer.subarray(at, at + buffer.readUInt32LE(entry + 8)));
-
-			try {
-				result[size] = readPng(temp).pixels;
-			} finally {
-				fs.rmSync(temp);
-			}
-		}
-	}
-
-	return result;
-};
 
 // the bottom row of the picture in each frame of an .ico (the last row that is not clear)
 const bottoms = (file) => {

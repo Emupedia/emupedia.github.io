@@ -466,11 +466,12 @@ const real = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.js
 		const files = [FOLDER + '.ico', FOLDER + '.png', NEW + '.svg'];
 		const check = (iconThemes) => LookAndFeel.validate({ icons: [], iconThemes }, { iconExists: (file) => files.includes(file) });
 
-		assert.deepEqual(check({ [FOLDER]: NEW }), []);
+		assert.deepEqual(check({ classic: { [FOLDER]: NEW }, xp: {} }), []);
 		assert.deepEqual(check(undefined), []);
 		assert.deepEqual(check([]), ['iconThemes: must be an object']);
-		assert.deepEqual(check({ [FOLDER]: 5 }), ['iconThemes: ' + FOLDER + ' has no icon']);
-		assert.deepEqual(check({ [FOLDER]: NEW + '-not' }), ['iconThemes: icon file missing: ' + NEW + '-not.svg, or ' + NEW + '-not.ico and ' + NEW + '-not.png']);
+		assert.deepEqual(check({ xp: 'no' }), ['iconThemes: xp must be an object']);
+		assert.deepEqual(check({ classic: { [FOLDER]: 5 } }), ['iconThemes classic: ' + FOLDER + ' has no icon']);
+		assert.deepEqual(check({ xp: { [FOLDER]: NEW + '-not' } }), ['iconThemes xp: icon file missing: ' + NEW + '-not.svg, or ' + NEW + '-not.ico and ' + NEW + '-not.png']);
 	});
 
 	test('validate: what is wrong with iconEras is said', () => {

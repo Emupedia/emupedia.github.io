@@ -7,8 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sizedSvg } from './sized-svg.mjs';
 
-// name here: the icon in the theme (folder and name, without the size), gray: drawn without its colour
+// name here: the icon in the theme (folder and name, without the size), gray: drawn without its colour, padded: one of the Start menu's, see paddedSvg
 const ICONS = {
 	folder: 'places/folder',
 	'folder-open': 'places/folder-open',
@@ -16,20 +17,19 @@ const ICONS = {
 	'recent-updates': 'places/folder-favorites',
 	joystick: 'devices/joystick',
 	notepad: 'apps/accessories-text-editor',
-	winamp: 'apps/multimedia-audio-player',
 	computer: 'devices/computer',
-	programs: 'categories/applications-other',
-	documents: 'places/folder-documents',
+	programs: { from: 'categories/applications-other', padded: true },
+	documents: { from: 'places/folder-documents', padded: true },
 	'my-documents': 'places/user-home',
-	favorites: 'places/folder-favorites',
-	settings: 'categories/preferences-other',
+	favorites: { from: 'places/folder-favorites', padded: true },
+	settings: { from: 'categories/preferences-other', padded: true },
 	'control-panel': 'apps/preferences-desktop',
-	find: 'apps/system-search',
-	help: 'apps/help-browser',
-	run: 'actions/system-run',
-	shutdown: 'actions/system-shutdown',
+	find: { from: 'apps/system-search', padded: true },
+	help: { from: 'apps/help-browser', padded: true },
+	run: { from: 'actions/system-run', padded: true },
+	shutdown: { from: 'actions/system-shutdown', padded: true },
 	logoff: 'actions/system-log-out',
-	update: 'apps/system-software-update'
+	update: { from: 'apps/system-software-update', padded: true }
 };
 // the drawings taken, where the theme has them; the largest it has up to 256 px is always taken too
 const SIZES = [16, 32, 48, 96, 256];
@@ -60,28 +60,27 @@ const readPng = (file) => {
 	throw new Error('not a picture: ' + file);
 };
 
-// The svg of one icon. A drawing is shown up to a quarter over its own size, then the next one; on a screen of 1.5 pixels and more to a pixel of the page, where
-// a drawing covers half as much of the page, up to half of that.
-const svgOf = (drawings, gray) => {
-	const rules = (divisor, select) => drawings.map(({ size }, index) => {
-		const from = index ? Math.floor(drawings[index - 1].size * 1.25 / divisor) + 0.02 : 0;
-		const to = index < drawings.length - 1 ? Math.floor(size * 1.25 / divisor) : 0;
-		const range = [from ? `(min-width:${from}px)` : '', to ? `(max-width:${to}px)` : ''].filter(Boolean).join(' and ');
-
-		return `@media ${select}${select && range ? ' and ' : ''}${range || (select ? '' : 'all')}{image.s${size}{display:inline}}`;
-	}).join('\n');
-	const images = drawings.map(({ size, data }) => `<image class="s${size}" data-size="${size}" width="256" height="256"${size <= 32 ? ' style="image-rendering:pixelated"' : ''} xlink:href="data:image/png;base64,${data.toString('base64')}"/>`).join('\n');
+// The icons of most Start menu items were drawings of 24 px with 4 px clear round them, in pictures of 32, and the fly-outs show them full at 16 px. The remastered
+// ones keep to that: at 32 px the theme's drawing of 24 in the middle (the drawing of 48 on a dense screen), at 16 px the drawing of 16, filling it.
+const paddedSvg = (drawing) => {
+	const image = (size, inset) => `<image class="s${size}" data-size="${size}" x="${inset}" y="${inset}" width="${256 - 2 * inset}" height="${256 - 2 * inset}"${size <= 32 ? ' style="image-rendering:pixelated"' : ''} xlink:href="data:image/png;base64,${drawing(size).toString('base64')}"/>`;
 
 	return [
 		'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256">',
 		'<style>',
 		'image{display:none}',
-		rules(1, ''),
+		'@media (max-width:20px){image.s16{display:inline}}',
+		'@media (min-width:20.02px){image.s24{display:inline}}',
 		'@media (min-resolution:1.5dppx){image[class]{display:none}}',
-		rules(2, '(min-resolution:1.5dppx)'),
+		'@media (min-resolution:1.5dppx) and (max-width:10px){image.s16{display:inline}}',
+		'@media (min-resolution:1.5dppx) and (min-width:10.02px) and (max-width:20px){image.s32{display:inline}}',
+		'@media (min-resolution:1.5dppx) and (min-width:20.02px){image.s48{display:inline}}',
 		'</style>',
-		gray ? '<filter id="gray" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="0.55" intercept="0.45"/><feFuncG type="linear" slope="0.55" intercept="0.45"/><feFuncB type="linear" slope="0.55" intercept="0.45"/></feComponentTransfer></filter>\n<g filter="url(#gray)">' : '<g>',
-		images,
+		'<g>',
+		image(16, 0),
+		image(24, 32),
+		image(32, 0),
+		image(48, 32),
 		'</g>',
 		'</svg>',
 		''
@@ -92,11 +91,18 @@ fs.mkdirSync(out, { recursive: true });
 
 for (const [name, entry] of Object.entries(ICONS)) {
 	const icon = typeof entry === 'string' ? entry : entry.from;
+
+	if (entry.padded) {
+		fs.writeFileSync(path.join(out, name + '.svg'), paddedSvg((size) => readPng(fileOf(icon, size))));
+		console.log('written', name, 'padded');
+		continue;
+	}
+
 	const has = [16, 22, 24, 32, 48, 64, 72, 96, 128, 160, 192, 256].filter((size) => fs.existsSync(fileOf(icon, size)));
 	const sizes = [...new Set([...SIZES.filter((size) => has.includes(size)), has[has.length - 1]])].sort((a, b) => a - b);
 	const drawings = sizes.map((size) => ({ size, data: readPng(fileOf(icon, size)) }));
 
-	fs.writeFileSync(path.join(out, name + '.svg'), svgOf(drawings, entry.gray === true));
+	fs.writeFileSync(path.join(out, name + '.svg'), sizedSvg(drawings, { gray: entry.gray === true, pixelatedUpTo: 32 }));
 	console.log('written', name, sizes.join(' '));
 }
 

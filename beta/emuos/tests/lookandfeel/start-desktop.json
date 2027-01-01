@@ -15,13 +15,23 @@
 	"iconFormats": {
 		"tests/lookandfeel/fixture-icons/vector": "svg",
 		"assets/images/icons/classic/folder": "svg",
+		"assets/images/icons/xp/computer": "svg",
+		"assets/images/icons/xp/folder": "svg",
+		"assets/images/icons/xp/folder-open": "svg",
 		"assets/images/icons/classic/folder-open": "svg",
 		"assets/images/icons/classic/computer": "svg"
 	},
 	"iconThemes": {
-		"assets/images/icons/desktop/folder": "assets/images/icons/classic/folder",
-		"assets/images/icons/desktop/folder-open": "assets/images/icons/classic/folder-open",
-		"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/classic/computer"
+		"classic": {
+			"assets/images/icons/desktop/folder": "assets/images/icons/classic/folder",
+			"assets/images/icons/desktop/folder-open": "assets/images/icons/classic/folder-open",
+			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/classic/computer"
+		},
+		"xp": {
+			"assets/images/icons/desktop/folder": "assets/images/icons/xp/folder",
+			"assets/images/icons/desktop/folder-open": "assets/images/icons/xp/folder-open",
+			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/xp/computer"
+		}
 	},
 	"icons": [
 		{

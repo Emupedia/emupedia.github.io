@@ -3,8 +3,9 @@
 // slightly rounded corners. So: the frame of win31.png; the 2025 logo cut down to 8 colours with hard edges; "EMUPEDIA" and "EMUOS" in Bodoni MT Regular (the closest
 // of the installed fonts to the thin high-contrast Windows 3.1 wordmark; the Bold is far too heavy), aliased, as capitals with a bigger first letter (E-mu-pedia, E-mu-OS: the small capitals are the lower case
 // letters) and the same width; "Version 3.1"; a flat shadow under the logo and every text; the card saved as an indexed PNG with the four corners cut.
-// Run: node scripts/make-emuos-31-card.mjs [out.png]. Environment: CARD_WIDTH (190, the width of both words), CARD_LOGO (150, its size), CARD_COLORS (8, colours of
-// the logo), CARD_GAP_LOGO (18), CARD_GAP_WORDS (14), CARD_GAP_VERSION (46), CARD_FONT, CARD_STYLE, CARD_FIRST (1.34, how much bigger the capitals are).
+// Run: node scripts/make-emuos-31-card.mjs [out.png]. Environment: CARD_WIDTH (190, the width of both words), CARD_LOGO (200, the side of the logo's square: the gear in it is then nearly as
+// large as the flag of win31.png), CARD_COLORS (8, colours of
+// the logo), CARD_GAP_LOGO (0: the square has rows to spare under the gear), CARD_GAP_WORDS (14), CARD_GAP_VERSION (40), CARD_FONT, CARD_STYLE, CARD_FIRST (1.34, how much bigger the capitals are).
 // The Christmas card (emuos-31-xmas.png) has the same logo as the plain card: the gear at the same size, in the same place, with the same colours; the hat is added over it, with a few colours
 // of its own (CARD_HAT_COLORS, 6), and reaches a few pixels above the logo's square.
 // It measures the words first, so it takes a minute or two.
@@ -27,14 +28,14 @@ const BLUE = '#3da0c7';
 const SHADOW = '#3f87a3';
 const TARGET_WIDTH = Number(process.env.CARD_WIDTH || 190);
 const FIRST = Number(process.env.CARD_FIRST || 1.34);
-const L = Number(process.env.CARD_LOGO || 150);
+const L = Number(process.env.CARD_LOGO || 200);
 const COLORS = Number(process.env.CARD_COLORS || 8);
 const HAT_COLORS = Number(process.env.CARD_HAT_COLORS || 6);
 // the hat rises 26 of the 1024 units of the logo above the top of the logo's square, and the square gets this many rows more over it, for the hat
 const HAT_ROWS = Math.ceil(26 / 1024 * L) + 2;
-const GAP_LOGO = Number(process.env.CARD_GAP_LOGO || 18);
+const GAP_LOGO = Number(process.env.CARD_GAP_LOGO || 0);
 const GAP_WORDS = Number(process.env.CARD_GAP_WORDS || 14);
-const GAP_VERSION = Number(process.env.CARD_GAP_VERSION || 46);
+const GAP_VERSION = Number(process.env.CARD_GAP_VERSION || 40);
 const WIDTH = 355;
 const HEIGHT = 425;
 

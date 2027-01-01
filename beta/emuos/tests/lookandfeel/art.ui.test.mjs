@@ -33,7 +33,11 @@ const bootArt = (page, theme, on, extra = '') => page.eval(`(function () {
 	html.className = 'emuos boot theme-${theme}${on ? ' lookandfeel-on' : ''}${extra}';
 
 	var pseudo = function (el, which) { return getComputedStyle(el, which).backgroundImage; };
-	var art = { behind: getComputedStyle(boot).backgroundImage, over: getComputedStyle(container).backgroundImage, moving: pseudo(container, '::before'), logo: pseudo(boot, '::before'), words: pseudo(boot, '::after') };
+	var box = container.getBoundingClientRect();
+	var bar = getComputedStyle(container, '::after');
+	// the bar of a remastered screen, in the 1680x1050 of its picture
+	var inPicture = function (value) { return Math.round(parseFloat(value) * 1680 / box.width); };
+	var art = { stage: (box.width / box.height).toFixed(2), middle: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.top + box.height / 2 - innerHeight / 2)], bar: [inPicture(bar.left), inPicture(bar.top), inPicture(bar.width), inPicture(bar.height)], animation: bar.animationName, behind: getComputedStyle(boot).backgroundImage, over: getComputedStyle(container).backgroundImage, moving: pseudo(container, '::before'), logo: pseudo(boot, '::before'), words: pseudo(boot, '::after') };
 
 	html.className = before;
 	document.body.removeChild(boot);
@@ -119,21 +123,23 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 		const off = await bootArt(page, 'windows-3', false);
 		const on = await bootArt(page, 'windows-3', true);
 
-		assert.match(off.behind, /boot\/emuos-3\/emuos-31\.png/);
-		assert.match(on.behind, /boot\/windows-3\/win31\.png/);
+		assert.match(off.behind, /boot\/emuos-3\/emuos-31-remastered\.png/);
+		assert.match(on.behind, /boot\/windows-3\/win31-remastered\.png/);
 		assert.match((await bootArt(page, 'windows-7', true)).moving, /boot\/windows-7\/boot-transparent\.png/);
 		assert.match((await bootArt(page, 'windows-7', false)).moving, /logos\/emupedia\/emupedia-logo\.svg/);
 	});
 
-	await t.test('boot screens: Windows 2000 and XP show a logo and its words, EmuOS\'s with the mode off and Windows\' with it on', async () => {
-		for (const [theme, folder, flag] of [['windows-2000', '2000', 'windows-3x'], ['windows-xp', 'xp', 'windows-2002-2012']]) {
+	await t.test('boot screens: Windows 2000 and XP show their remastered screens, EmuOS\'s with the mode off and Windows\' with it on, the moving bar in the place the picture has for it', async () => {
+		for (const [theme, folder, bar] of [['windows-2000', '2000', [739, 956, 357, 18]], ['windows-xp', 'xp', [754, 680, 167, 15]]]) {
 			const off = await bootArt(page, theme, false);
 			const on = await bootArt(page, theme, true);
 
-			assert.match(off.logo, /logos\/emupedia\/emupedia-logo\.svg/, theme + ', mode off');
-			assert.match(off.words, new RegExp('boot/emuos-' + folder + '/wordmark\\.svg'), theme + ', mode off');
-			assert.match(on.logo, new RegExp('logos/windows/' + flag + '\\.svg'), theme + ', mode on');
-			assert.match(on.words, new RegExp('boot/windows-' + folder + '/wordmark\\.svg'), theme + ', mode on');
+			assert.match(off.over, new RegExp('boot/emuos-' + folder + '/emuos-' + folder + '-remastered\\.png'), theme + ', mode off');
+			assert.match(on.over, new RegExp('boot/windows-' + folder + '/windows-' + folder + '-remastered\\.png'), theme + ', mode on');
+			assert.equal(on.stage, '1.60', theme + ': the picture keeps its shape');
+			assert.deepEqual(on.middle, [0, 0], theme + ': in the middle of the screen');
+			assert.notEqual(on.animation, 'none', theme + ': the bar moves');
+			assert.ok(on.bar.every((value, i) => Math.abs(value - bar[i]) <= 2), theme + ': the bar is at ' + on.bar + ', the picture has its place at ' + bar);
 		}
 	});
 
@@ -186,9 +192,9 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 	const note = (value) => { for (const match of String(value).matchAll(/url\("([^"]+)"\)/g)) { urls.add(match[1]); } return value; };
 
 	await t.test('boot screens: the Christmas card, overlays and Me screen with the mode off, the Windows ones with the hat with it on', async () => {
-		const christmas = { 'windows-3': ['behind', /boot\/emuos-3\/emuos-31-xmas\.png/], 'windows-95': ['over', /boot\/emuos-95\/emuos-95-transparent-xmas\.png/], 'windows-98': ['over', /boot\/emuos-98\/emuos-98-transparent-xmas\.png/], 'windows-me': ['behind', /boot\/emuos-me\/emuos-me-transparent-xmas\.png/] };
+		const christmas = { 'windows-3': ['behind', /boot\/emuos-3\/emuos-31-remastered-xmas\.png/], 'windows-95': ['over', /boot\/emuos-95\/emuos-95-transparent-xmas\.png/], 'windows-98': ['over', /boot\/emuos-98\/emuos-98-transparent-xmas\.png/], 'windows-me': ['behind', /boot\/emuos-me\/emuos-me-transparent-xmas\.png/] };
 
-		const windows = { 'windows-3': ['behind', /boot\/windows-3\/win31-xmas\.png/], 'windows-95': ['over', /boot\/windows-95\/windows-95-transparent-xmas\.png/], 'windows-98': ['over', /boot\/windows-98\/windows-98-transparent-xmas\.png/], 'windows-me': ['behind', /boot\/windows-me\/windows-me-transparent-xmas\.png/] };
+		const windows = { 'windows-3': ['behind', /boot\/windows-3\/win31-remastered-xmas\.png/], 'windows-95': ['over', /boot\/windows-95\/windows-95-transparent-xmas\.png/], 'windows-98': ['over', /boot\/windows-98\/windows-98-transparent-xmas\.png/], 'windows-me': ['behind', /boot\/windows-me\/windows-me-transparent-xmas\.png/] };
 
 		for (const [theme, [layer, pattern]] of Object.entries(christmas)) {
 			const off = await bootArt(page, theme, false, XMAS);
@@ -203,9 +209,9 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 		assert.match(note((await bootArt(page, 'windows-7', false, XMAS)).moving), /emupedia-logo-xmas\.svg/, 'windows-7, mode off: the Christmas logo');
 		assert.doesNotMatch((await bootArt(page, 'windows-7', true, XMAS)).moving, /xmas/, 'windows-7, mode on: the flag that turns has no hat');
 
-		for (const theme of ['windows-2000', 'windows-xp']) {
-			assert.match(note((await bootArt(page, theme, false, XMAS)).logo), /emupedia-logo-xmas\.svg/, theme + ', mode off');
-			assert.match(note((await bootArt(page, theme, true, XMAS)).logo), /logos\/windows\/windows-[0-9a-z-]+-xmas\.svg/, theme + ', mode on: the Windows logo with the hat');
+		for (const [theme, folder] of [['windows-2000', '2000'], ['windows-xp', 'xp']]) {
+			assert.match(note((await bootArt(page, theme, false, XMAS)).over), new RegExp('boot/emuos-' + folder + '/emuos-' + folder + '-remastered-xmas\\.png'), theme + ', mode off');
+			assert.match(note((await bootArt(page, theme, true, XMAS)).over), new RegExp('boot/windows-' + folder + '/windows-' + folder + '-remastered-xmas\\.png'), theme + ', mode on: the Windows screen with the hat');
 		}
 	});
 

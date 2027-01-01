@@ -40,14 +40,26 @@
 		}]
 	},
 	"iconThemes": {
-		"assets/images/icons/desktop/folder": "assets/images/icons/classic/folder",
-		"assets/images/icons/desktop/folder-open": "assets/images/icons/classic/folder-open",
-		"assets/images/icons/desktop/folder-gray": "assets/images/icons/classic/folder-gray",
-		"assets/images/icons/desktop/recent-updates": "assets/images/icons/classic/recent-updates",
-		"assets/images/icons/desktop/joystick": "assets/images/icons/classic/joystick",
-		"assets/images/icons/desktop/notepad": "assets/images/icons/classic/notepad",
-		"assets/images/icons/desktop/winamp-classic": "assets/images/icons/classic/winamp",
-		"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/classic/computer"
+		"classic": {
+			"assets/images/icons/desktop/folder": "assets/images/icons/classic/folder",
+			"assets/images/icons/desktop/folder-open": "assets/images/icons/classic/folder-open",
+			"assets/images/icons/desktop/folder-gray": "assets/images/icons/classic/folder-gray",
+			"assets/images/icons/desktop/recent-updates": "assets/images/icons/classic/recent-updates",
+			"assets/images/icons/desktop/joystick": "assets/images/icons/classic/joystick",
+			"assets/images/icons/desktop/notepad": "assets/images/icons/classic/notepad",
+			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/classic/computer"
+		},
+		"xp": {
+			"assets/images/icons/desktop/folder": "assets/images/icons/xp/folder",
+			"assets/images/icons/desktop/folder-open": "assets/images/icons/xp/folder-open",
+			"assets/images/icons/desktop/folder-gray": "assets/images/icons/xp/folder-gray",
+			"assets/images/icons/desktop/recent-updates": "assets/images/icons/xp/recent-updates",
+			"assets/images/icons/desktop/emupedia-tv": "assets/images/icons/xp/emupedia-tv",
+			"assets/images/icons/desktop/joystick": "assets/images/icons/xp/joystick",
+			"assets/images/icons/desktop/notepad": "assets/images/icons/xp/notepad",
+			"assets/images/icons/desktop/paint": "assets/images/icons/xp/paint",
+			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/xp/computer"
+		}
 	},
 	"iconFormats": {
 		"assets/images/icons/classic/computer": "svg",
@@ -69,7 +81,6 @@
 		"assets/images/icons/classic/settings": "svg",
 		"assets/images/icons/classic/shutdown": "svg",
 		"assets/images/icons/classic/update": "svg",
-		"assets/images/icons/classic/winamp": "svg",
 		"assets/images/icons/desktop/MBG": "png",
 		"assets/images/icons/desktop/MBP": "png",
 		"assets/images/icons/desktop/MBU": "png",
@@ -126,7 +137,17 @@
 		"assets/images/icons/lookandfeel/word/2007": "svg",
 		"assets/images/icons/lookandfeel/word/2013": "svg",
 		"assets/images/icons/lookandfeel/word/2019": "svg",
-		"assets/images/icons/lookandfeel/word/2025": "svg"
+		"assets/images/icons/lookandfeel/word/2025": "svg",
+		"assets/images/icons/xp/computer": "svg",
+		"assets/images/icons/xp/emupedia-tv": "svg",
+		"assets/images/icons/xp/folder": "svg",
+		"assets/images/icons/xp/folder-gray": "svg",
+		"assets/images/icons/xp/folder-open": "svg",
+		"assets/images/icons/xp/folder-programs": "svg",
+		"assets/images/icons/xp/joystick": "svg",
+		"assets/images/icons/xp/notepad": "svg",
+		"assets/images/icons/xp/paint": "svg",
+		"assets/images/icons/xp/recent-updates": "svg"
 	},
 	"icons": [{
 		"name": "Emupedia on GitHub",

@@ -224,7 +224,8 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
 	});
 
-	// where the icons of a theme show: the folder on the desktop, Programs of the Start menu, and in a folder window its title bar (the open folder) and the status bar's computer
+	// where the icons of a theme show: the folder on the desktop, Programs of the Start menu, and in a folder window its title bar (the open folder), the status bar's computer
+	// and the pictures of the toolbar's buttons
 	const icons = async () => {
 		const shown = await page.eval(`(function () {
 			var picture = function (el) { return el ? getComputedStyle(el).backgroundImage : ''; };
@@ -237,7 +238,7 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		Object.assign(shown, await page.eval(`(function () {
 			var $window = $('.emuos-window.ui-dialog:visible').last();
 
-			return { title: getComputedStyle($window.find('.emuos-window-icon')[0]).backgroundImage, computer: $window.find('.emuos-folder-status-right-icon').attr('src') };
+			return { title: getComputedStyle($window.find('.emuos-window-icon')[0]).backgroundImage, computer: $window.find('.emuos-folder-status-right-icon').attr('src'), toolbar: $window.find('.emuos-folder-toolbar-button > .emuos-folder-toolbar-icon').map(function () { return getComputedStyle(this).backgroundImage.replace(/.*\\/|["')]+$/g, ''); }).get() };
 		}())`));
 		await page.run("$('.emuos-window.ui-dialog:visible').last().find('.ui-dialog-titlebar-close').trigger('click')");
 		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
@@ -245,7 +246,7 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		return shown;
 	};
 
-	await t.test('Windows 95, 98 and ME draw the remastered icons, the other themes their own', async () => {
+	await t.test('Windows 95, 98 and ME draw the remastered icons, XP its own, the other themes the plain ones', async () => {
 		for (const title of ['Windows 98', 'Windows ME', 'Windows 95']) {
 			await page.openDesktopMenu();
 			await page.chooseMenu('Themes', title);
@@ -260,7 +261,30 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 			assert.match(shown.programs, /icons\/classic\/programs\.svg/, title + ', the Start menu');
 		}
 
-		for (const title of ['Windows 2000', 'Windows XP', 'Basic']) {
+		await page.openDesktopMenu();
+		await page.chooseMenu('Themes', 'Windows XP');
+
+		const xp = await icons();
+
+		assert.match(xp.desktop, /icons\/xp\/folder\.svg/, 'XP, the desktop');
+		assert.match(xp.title, /icons\/xp\/folder-open\.svg/, 'XP, the title bar');
+		assert.match(xp.computer, /icons\/xp\/computer\.svg/, 'XP, the status bar');
+		assert.deepEqual(xp.toolbar, ['back', 'forward', 'up', 'cut', 'copy', 'paste', 'undo', 'delete', 'properties', 'views'].map((name) => name + '.png'), 'XP, the toolbar');
+
+		// XP's buttons were coloured all the time: the pointer on one does not swap in the picture of the other themes' hover
+		await openFolder(page, 'Beta Folder');
+
+		const up = await page.eval("(function () { var box = $('.emuos-window.ui-dialog:visible').last().find('.emuos-folder-btn-up')[0].getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; }())");
+
+		await page.movePointer(up.x, up.y);
+		assert.match(await page.eval("$('.emuos-folder-btn-up:hover').length + ' ' + getComputedStyle($('.emuos-folder-btn-up:visible .emuos-folder-toolbar-icon').last()[0]).backgroundImage"), /^1 .*windows-xp\/toolbar\/up\.png/, 'XP, under the pointer');
+		await page.movePointer(0, 0);
+		await page.run("$('.emuos-window.ui-dialog:visible').last().find('.ui-dialog-titlebar-close').trigger('click')");
+		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
+		// the folders under All Programs, in its fly-out
+		assert.match(await page.eval("getComputedStyle($('ul[data-menu-type=start] li[data-start-icon=programs-small] .emuos-start-menu-icon')[0] || document.body).backgroundImage"), /icons\/xp\/folder-programs\.svg/, 'XP, All Programs');
+
+		for (const title of ['Windows 2000', 'Basic']) {
 			await page.openDesktopMenu();
 			await page.chooseMenu('Themes', title);
 
@@ -268,7 +292,72 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 
 			assert.match(shown.desktop, /icons\/desktop\/folder\.ico/, title + ', the desktop');
 			assert.match(shown.computer, /my-computer\.ico/, title + ', the status bar');
+			assert.deepEqual([...new Set(shown.toolbar)], ['browse-ui-icons-grayscale.png'], title + ', the toolbar');
 			assert.doesNotMatch(shown.programs, /classic/, title + ', the Start menu');
+		}
+	});
+
+	await t.test('the remastered icons of the Start menu are drawn as large as the ones they replace', async () => {
+		// Windows 2000 still draws the icons that 98 replaced, so one page has both. The box a drawing takes inside the 32 px of a menu item (16 in a fly-out) is measured.
+		const boxes = await page.eval(`(async function () {
+			var items = { update: 32, programs: 32, 'programs-small': 16, favorites: 32, documents: 32, settings: 32, find: 32, help: 32, run: 32, logoff: 32, shutdown: 32, folder: 32, controlpanel: 32 };
+			var drawn = async function (url, size) {
+				var image = new Image(size, size);
+				var canvas = document.createElement('canvas');
+
+				image.src = url;
+				await image.decode();
+				canvas.width = canvas.height = size;
+				canvas.getContext('2d').drawImage(image, 0, 0, size, size);
+
+				var data = canvas.getContext('2d').getImageData(0, 0, size, size).data;
+				var box = [size, size, -1, -1];
+
+				for (var i = 3; i < data.length; i += 4) {
+					if (data[i] > 40) {
+						var x = ((i - 3) / 4) % size;
+						var y = Math.floor((i - 3) / 4 / size);
+
+						box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+					}
+				}
+
+				return { left: box[0], top: box[1], width: box[2] - box[0] + 1, height: box[3] - box[1] + 1 };
+			};
+			var html = document.documentElement;
+			var before = html.className;
+			var out = {};
+
+			for (var item of Object.keys(items)) {
+				var li = document.createElement('li');
+
+				li.setAttribute('data-start-icon', item);
+				li.innerHTML = '<span class="emuos-start-menu-icon"></span>';
+				document.body.appendChild(li);
+				out[item] = {};
+
+				for (var theme of ['windows-2000', 'windows-98']) {
+					html.className = 'emuos theme-' + theme;
+
+					var url = getComputedStyle(li.firstChild).backgroundImage.slice(5, -2);
+
+					out[item][theme === 'windows-98' ? 'now' : 'then'] = Object.assign({ file: url.split('/').pop() }, await drawn(url, items[item]));
+				}
+
+				li.remove();
+			}
+
+			html.className = before;
+
+			return out;
+		}())`);
+
+		for (const [item, { then, now }] of Object.entries(boxes)) {
+			assert.match(now.file, /\.svg$/, item + ' is remastered: ' + now.file);
+
+			for (const side of ['left', 'top', 'width', 'height']) {
+				assert.ok(Math.abs(now[side] - then[side]) <= 2, `${item}: ${side} ${now[side]} px, was ${then[side]} px (${JSON.stringify({ then, now })})`);
+			}
 		}
 	});
 

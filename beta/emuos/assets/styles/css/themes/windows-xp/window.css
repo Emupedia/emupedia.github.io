@@ -376,3 +376,54 @@
 	border-top: 1px solid #aca899;
 	border-bottom: 0;
 }
+
+/* Explorer's toolbar with XP's own pictures (xfce-winxp-tc, Luna), coloured with and without the pointer: the ones of 24 px scaled into the 20 of the button, the others as they are */
+
+.theme-windows-xp .emuos-folder-toolbar-button .emuos-folder-toolbar-icon {
+	background-position: center !important;
+	background-size: 16px 16px;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-back .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/back.png) !important;
+	background-size: 20px 20px;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-forward .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/forward.png) !important;
+	background-size: 20px 20px;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-up .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/up.png) !important;
+	background-size: 20px 20px;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-cut .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/cut.png) !important;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-copy .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/copy.png) !important;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-paste .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/paste.png) !important;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-undo .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/undo.png) !important;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-delete .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/delete.png) !important;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-properties .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/properties.png) !important;
+}
+
+.theme-windows-xp .emuos-folder-toolbar-button.emuos-folder-btn-views .emuos-folder-toolbar-icon {
+	background-image: url(../../../../images/themes/windows-xp/toolbar/views.png) !important;
+	background-size: 20px 20px;
+}

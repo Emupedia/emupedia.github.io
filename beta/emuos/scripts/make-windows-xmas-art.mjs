@@ -90,10 +90,15 @@ const onCard = (panes) => {
 export const PICTURES = [
 	// (the card has no room over the flag, its frame is at 13 px and the flag's top at 35: it is grown)
 	{ file: 'themes/boot/windows-3/win31.png', flag: [66, 35, 278, 197], grow: 'card', pixelated: true },
+	// (the remastered card of make-boot-remasters.mjs, which is this one four times as large: its hat is smooth)
+	{ file: 'themes/boot/windows-3/win31-remastered.png', flag: [264, 140, 1112, 788], grow: 'card' },
 	// (the other boot screens have the hat of the card, carried onto their flags: the centres of the four panes of each flag)
 	{ file: 'themes/boot/windows-95/windows-95-transparent.png', ...onCard([[921.6, 367.6], [1035.4, 403.1], [862.3, 510.5], [976.2, 546.5]]) },
 	{ file: 'themes/boot/windows-98/windows-98-transparent.png', ...onCard([[928.2, 350.4], [1049.5, 384.9], [868.7, 507.3], [988, 542.1]]) },
 	{ file: 'themes/boot/windows-me/windows-me-transparent.png', ...onCard([[967.5, 311], [1021.9, 328], [939, 380], [993.5, 396.8]]) },
+	// (the remastered screens of make-boot-remasters.mjs: the flag of 2000 is the one of Me, moved; XP's flag leans more)
+	{ file: 'themes/boot/windows-2000/windows-2000-remastered.png', ...onCard([[988.5, 249], [1042.9, 266], [960, 318], [1014.5, 334.8]]) },
+	{ file: 'themes/boot/windows-xp/windows-xp-remastered.png', ...onCard([[875, 394], [938, 414], [857, 456], [920, 476]]) },
 	// (no flag: the hat rests on the 98 of the logotype, where the owner drew it: fitted to their drawing, the turn is 16 degrees the other way, which puts the pompom level with the fur; 3 px
 	// higher than in the drawing, so that as much of the 98 shows as on the EmuOS wallpaper: the hat hides about 4 percent of the pixels of the 98 on both (the digits differ in shape, so the same
 	// distance from their tops would hide a different share: 8 percent here at the drawn place))

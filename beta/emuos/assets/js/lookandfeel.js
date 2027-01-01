@@ -424,17 +424,27 @@
 			if (!catalog.iconThemes || typeof catalog.iconThemes !== 'object' || Array.isArray(catalog.iconThemes)) {
 				problems.push('iconThemes: must be an object');
 			} else {
-				Object.keys(catalog.iconThemes).forEach(function (key) {
-					// the icon that is replaced is one the page has a file of
-					if (iconExists && !iconExists(key + '.svg') && !iconExists(key + '.ico') && !iconExists(key + '.png')) {
-						problems.push('iconThemes: icon file missing: ' + key);
+				Object.keys(catalog.iconThemes).forEach(function (name) {
+					var set = catalog.iconThemes[name];
+					var where = 'iconThemes ' + name;
+
+					if (!set || typeof set !== 'object' || Array.isArray(set)) {
+						problems.push('iconThemes: ' + name + ' must be an object');
+						return;
 					}
 
-					if (typeof catalog.iconThemes[key] !== 'string') {
-						problems.push('iconThemes: ' + key + ' has no icon');
-					} else {
-						checkFiles('iconThemes', catalog.iconThemes[key]);
-					}
+					Object.keys(set).forEach(function (key) {
+						// the icon that is replaced is one the page has a file of
+						if (iconExists && !iconExists(key + '.svg') && !iconExists(key + '.ico') && !iconExists(key + '.png')) {
+							problems.push(where + ': icon file missing: ' + key);
+						}
+
+						if (typeof set[key] !== 'string') {
+							problems.push(where + ': ' + key + ' has no icon');
+						} else {
+							checkFiles(where, set[key]);
+						}
+					});
 				});
 			}
 		}

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readPng } from './png-tools.mjs';
 
 export const CLI = 'C:/Program Files/PhotoCraft/photocraft-cli.exe';
 export const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -150,3 +151,46 @@ export const INK_WIDTH = 930;
 // is joined to the piece at the side and the arm under the mouth is another shape) has the mass 4.1 px left of and 60.4 px below the middle of the picture; the Christmas logo, whose
 // hat covers part of the gear, has it elsewhere (5.7 px left, 90.7 px below), so it is put where the standard logo is, and the gear stands in one place in both.
 export const massCentre = (x, y, scale) => [x + 4.1 * scale / 100, y - 60.4 * scale / 100];
+
+// the 32-bit frames of an .ico as { size: RGBA pixels }, the ones that are a DIB (folder.ico) and the ones that are a PNG (emupedia-tv.ico)
+export const readFrames = (file) => {
+	const buffer = fs.readFileSync(file);
+	const result = {};
+
+	for (let i = 0; i < buffer.readUInt16LE(4); i++) {
+		const entry = 6 + i * 16;
+		const size = buffer[entry] || 256;
+		const at = buffer.readUInt32LE(entry + 12);
+
+		if (buffer.readUInt16LE(entry + 6) !== 32) {
+			continue;
+		}
+
+		if (buffer.readUInt32LE(at) === 40 && buffer.readInt32LE(at + 4) === size) {
+			const pixels = new Uint8Array(size * size * 4);
+
+			// a DIB: the lines from the bottom up, each pixel blue, green, red, alpha
+			for (let y = 0; y < size; y++) {
+				for (let x = 0; x < size; x++) {
+					const from = at + 40 + ((size - 1 - y) * size + x) * 4;
+
+					pixels.set([buffer[from + 2], buffer[from + 1], buffer[from], buffer[from + 3]], (y * size + x) * 4);
+				}
+			}
+
+			result[size] = pixels;
+		} else if (buffer.readUInt32BE(at) === 0x89504e47) {
+			const temp = path.join(os.tmpdir(), `ico-frame-${size}-${process.pid}.png`);
+
+			fs.writeFileSync(temp, buffer.subarray(at, at + buffer.readUInt32LE(entry + 8)));
+
+			try {
+				result[size] = readPng(temp).pixels;
+			} finally {
+				fs.rmSync(temp);
+			}
+		}
+	}
+
+	return result;
+};

@@ -32,15 +32,15 @@
 
 	// The themes, in the order of the Themes menu. start: the Start menu of the theme: 'classic' (one column, Windows 98 and Me), '95' and '2000' (the same with the
 	// items of that Windows), 'xp', 'vista' or '7' (two columns); Basic and Windows 3.1 keep the classic one. icons: a window shows the icon of its program in the title bar
-	// (Windows 3.1 had none). remastered: the theme draws the remastered icons of the catalog's iconThemes.
+	// (Windows 3.1 had none). iconSet: the theme draws the icons of that set of the catalog's iconThemes.
 	var THEMES = [
 		{ id: 'basic', title: 'Basic', start: 'classic', icons: true },
 		{ id: 'windows-3', title: 'Windows 3.1', start: 'classic', icons: false },
-		{ id: 'windows-95', title: 'Windows 95', start: '95', icons: true, remastered: true },
-		{ id: 'windows-98', title: 'Windows 98', start: 'classic', icons: true, remastered: true },
-		{ id: 'windows-me', title: 'Windows ME', start: 'classic', icons: true, remastered: true },
+		{ id: 'windows-95', title: 'Windows 95', start: '95', icons: true, iconSet: 'classic' },
+		{ id: 'windows-98', title: 'Windows 98', start: 'classic', icons: true, iconSet: 'classic' },
+		{ id: 'windows-me', title: 'Windows ME', start: 'classic', icons: true, iconSet: 'classic' },
 		{ id: 'windows-2000', title: 'Windows 2000', start: '2000', icons: true },
-		{ id: 'windows-xp', title: 'Windows XP', start: 'xp', icons: true },
+		{ id: 'windows-xp', title: 'Windows XP', start: 'xp', icons: true, iconSet: 'xp' },
 		{ id: 'windows-vista', title: 'Windows Vista', start: 'vista', icons: true },
 		{ id: 'windows-7', title: 'Windows 7', start: '7', icons: true }
 	];
@@ -2643,15 +2643,15 @@
 		return IconFormats.url(shown === icon ? this._themeIcon(icon) : shown, this.options.iconFormats, $sys.browser.isIE);
 	};
 
-	// Windows 95, 98 and ME draw the remastered icons: the catalog's iconThemes names, for an icon path, the one they draw instead.
+	// A theme with icons of its own (Windows 95, 98 and ME the remastered ones, XP its own): its set of the catalog's iconThemes names, for an icon path, the one it draws instead.
 	EmuOS.prototype._themeIcon = function(icon) {
 		var theme = this._getTheme();
-		var icons = this.options.iconThemes;
+		var icons = theme && theme.iconSet && this.options.iconThemes && this.options.iconThemes[theme.iconSet];
 
-		return theme && theme.remastered && icons && Object.prototype.hasOwnProperty.call(icons, icon) ? icons[icon] : icon;
+		return icons && Object.prototype.hasOwnProperty.call(icons, icon) ? icons[icon] : icon;
 	};
 
-	// The computer in the status bar of a folder window: a picture of the themes, not an icon of the catalog, unless the theme has a remastered one.
+	// The computer in the status bar of a folder window: a picture of the themes, not an icon of the catalog, unless the theme has one of its own.
 	EmuOS.prototype._getMyComputerIconUrl = function() {
 		var icon = 'assets/images/themes/icons/windows-9x/my-computer';
 		var shown = this._themeIcon(icon);

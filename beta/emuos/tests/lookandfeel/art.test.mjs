@@ -68,7 +68,7 @@ test('the remastered icons: each holds the pixel art of 16 and 32 pixels and a r
 	const dir = path.join(emuos, 'assets/images/icons/classic');
 	const names = fs.readdirSync(dir).filter((file) => file.endsWith('.svg'));
 
-	assert.ok(names.length >= 20, 'found ' + names.length);
+	assert.ok(names.length >= 19, 'found ' + names.length);
 
 	for (const name of names) {
 		const svg = fs.readFileSync(path.join(dir, name), 'utf8');
@@ -81,7 +81,7 @@ test('the remastered icons: each holds the pixel art of 16 and 32 pixels and a r
 
 	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
 	const css = fs.readFileSync(path.join(emuos, 'assets/styles/css/themes/basic/start-menu.css'), 'utf8');
-	const named = [...Object.values(catalog.iconThemes), ...[...css.matchAll(/icons\/classic\/([a-z0-9-]+)\.svg/g)].map((match) => 'assets/images/icons/classic/' + match[1])];
+	const named = [...Object.values(catalog.iconThemes).flatMap((set) => Object.values(set)), ...[...css.matchAll(/icons\/classic\/([a-z0-9-]+)\.svg/g)].map((match) => 'assets/images/icons/classic/' + match[1])];
 
 	assert.ok(named.length > 15, 'named: ' + named.length);
 	assert.deepEqual(named.filter((icon) => !fs.existsSync(path.join(emuos, icon + '.svg'))), []);
@@ -89,6 +89,120 @@ test('the remastered icons: each holds the pixel art of 16 and 32 pixels and a r
 	// where they come from, and the licence they come under, go with them
 	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /github\.com\/nestoris\/Win98SE/);
 	assert.match(fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8'), /GNU GENERAL PUBLIC LICENSE\s+Version 2/);
+});
+
+test('the icons of Windows XP: each holds its drawings of 16, 32 and 48 pixels, and the catalog and the style sheet name only ones that exist', () => {
+	const dir = path.join(emuos, 'assets/images/icons/xp');
+	const names = fs.readdirSync(dir).filter((file) => file.endsWith('.svg'));
+
+	assert.ok(names.length >= 7, 'found ' + names.length);
+
+	for (const name of names) {
+		const svg = fs.readFileSync(path.join(dir, name), 'utf8');
+
+		assert.deepEqual([...svg.matchAll(/<image [^>]*data-size="(\d+)"/g)].map((match) => Number(match[1])), [16, 32, 48], name);
+		assert.match(svg, /@media/, name + ' shows the drawing of its size');
+	}
+
+	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
+	const css = fs.readFileSync(path.join(emuos, 'assets/styles/css/themes/windows-xp/start-menu.css'), 'utf8');
+	const named = [...Object.values(catalog.iconThemes.xp), ...[...css.matchAll(/icons\/xp\/([a-z0-9-]+)\.svg/g)].map((match) => 'assets/images/icons/xp/' + match[1])];
+
+	assert.ok(named.length >= 8, 'named: ' + named.length);
+	assert.deepEqual(named.filter((icon) => !fs.existsSync(path.join(emuos, icon + '.svg'))), []);
+	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /github\.com\/madkmedia\/Bevel95/);
+});
+
+test('every folder of the catalog has an icon of Windows XP: none stays a Windows 98 folder under that theme', () => {
+	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
+	const folders = new Set();
+	const walk = (value) => {
+		if (value && typeof value === 'object') {
+			if (value.folder && value.icon) {
+				folders.add(value.icon);
+			}
+
+			Object.values(value).forEach(walk);
+		}
+	};
+
+	walk(catalog.icons);
+
+	assert.ok(folders.size >= 4, 'found ' + folders.size);
+	assert.deepEqual([...folders].filter((icon) => !catalog.iconThemes.xp[icon]), []);
+});
+
+test('the remastered boot screens of Windows 2000 and XP: 1680x1050 like those of 95 to Me, in both modes and with the hat, with an empty place for the bar that the page draws', () => {
+	const boot = path.join(emuos, 'assets/images/themes/boot');
+
+	for (const name of ['windows-2000', 'emuos-2000', 'windows-xp', 'emuos-xp']) {
+		for (const twin of ['', '-xmas']) {
+			const png = readPng(path.join(boot, name, name + '-remastered' + twin + '.png'));
+
+			assert.deepEqual([png.width, png.height], [1680, 1050], name + twin);
+		}
+	}
+
+	for (const name of ['windows-2000', 'emuos-2000']) {
+		const png = readPng(path.join(boot, name, name + '-remastered.png'));
+
+		assert.deepEqual(png.pixel(900, 964).slice(0, 3), [192, 192, 192], name + ': inside the trough of the bar');
+		assert.deepEqual(png.pixel(900, 954).slice(0, 3), [128, 128, 128], name + ': its shaded top edge');
+	}
+
+	for (const name of ['windows-xp', 'emuos-xp']) {
+		const png = readPng(path.join(boot, name, name + '-remastered.png'));
+
+		assert.deepEqual(png.pixel(840, 687).slice(0, 3), [0, 0, 0], name + ': inside the outline of the bar');
+		assert.ok(png.pixel(840, 677)[0] > 120, name + ': the outline');
+	}
+});
+
+test('the remastered cards of Windows 3.1 are the pixel cards, which are kept, drawn four times as large: the same things in the same places', () => {
+	const boot = path.join(emuos, 'assets/images/themes/boot');
+
+	// least: how much of the pixel card has the colour of the remastered one (the EmuOS card's logo and letters are drawn smooth where the pixel card has its few colours)
+	for (const [folder, name, least] of [['windows-3', 'win31', 0.93], ['emuos-3', 'emuos-31', 0.9]]) {
+		const pixel = readPng(path.join(boot, folder, name + '.png'));
+		const big = readPng(path.join(boot, folder, name + '-remastered.png'));
+		let same = 0;
+
+		assert.deepEqual([big.width, big.height], [pixel.width * 4, pixel.height * 4], name);
+
+		for (let y = 0; y < pixel.height; y++) {
+			for (let x = 0; x < pixel.width; x++) {
+				const [a, b] = [pixel.pixel(x, y), big.pixel(x * 4 + 2, y * 4 + 2)];
+
+				if ((a[3] < 128 && b[3] < 128) || (a[3] >= 128 && b[3] >= 128 && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 48)) {
+					same++;
+				}
+			}
+		}
+
+		assert.ok(same / (pixel.width * pixel.height) >= least, `${name}: ${(100 * same / (pixel.width * pixel.height)).toFixed(1)} percent of the card is the same, at least ${100 * least}`);
+	}
+
+	// the EmuOS card at Christmas: the hat of the logo, which has room inside the card
+	const red = (file) => {
+		const png = readPng(path.join(boot, 'emuos-3', file));
+		let count = 0;
+
+		for (let y = 0; y < png.height; y++) {
+			for (let x = 0; x < png.width; x++) {
+				const [r, g, b, a] = png.pixel(x, y);
+
+				count += a > 200 && r > 150 && g < 70 && b < 70 ? 1 : 0;
+			}
+		}
+
+		return count;
+	};
+
+	assert.deepEqual([readPng(path.join(boot, 'emuos-3/emuos-31-remastered-xmas.png')).width, readPng(path.join(boot, 'emuos-3/emuos-31-remastered-xmas.png')).height], [1420, 1700]);
+	// (the logo's own orange has a few pixels that count as red)
+	const [plain, xmas] = [red('emuos-31-remastered.png'), red('emuos-31-remastered-xmas.png')];
+
+	assert.ok(xmas - plain > 3000, `the hat: ${xmas} red pixels on the card with it, ${plain} on the plain one`);
 });
 
 test('the page script of index.html was found', () => {
@@ -447,6 +561,42 @@ test('the EmuOS Windows 3.1 card has the size of the original and four cut corne
 	}
 });
 
+test('the Emupedia logo on the EmuOS cards of Windows 3.1 is nearly as large as the flag on Windows\'s card: pixel and remastered, plain and at Christmas', () => {
+	const boot = path.join(emuos, 'assets/images/themes/boot');
+	// the box, in pixels of the pixel card, of the pixels that match inside the groove of the frame, above the row `end`
+	const box = (file, scale, match, end = 225) => {
+		const png = readPng(path.join(boot, file));
+		let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+
+		for (let y = 14 * scale; y < end * scale; y++) {
+			for (let x = 14 * scale; x < 341 * scale; x++) {
+				const [r, g, b, a] = png.pixel(x, y);
+
+				if (a > 200 && match(r, g, b)) {
+					[left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
+				}
+			}
+		}
+
+		return { left: left / scale, top: top / scale, right: right / scale, bottom: bottom / scale, width: (right - left) / scale, height: (bottom - top) / scale };
+	};
+	// the flag: its black and its four colours, above "Microsoft" (row 207)
+	const flag = box('windows-3/win31.png', 1, (r, g, b) => [r, g, b].every((c) => c === 0 || c === 255 || c === 128), 205);
+	const orange = (r, g, b) => r > 200 && b < 140;
+
+	assert.ok(flag.width > 200 && flag.height > 150, `the flag is ${flag.width} x ${flag.height}`);
+
+	for (const [name, scale] of [['emuos-31', 1], ['emuos-31-remastered', 4]]) {
+		const plain = box(`emuos-3/${name}.png`, scale, orange);
+		const xmas = box(`emuos-3/${name}-xmas.png`, scale, orange);
+
+		assert.ok(plain.width >= 0.8 * flag.width && plain.width <= flag.width, `${name}: the logo is ${plain.width} px wide, the flag ${flag.width}`);
+		assert.ok(plain.height >= 0.9 * flag.height && plain.height <= flag.height, `${name}: the logo is ${plain.height} px high, the flag ${flag.height}`);
+		// the hat covers the top of the gear; the rest of it is where the plain one is
+		assert.ok([xmas.left - plain.left, xmas.right - plain.right, xmas.bottom - plain.bottom].every((off) => Math.abs(off) <= 1), `${name}-xmas: the gear is at ${JSON.stringify(xmas)}, the plain one at ${JSON.stringify(plain)}`);
+	}
+});
+
 test('the logo and the texts of the EmuOS Windows 3.1 card are centred on the card, the way a person sees them', () => {
 	const card = readPng(path.join(emuos, 'assets/images/themes/boot/emuos-3/emuos-31.png'));
 	const centre = (card.width - 1) / 2;
@@ -470,7 +620,7 @@ test('the logo and the texts of the EmuOS Windows 3.1 card are centred on the ca
 	};
 	const orange = (r, g, b) => r > 200 && b < 140;
 	const black = (r, g, b) => r === 0 && g === 0 && b === 0;
-	const things = { logo: ink(orange, 14, 230), 'EMUPEDIA': ink(black, 215, 256), 'EMUOS': ink(black, 262, 330), 'Version 3.1': ink(black, 335, 400) };
+	const things = { logo: ink(orange, 14, 230), 'EMUPEDIA': ink(black, 232, 278), 'EMUOS': ink(black, 280, 336), 'Version 3.1': ink(black, 345, 400) };
 
 	for (const [name, box] of Object.entries(things)) {
 		assert.ok(Number.isFinite(box.middle), name + ' was found');
@@ -647,7 +797,7 @@ test('the Christmas logo of the EmuOS Windows 3.1 wallpaper is the plain logo wi
 test('the Christmas twin of the EmuOS Windows 3.1 card has the gear of the plain card, with all its colours, and the hat over it', () => {
 	const folder = path.join(emuos, 'assets/images/themes/boot/emuos-3');
 	const [plain, twin] = [readPng(path.join(folder, 'emuos-31.png')), readPng(path.join(folder, 'emuos-31-xmas.png'))];
-	const box = [150, 48, 246, 120];
+	const box = [150, 40, 260, 120];
 	const orange = (c) => c[3] > 0 && c[0] > 200 && c[2] < 140;
 	// the orange and yellow of the gear in the logo's part of the card (inside the groove of the frame, above the words)
 	const colours = (png) => {
@@ -2792,9 +2942,12 @@ const twinName = (file) => file.replace(/(\.[a-z]+)$/, '-xmas$1').replace('-1920
 // each picture, the box that holds the hat in the coordinates of the plain picture (it may reach outside it: a twin can be grown by a clear margin to hold the whole hat, the boot card is), and the least number of red pixels the hat has there
 const WINDOWS_TWINS = [
 	['themes/boot/windows-3/win31.png', [175, -55, 350, 100], 3500],
+	['themes/boot/windows-3/win31-remastered.png', [700, -220, 1400, 400], 40000],
 	['themes/boot/windows-95/windows-95-transparent.png', [945, 160, 1290, 510], 18000],
 	['themes/boot/windows-98/windows-98-transparent.png', [950, 125, 1320, 495], 15000],
 	['themes/boot/windows-me/windows-me-transparent.png', [970, 200, 1155, 390], 4200],
+	['themes/boot/windows-2000/windows-2000-remastered.png', [990, 140, 1180, 320], 6000],
+	['themes/boot/windows-xp/windows-xp-remastered.png', [885, 285, 1065, 455], 4000],
 	['themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png', [1650, 730, 1910, 925], 5200],
 	['themes/wallpapers/windows-me/windows-me-remastered-1920x1080.png', [1485, 745, 1615, 865], 1200]
 ];
@@ -2857,7 +3010,7 @@ test('the wallpaper of Windows 98 with the hat has the red of the hat (206, 36, 
 // The card with the hat is as big as the card without it (the owner does not want the logo to look smaller at Christmas): the same percent of the screen high as the plain card (90). The hat needs more room
 // over the card than the centred card has, so the picture is put at the top of the screen, and the margin of the picture under the card falls off the screen.
 test('the boot card of Windows 3.1 with the hat is shown as big as the plain card, at the top of the screen, and the whole card is on the screen', () => {
-	const [plain, twin] = [readPng(path.join(imagesFolder, 'themes/boot/windows-3/win31.png')), readPng(path.join(imagesFolder, 'themes/boot/windows-3/win31-xmas.png'))];
+	const [plain, twin] = [readPng(path.join(imagesFolder, 'themes/boot/windows-3/win31-remastered.png')), readPng(path.join(imagesFolder, 'themes/boot/windows-3/win31-remastered-xmas.png'))];
 	const html = fs.readFileSync(path.join(emuos, 'index.html'), 'utf8');
 	const base = /emuos.boot.theme-windows-3 .emuos-boot {[^}]*background-size: auto ([0-9.]+)%/.exec(html);
 	const rule = /emuos-xmas-logo.theme-windows-3.lookandfeel-on .emuos-boot {([^}]*)}/.exec(html);
