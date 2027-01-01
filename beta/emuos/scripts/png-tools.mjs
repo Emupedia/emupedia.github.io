@@ -1,4 +1,4 @@
-// Reads and writes 8-bit RGBA PNG files (what photocraft-cli writes), and softens the white-matted edge band of a picture. Used by make-emuos-boot-art.mjs.
+// Reads and writes 8-bit RGBA PNG files (what photocraft-cli writes), and softens the white-matted edge band of a picture. Used by make-emuos-boot-art.mjs, make-xp-icons.mjs and make-aero-icons.mjs.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
@@ -70,9 +70,20 @@ export const readPng = (file) => {
 	return { width, height, pixels, chunks };
 };
 
-// writes the picture with the chunks it was read with (the colour profile, the text), the image data made new; every line takes the filter that gives the smallest sum
-export const writePng = (file, image) => {
-	const { width, height, pixels } = image;
+// the chunks of a picture that was not read from a file: 8-bit RGBA, without interlacing
+const plainChunks = (width, height) => {
+	const header = Buffer.alloc(13);
+
+	header.writeUInt32BE(width, 0);
+	header.writeUInt32BE(height, 4);
+	header.set([8, 6, 0, 0, 0], 8);
+
+	return [{ type: 'IHDR', data: header }, { type: 'IDAT', data: null }, { type: 'IEND', data: Buffer.alloc(0) }];
+};
+
+// the bytes of the picture as a png, with the chunks it was read with (the colour profile, the text), the image data made new; every line takes the filter that gives the smallest sum
+export const encodePng = (image) => {
+	const { width, height, pixels, chunks = plainChunks(width, height) } = image;
 	const stride = width * 4;
 	const raw = Buffer.alloc((stride + 1) * height);
 
@@ -116,7 +127,43 @@ export const writePng = (file, image) => {
 
 	const idat = zlib.deflateSync(raw, { level: 9 });
 
-	fs.writeFileSync(file, Buffer.concat([SIGNATURE, ...image.chunks.map((one) => chunk(one.type, one.type === 'IDAT' ? idat : one.data))]));
+
+	return Buffer.concat([SIGNATURE, ...chunks.map((one) => chunk(one.type, one.type === 'IDAT' ? idat : one.data))]);
+};
+
+export const writePng = (file, image) => fs.writeFileSync(file, encodePng(image));
+
+// the square [left, top, side] of a square picture { size, pixels }, shrunk to size x size: every new pixel is the mean of what it covers, the colours weighed by their
+// alpha; what lies outside the picture is clear. Returns { size, pixels, data: its png }
+export const shrink = (source, size, [left, top, side] = [0, 0, source.size]) => {
+	const pixels = Buffer.alloc(size * size * 4);
+	const step = side / size;
+	const covered = (start, at) => Math.min(start + step, at + 1) - Math.max(start, at);
+
+	for (let y = 0; y < size; y++) {
+		for (let x = 0; x < size; x++) {
+			const [x0, y0] = [left + x * step, top + y * step];
+			const sum = [0, 0, 0, 0];
+
+			for (let sy = Math.max(Math.floor(y0), 0); sy < Math.min(y0 + step, source.size); sy++) {
+				for (let sx = Math.max(Math.floor(x0), 0); sx < Math.min(x0 + step, source.size); sx++) {
+					const from = (sy * source.size + sx) * 4;
+					const alpha = source.pixels[from + 3] * covered(x0, sx) * covered(y0, sy);
+
+					sum[0] += source.pixels[from] * alpha;
+					sum[1] += source.pixels[from + 1] * alpha;
+					sum[2] += source.pixels[from + 2] * alpha;
+					sum[3] += alpha;
+				}
+			}
+
+			if (sum[3]) {
+				pixels.set([sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3], sum[3] / (step * step)].map(Math.round), (y * size + x) * 4);
+			}
+		}
+	}
+
+	return { size, pixels, data: encodePng({ width: size, height: size, pixels }) };
 };
 
 const AROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];

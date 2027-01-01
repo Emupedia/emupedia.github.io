@@ -174,7 +174,7 @@
 }
 
 .theme-windows-7 .emuos-start-menu-submenu [data-start-icon="programs-small"] > .ui-menu-item-wrapper > .emuos-start-menu-icon {
-	background-image: url(../../../../images/themes/icons/start-menu/SHELL32_20-16.png);
+	background-image: url(../../../../images/icons/aero/folder.svg);
 }
 
 .theme-windows-7 .emuos-start-menu-submenu .emuos-start-menu-has-submenu > .ui-menu-item-wrapper::after,

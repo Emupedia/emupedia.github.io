@@ -59,9 +59,29 @@
 			"assets/images/icons/desktop/notepad": "assets/images/icons/xp/notepad",
 			"assets/images/icons/desktop/paint": "assets/images/icons/xp/paint",
 			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/xp/computer"
+		},
+		"aero": {
+			"assets/images/icons/desktop/folder": "assets/images/icons/aero/folder",
+			"assets/images/icons/desktop/folder-open": "assets/images/icons/aero/folder-open",
+			"assets/images/icons/desktop/folder-gray": "assets/images/icons/aero/folder-gray",
+			"assets/images/icons/desktop/recent-updates": "assets/images/icons/aero/recent-updates",
+			"assets/images/icons/desktop/emupedia-tv": "assets/images/icons/aero/emupedia-tv",
+			"assets/images/icons/desktop/joystick": "assets/images/icons/aero/joystick",
+			"assets/images/icons/desktop/notepad": "assets/images/icons/aero/notepad",
+			"assets/images/icons/desktop/paint": "assets/images/icons/aero/paint",
+			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/aero/computer"
 		}
 	},
 	"iconFormats": {
+		"assets/images/icons/aero/computer": "svg",
+		"assets/images/icons/aero/emupedia-tv": "svg",
+		"assets/images/icons/aero/folder": "svg",
+		"assets/images/icons/aero/folder-gray": "svg",
+		"assets/images/icons/aero/folder-open": "svg",
+		"assets/images/icons/aero/joystick": "svg",
+		"assets/images/icons/aero/notepad": "svg",
+		"assets/images/icons/aero/paint": "svg",
+		"assets/images/icons/aero/recent-updates": "svg",
 		"assets/images/icons/classic/computer": "svg",
 		"assets/images/icons/classic/control-panel": "svg",
 		"assets/images/icons/classic/documents": "svg",

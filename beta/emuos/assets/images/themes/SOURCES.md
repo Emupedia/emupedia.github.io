@@ -11,7 +11,7 @@ frames. The pictures are Microsoft's artwork; Bevel95's GPL licence does not cov
 | `windows-7/` | Aero: Start orb, task buttons, caption buttons and their glow, Start menu |
 | `wallpapers/windows-xp/bliss.jpg` | the Windows XP wallpaper (Bliss), a 4K remaster from [Emupedia's wallpapers](https://github.com/Emupedia/wallpapers) (`docs/images/wallpapers/windows`), 3840x2160 |
 
-`windows-xp/toolbar/` is Explorer's toolbar, from the Luna icons of [xfce-winxp-tc](https://github.com/rozniak/xfce-winxp-tc) (`icons/luna`), copied as they are. They are Microsoft's artwork too.
+`windows-xp/toolbar/` is Explorer's toolbar, shrunk by `scripts/make-xp-icons.mjs` from the redraws of the Windows XP High Resolution Icon Pack by March Mountain Productions, each at twice the size it is shown at; `windows-xp/menu-right-icons.png`, the small icons of the Start menu's right column, is made the same way. They are redraws of Microsoft's artwork.
 
 Drawn for EmuOS, not from Windows: `wallpapers/windows-xp/emuos-hills.svg`, `wallpapers/windows-vista/aurora.svg`, `wallpapers/windows-7/emuos-blue.svg` and
 `emuos/start-2000.png` (`scripts/make-emuos-theme-art.mjs`). The numbers and colours of the themes (sizes, places, gradients) are Bevel95's.

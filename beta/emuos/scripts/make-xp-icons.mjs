@@ -1,79 +1,113 @@
-// Makes the icons of the Windows XP theme: Windows XP's own from Bevel95 (github.com/madkmedia/Bevel95, art/assets/xp4/icons: raw RGBA squares), and the gamepad and
-// the star from the Luna icons of github.com/rozniak/xfce-winxp-tc; the TV of Emupedia TV is the one of desktop/emupedia-tv.ico. Each icon is one svg that holds its drawings of 16, 32 and 48 px and shows the one that fits.
-// Run: node beta/emuos/scripts/make-xp-icons.mjs <a checkout of github.com/madkmedia/Bevel95> <a checkout of github.com/rozniak/xfce-winxp-tc>
-//   writes assets/images/icons/xp/<name>.svg; then: node beta/emuos/scripts/icon-formats.mjs
+// Makes the icons of the Windows XP theme, the pictures of its Explorer toolbar and the small icons of its Start menu.
+// The small drawings are Windows XP's own pixel art, from Bevel95 (github.com/madkmedia/Bevel95, art/assets/xp4/icons: raw RGBA squares), and the gamepad and the star from
+// the Luna icons of github.com/rozniak/xfce-winxp-tc. The large ones, the toolbar and the Start menu's are shrunk from the 1024 px redraws of the "Windows XP High Resolution Icon Pack" by
+// March Mountain Productions (marchmountain on DeviantArt). The TV of Emupedia TV is the one of desktop/emupedia-tv.ico. Each icon is one svg that holds its drawings of 16,
+// 32, 96 and 256 px and shows the one that fits.
+// Run: node beta/emuos/scripts/make-xp-icons.mjs <a checkout of Bevel95> <a checkout of xfce-winxp-tc> <the folder "Windows XP Icons" of the pack>
+//   writes assets/images/icons/xp/<name>.svg, assets/images/themes/windows-xp/toolbar/<name>.png and .../windows-xp/menu-right-icons.png; then: node beta/emuos/scripts/icon-formats.mjs
 // Which icon is used where: "iconThemes" in assets/data/desktop.json (desktop and folder windows) and themes/windows-xp/start-menu.css (the Start menu).
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { sizedSvg } from './sized-svg.mjs';
 import { readFrames } from './icon-tools.mjs';
+import { encodePng, readPng, shrink } from './png-tools.mjs';
 
-const SIZES = [16, 32, 48];
-// name here: the icon of Bevel95 (the name without the size), or of Luna ("luna:"), gray: drawn without its colour, over: a picture of Luna laid on the front,
-// tv: with the TV of Emupedia TV on it
+const OWN = [16, 32];
+const REDRAWN = [96, 256];
+// name here: own: the icon of Bevel95 (the name without the size), or of Luna ("luna:"), redrawn: the same one in the pack, gray: drawn without its colour,
+// over: a picture laid on the front, tv: with the TV of Emupedia TV on it
+const FOLDER = { own: 'folder', redrawn: 'Folder Closed' };
 const ICONS = {
-	folder: 'folder',
-	'folder-open': 'folder-open',
-	'folder-gray': { from: 'folder', gray: true },
-	'folder-programs': 'folder-programs',
+	folder: FOLDER,
+	'folder-open': { own: 'folder-open', redrawn: 'Folder Opened' },
+	'folder-gray': { ...FOLDER, gray: true },
+	'folder-programs': { own: 'folder-programs', redrawn: 'Start Menu Programs' },
 	// XP had no folder with a star: its folder, with the star of Favorites on it, where the other themes' folder has its asterisk
-	'recent-updates': { from: 'folder', over: 'fave' },
-	'emupedia-tv': { from: 'folder', tv: true },
-	joystick: 'luna:gamepad',
-	notepad: 'notepad',
-	paint: 'paint',
-	computer: 'my-computer'
+	'recent-updates': { ...FOLDER, over: { own: 'luna:fave', redrawn: 'Favorites' } },
+	'emupedia-tv': { ...FOLDER, tv: true },
+	joystick: { own: 'luna:gamepad', redrawn: 'Game Controller' },
+	notepad: { own: 'notepad', redrawn: 'Notepad' },
+	paint: { own: 'paint', redrawn: 'Paint' },
+	computer: { own: 'my-computer', redrawn: 'My Computer' }
 };
 // where the star sits on the folder, in the 256 of the svg
 const OVER = { x: 104, y: 104, size: 136 };
+// Explorer's toolbar, each at twice the size it is shown at
+const TOOLBAR = {
+	40: { back: 'Back', forward: 'Forward', up: 'Up', views: 'Icon View' },
+	32: { cut: 'Cut', copy: 'Copy', paste: 'Paste', undo: 'Undo', delete: 'Explorer Delete', properties: 'explorer properties' }
+};
 
-const [bevel, luna] = [process.argv[2], process.argv[3]].map((dir) => dir ? path.resolve(dir) : '');
+// the right column of the Start menu, from the top, as themes/windows-xp/start-menu.css places them: one above the other, each at twice the 24 px it is shown at
+const MENU = ['My Documents', 'Recent Documents', 'My Pictures', 'My Music', 'My Computer', 'Control Panel', 'Printers and Faxes', 'Help and Support', 'Search', 'Run'];
+const MENU_SIZE = 48;
+
+const [bevel, luna, pack] = [2, 3, 4].map((at) => process.argv[at] ? path.resolve(process.argv[at]) : '');
 const bevelIcons = path.join(bevel, 'art/assets/xp4/icons');
 const lunaIcons = path.join(luna, 'icons/luna/res');
 
-if (!bevel || !luna || !fs.existsSync(bevelIcons) || !fs.existsSync(lunaIcons)) {
-	console.error('usage: node beta/emuos/scripts/make-xp-icons.mjs <a checkout of github.com/madkmedia/Bevel95> <a checkout of github.com/rozniak/xfce-winxp-tc>');
+if (!bevel || !luna || !pack || !fs.existsSync(bevelIcons) || !fs.existsSync(lunaIcons) || !fs.existsSync(path.join(pack, FOLDER.redrawn + '.png'))) {
+	console.error('usage: node beta/emuos/scripts/make-xp-icons.mjs <a checkout of Bevel95> <a checkout of xfce-winxp-tc> <the folder "Windows XP Icons" of the High Resolution Icon Pack>');
 	process.exit(1);
 }
 
-const chunk = (type, data) => {
-	const body = Buffer.concat([Buffer.from(type), data]);
-	const out = Buffer.alloc(body.length + 8);
+// a picture of XP's own, as { size, pixels, data: its png }
+const own = (icon, size) => {
+	if (icon.startsWith('luna:')) {
+		const file = path.join(lunaIcons, size + 'x' + size, icon.slice(5) + '.png');
 
-	out.writeUInt32BE(data.length, 0);
-	body.copy(out, 4);
-	out.writeUInt32BE(zlib.crc32(body), body.length + 4);
-
-	return out;
-};
-
-// a png of a raw RGBA square
-const png = (size, rgba) => {
-	if (rgba.length !== size * size * 4) {
-		throw new Error('not a square of ' + size + ' px');
+		return { size, pixels: readPng(file).pixels, data: fs.readFileSync(file) };
 	}
 
-	const header = Buffer.alloc(13);
-	const rows = Buffer.alloc(size * (size * 4 + 1));
+	const pixels = fs.readFileSync(path.join(bevelIcons, icon + '-' + size + '.rgba'));
 
-	header.writeUInt32BE(size, 0);
-	header.writeUInt32BE(size, 4);
-	header.set([8, 6, 0, 0, 0], 8);
+	if (pixels.length !== size * size * 4) {
+		throw new Error(icon + ': not a square of ' + size + ' px');
+	}
+
+	return { size, pixels, data: encodePng({ width: size, height: size, pixels }) };
+};
+
+// where the ink of a square picture is, as parts of its side: [left, top, right, bottom]
+const inkBox = ({ size, pixels }) => {
+	let [left, top, right, bottom] = [size, size, 0, 0];
 
 	for (let y = 0; y < size; y++) {
-		rgba.copy(rows, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
+		for (let x = 0; x < size; x++) {
+			if (pixels[(y * size + x) * 4 + 3] > 40) {
+				[left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
+			}
+		}
 	}
 
-	return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', zlib.deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+	return [left / size, top / size, right / size, bottom / size];
 };
 
-const lunaPng = (name, size) => fs.readFileSync(path.join(lunaIcons, size + 'x' + size, name + '.png'));
-const picture = (icon, size) => icon.startsWith('luna:') ? lunaPng(icon.slice(5), size) : png(size, fs.readFileSync(path.join(bevelIcons, icon + '-' + size + '.rgba')));
+// the square of the pack's picture that puts its ink where XP's own 48 px drawing has it, as [left, top, side] in its pixels: an icon then does not move or grow when
+// it is shown larger. The smaller of the two ratios is taken, so that nothing is cut off
+const fit = (ownBox, redrawn) => {
+	const box = inkBox(redrawn);
+	const scale = Math.min((ownBox[2] - ownBox[0]) / (box[2] - box[0]), (ownBox[3] - ownBox[1]) / (box[3] - box[1]));
+	const start = (axis) => ((box[axis] + box[axis + 2]) / 2 - (ownBox[axis] + ownBox[axis + 2]) / 2 / scale) * redrawn.size;
 
-const icons = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'assets/images/icons');
+	return [start(0), start(1), redrawn.size / scale];
+};
+
+const redrawnFile = (name) => {
+	const { width, height, pixels } = readPng(path.join(pack, name + '.png'));
+
+	if (width !== height) {
+		throw new Error(name + ': not square');
+	}
+
+	return { size: width, pixels };
+};
+
+const emuos = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const icons = path.join(emuos, 'assets/images/icons');
 const out = path.join(icons, 'xp');
+const toolbar = path.join(emuos, 'assets/images/themes/windows-xp/toolbar');
 
 // the TV by itself: what the 192 px frame of emupedia-tv.ico has where the plain folder does not, on nothing
 const television = () => {
@@ -87,19 +121,42 @@ const television = () => {
 		}
 	}
 
-	return png(192, Buffer.from(pixels));
+	return encodePng({ width: 192, height: 192, pixels });
+};
+
+// the drawings of one picture: XP's own at the small sizes, the pack's at the large ones, fitted to the own one of 48 px
+const drawingsOf = (entry) => {
+	const redrawn = redrawnFile(entry.redrawn);
+	const square = fit(inkBox(own(entry.own, 48)), redrawn);
+
+	return { own: (size) => own(entry.own, size), redrawn: (size) => shrink(redrawn, size, square) };
 };
 
 fs.mkdirSync(out, { recursive: true });
+fs.mkdirSync(toolbar, { recursive: true });
 
 for (const [name, entry] of Object.entries(ICONS)) {
-	const icon = typeof entry === 'string' ? entry : entry.from;
-	const drawings = SIZES.map((size) => ({
+	const icon = drawingsOf(entry);
+	const star = entry.over ? drawingsOf(entry.over) : null;
+	const drawings = [...OWN.map((size) => ['own', size]), ...REDRAWN.map((size) => ['redrawn', size])].map(([kind, size]) => ({
 		size,
-		data: picture(icon, size),
-		over: entry.over ? { ...OVER, data: lunaPng(entry.over, size) } : null
+		data: icon[kind](size).data,
+		// the redrawn star is as many pixels as the place it takes on the drawing
+		over: star ? { ...OVER, data: star[kind](kind === 'own' ? size : Math.round(size * OVER.size / 256)).data } : null
 	}));
 
 	fs.writeFileSync(path.join(out, name + '.svg'), sizedSvg(drawings, { gray: entry.gray === true, top: entry.tv ? television() : null }));
 	console.log('written', name);
 }
+
+for (const [size, pictures] of Object.entries(TOOLBAR)) {
+	for (const [name, redrawn] of Object.entries(pictures)) {
+		fs.writeFileSync(path.join(toolbar, name + '.png'), shrink(redrawnFile(redrawn), Number(size)).data);
+		console.log('written toolbar', name);
+	}
+}
+
+const column = Buffer.concat(MENU.map((name) => shrink(redrawnFile(name), MENU_SIZE).pixels));
+
+fs.writeFileSync(path.join(toolbar, '../menu-right-icons.png'), encodePng({ width: MENU_SIZE, height: MENU_SIZE * MENU.length, pixels: column }));
+console.log('written Start menu column');

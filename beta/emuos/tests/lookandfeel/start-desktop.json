@@ -18,6 +18,9 @@
 		"assets/images/icons/xp/computer": "svg",
 		"assets/images/icons/xp/folder": "svg",
 		"assets/images/icons/xp/folder-open": "svg",
+		"assets/images/icons/aero/computer": "svg",
+		"assets/images/icons/aero/folder": "svg",
+		"assets/images/icons/aero/folder-open": "svg",
 		"assets/images/icons/classic/folder-open": "svg",
 		"assets/images/icons/classic/computer": "svg"
 	},
@@ -31,6 +34,11 @@
 			"assets/images/icons/desktop/folder": "assets/images/icons/xp/folder",
 			"assets/images/icons/desktop/folder-open": "assets/images/icons/xp/folder-open",
 			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/xp/computer"
+		},
+		"aero": {
+			"assets/images/icons/desktop/folder": "assets/images/icons/aero/folder",
+			"assets/images/icons/desktop/folder-open": "assets/images/icons/aero/folder-open",
+			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/aero/computer"
 		}
 	},
 	"icons": [

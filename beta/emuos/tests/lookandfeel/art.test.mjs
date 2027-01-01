@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
@@ -91,18 +92,63 @@ test('the remastered icons: each holds the pixel art of 16 and 32 pixels and a r
 	assert.match(fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8'), /GNU GENERAL PUBLIC LICENSE\s+Version 2/);
 });
 
-test('the icons of Windows XP: each holds its drawings of 16, 32 and 48 pixels, and the catalog and the style sheet name only ones that exist', () => {
+test('the icons of Windows XP: XP\'s own pixel art of 16 and 32 pixels and the 96 and 256 of the high resolution pack, and the catalog and the style sheet name only ones that exist', () => {
 	const dir = path.join(emuos, 'assets/images/icons/xp');
 	const names = fs.readdirSync(dir).filter((file) => file.endsWith('.svg'));
+	const work = fs.mkdtempSync(path.join(os.tmpdir(), 'xp-icons-'));
+	// where the ink of a drawing is, as parts of its square: its middle and its size
+	const ink = (data, name) => {
+		const file = path.join(work, name + '.png');
+
+		fs.writeFileSync(file, data);
+
+		const { width, height, pixel } = readPng(file);
+		let [left, top, right, bottom] = [width, height, 0, 0];
+
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				if (pixel(x, y)[3] > 40) {
+					[left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
+				}
+			}
+		}
+
+		return { square: [width, height], middle: [(left + right) / 2 / width, (top + bottom) / 2 / height], extent: [(right - left) / width, (bottom - top) / height] };
+	};
+	const apart = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
 	assert.ok(names.length >= 7, 'found ' + names.length);
 
 	for (const name of names) {
 		const svg = fs.readFileSync(path.join(dir, name), 'utf8');
+		const drawings = [...svg.matchAll(/<image class="s\d+" data-size="(\d+)"[^>]*base64,([A-Za-z0-9+/=]+)/g)].map(([, size, data]) => ({ size: Number(size), ...ink(Buffer.from(data, 'base64'), name + '-' + size) }));
 
-		assert.deepEqual([...svg.matchAll(/<image [^>]*data-size="(\d+)"/g)].map((match) => Number(match[1])), [16, 32, 48], name);
+		assert.deepEqual(drawings.map(({ size }) => size), [16, 32, 96, 256], name);
+		assert.deepEqual(drawings.map(({ square }) => square), drawings.map(({ size }) => [size, size]), name + ': each drawing is as large as it says');
 		assert.match(svg, /@media/, name + ' shows the drawing of its size');
+
+		// an icon does not move or grow when a larger size of it is shown
+		for (const large of drawings.slice(2)) {
+			assert.ok(apart(large.middle, drawings[1].middle) <= 0.045, `${name} ${large.size}: its middle ${large.middle} is not where the 32 px one has it, ${drawings[1].middle}`);
+			assert.ok(apart(large.extent, drawings[1].extent) <= 0.1, `${name} ${large.size}: its size ${large.extent} is not that of the 32 px one, ${drawings[1].extent}`);
+		}
 	}
+
+	fs.rmSync(work, { recursive: true, force: true });
+
+	// Explorer's toolbar: twice the size they are shown at, so that they stay sharp on a dense screen
+	for (const [size, pictures] of [[40, ['back', 'forward', 'up', 'views']], [32, ['cut', 'copy', 'paste', 'undo', 'delete', 'properties']]]) {
+		for (const picture of pictures) {
+			const { width, height } = readPng(path.join(emuos, 'assets/images/themes/windows-xp/toolbar', picture + '.png'));
+
+			assert.deepEqual([width, height], [size, size], picture);
+		}
+	}
+
+	// and the ten small icons of the Start menu's right column, one above the other, at twice the 24 px they are shown at
+	const sprite = readPng(path.join(emuos, 'assets/images/themes/windows-xp/menu-right-icons.png'));
+
+	assert.deepEqual([sprite.width, sprite.height], [48, 480], 'the right column of the Start menu');
 
 	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
 	const css = fs.readFileSync(path.join(emuos, 'assets/styles/css/themes/windows-xp/start-menu.css'), 'utf8');
@@ -110,10 +156,47 @@ test('the icons of Windows XP: each holds its drawings of 16, 32 and 48 pixels, 
 
 	assert.ok(named.length >= 8, 'named: ' + named.length);
 	assert.deepEqual(named.filter((icon) => !fs.existsSync(path.join(emuos, icon + '.svg'))), []);
-	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /github\.com\/madkmedia\/Bevel95/);
+	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /github\.com\/madkmedia\/Bevel95[\s\S]*March Mountain/);
 });
 
-test('every folder of the catalog has an icon of Windows XP: none stays a Windows 98 folder under that theme', () => {
+test('the icons of Windows Vista and 7: Windows\' own drawings of 16, 32, 48 and 256 pixels and a 96 shrunk from the 256, and the catalog and the style sheets name only ones that exist', () => {
+	const dir = path.join(emuos, 'assets/images/icons/aero');
+	const names = fs.readdirSync(dir).filter((file) => file.endsWith('.svg'));
+	const work = fs.mkdtempSync(path.join(os.tmpdir(), 'aero-icons-'));
+
+	assert.ok(names.length >= 9, 'found ' + names.length);
+
+	for (const name of names) {
+		const svg = fs.readFileSync(path.join(dir, name), 'utf8');
+		const drawings = [...svg.matchAll(/<image class="s\d+" data-size="(\d+)"[^>]*base64,([A-Za-z0-9+/=]+)/g)].map(([, size, data]) => {
+			const file = path.join(work, name + '-' + size + '.png');
+
+			fs.writeFileSync(file, Buffer.from(data, 'base64'));
+
+			const { width, height } = readPng(file);
+
+			return [Number(size), width, height];
+		});
+
+		assert.deepEqual(drawings, [16, 32, 48, 96, 256].map((size) => [size, size, size]), name + ': each drawing is as large as it says');
+		assert.match(svg, /@media/, name + ' shows the drawing of its size');
+	}
+
+	fs.rmSync(work, { recursive: true, force: true });
+
+	// Emupedia TV is the folder with a monitor, with the logo of Emupedia on its screen at every size
+	assert.equal([...fs.readFileSync(path.join(dir, 'emupedia-tv.svg'), 'utf8').matchAll(/<image class="s\d+" transform="/g)].length, 5);
+
+	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
+	const css = ['windows-vista', 'windows-7'].map((theme) => fs.readFileSync(path.join(emuos, 'assets/styles/css/themes', theme, 'start-menu.css'), 'utf8')).join('');
+	const named = [...Object.values(catalog.iconThemes.aero), ...[...css.matchAll(/icons\/aero\/([a-z0-9-]+)\.svg/g)].map((match) => 'assets/images/icons/aero/' + match[1])];
+
+	assert.ok(named.length >= 11, 'named: ' + named.length);
+	assert.deepEqual(named.filter((icon) => !fs.existsSync(path.join(emuos, icon + '.svg'))), []);
+	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /github\.com\/Emupedia\/emupedia-resources/);
+});
+
+test('every folder of the catalog has an icon of Windows XP, and of Vista and 7: none stays a Windows 98 folder under those themes', () => {
 	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
 	const folders = new Set();
 	const walk = (value) => {
@@ -130,6 +213,7 @@ test('every folder of the catalog has an icon of Windows XP: none stays a Window
 
 	assert.ok(folders.size >= 4, 'found ' + folders.size);
 	assert.deepEqual([...folders].filter((icon) => !catalog.iconThemes.xp[icon]), []);
+	assert.deepEqual([...folders].filter((icon) => !catalog.iconThemes.aero[icon]), []);
 });
 
 test('the remastered boot screens of Windows 2000 and XP: 1680x1050 like those of 95 to Me, in both modes and with the hat, with an empty place for the bar that the page draws', () => {

@@ -246,7 +246,7 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		return shown;
 	};
 
-	await t.test('Windows 95, 98 and ME draw the remastered icons, XP its own, the other themes the plain ones', async () => {
+	await t.test('Windows 95, 98 and ME draw the remastered icons, XP its own, Vista and 7 theirs, the other themes the plain ones', async () => {
 		for (const title of ['Windows 98', 'Windows ME', 'Windows 95']) {
 			await page.openDesktopMenu();
 			await page.chooseMenu('Themes', title);
@@ -283,6 +283,20 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
 		// the folders under All Programs, in its fly-out
 		assert.match(await page.eval("getComputedStyle($('ul[data-menu-type=start] li[data-start-icon=programs-small] .emuos-start-menu-icon')[0] || document.body).backgroundImage"), /icons\/xp\/folder-programs\.svg/, 'XP, All Programs');
+
+		// Vista and 7 have one set between them; their toolbar stays, Windows having none of its own there
+		for (const title of ['Windows Vista', 'Windows 7']) {
+			await page.openDesktopMenu();
+			await page.chooseMenu('Themes', title);
+
+			const shown = await icons();
+
+			assert.match(shown.desktop, /icons\/aero\/folder\.svg/, title + ', the desktop');
+			assert.match(shown.title, /icons\/aero\/folder-open\.svg/, title + ', the title bar');
+			assert.match(shown.computer, /icons\/aero\/computer\.svg/, title + ', the status bar');
+			assert.deepEqual([...new Set(shown.toolbar)], ['browse-ui-icons-grayscale.png'], title + ', the toolbar');
+			assert.match(await page.eval("getComputedStyle($('ul[data-menu-type=start] li[data-start-icon=programs-small] .emuos-start-menu-icon')[0] || document.body).backgroundImage"), /icons\/aero\/folder\.svg/, title + ', All Programs');
+		}
 
 		for (const title of ['Windows 2000', 'Basic']) {
 			await page.openDesktopMenu();

@@ -377,7 +377,7 @@
 	border-bottom: 0;
 }
 
-/* Explorer's toolbar with XP's own pictures (xfce-winxp-tc, Luna), coloured with and without the pointer: the ones of 24 px scaled into the 20 of the button, the others as they are */
+/* Explorer's toolbar with XP's own pictures (assets/images/themes/SOURCES.md), coloured with and without the pointer: each is twice the size it is shown at, so that it stays sharp on a dense screen */
 
 .theme-windows-xp .emuos-folder-toolbar-button .emuos-folder-toolbar-icon {
 	background-position: center !important;

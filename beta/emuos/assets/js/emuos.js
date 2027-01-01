@@ -41,8 +41,8 @@
 		{ id: 'windows-me', title: 'Windows ME', start: 'classic', icons: true, iconSet: 'classic' },
 		{ id: 'windows-2000', title: 'Windows 2000', start: '2000', icons: true },
 		{ id: 'windows-xp', title: 'Windows XP', start: 'xp', icons: true, iconSet: 'xp' },
-		{ id: 'windows-vista', title: 'Windows Vista', start: 'vista', icons: true },
-		{ id: 'windows-7', title: 'Windows 7', start: '7', icons: true }
+		{ id: 'windows-vista', title: 'Windows Vista', start: 'vista', icons: true, iconSet: 'aero' },
+		{ id: 'windows-7', title: 'Windows 7', start: '7', icons: true, iconSet: 'aero' }
 	];
 	var THEME_CLASSES = $.map(THEMES, function(theme) { return 'theme-' + theme.id; }).join(' ');
 	// the programs at the top of the Start menu of XP, Vista and 7: those of the catalog with these names, where it has them
