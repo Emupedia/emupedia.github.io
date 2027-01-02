@@ -169,8 +169,152 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 		assert.match((await bootArt(page, 'windows-7', false)).moving, /logos\/emupedia\/emupedia-logo\.svg/);
 	});
 
+	// The flag of Windows 7 is a strip of 105 frames of 200x200 that slides behind a box of one frame. That box is a <table> in the page, which the plain stand-ins of
+	// bootArt are not, and a table grows with what is in it instead of cutting it off: the boot markup is taken from index.html itself
+	await t.test('boot screens: Windows 7 shows one frame of its strip at a time, with no box of another colour around it', async () => {
+		const shown = await page.eval(`(async function () {
+			var html = document.documentElement;
+			var before = html.className;
+			var text = await (await fetch('index.html')).text();
+			var boot = document.importNode(new DOMParser().parseFromString(text, 'text/html').querySelector('.emuos-boot'), true);
+
+			document.body.appendChild(boot);
+			html.className = 'emuos boot theme-windows-7 lookandfeel-on';
+
+			var container = boot.querySelector('.emuos-boot-container');
+			var box = container.getBoundingClientRect();
+			var strip = getComputedStyle(container, '::before');
+			var shown = { box: [box.width, box.height], strip: [parseFloat(strip.width), parseFloat(strip.height)], timing: strip.animationTimingFunction, behind: getComputedStyle(boot).backgroundColor, screen: getComputedStyle(document.body).backgroundColor };
+
+			html.className = before;
+			document.body.removeChild(boot);
+
+			return shown;
+		}())`);
+
+		assert.deepEqual(shown, { box: [200, 200], strip: [200, 21000], timing: 'steps(105)', behind: 'rgb(0, 0, 0)', screen: 'rgb(0, 0, 0)' });
+	});
+
+	// The bars of 2000 and XP are made of blocks, drawn by the style sheet over a picture shown at any size: each block has to cover whole dots of the screen, or some come out
+	// a dot wider than others. XP's are those of its boot screen at 640x480: 6x9 with 2 between them, in bands of three blues, 8 further every 80 ms
+	await t.test('boot screens: the blocks of the bars of Windows 2000 and XP are all alike at any size, and XP\'s look and move like its own', async (t) => {
+		t.after(() => page.resize(1400, 900));
+
+		// where each bar is in its 1680x1050 picture (left, right, a row through the blocks), its ground, and the moment it is held at
+		const bars = {
+			'windows-2000': { from: 739, to: 1096, row: 965, ground: '#ffffff', delay: 5.08 },
+			'windows-xp': { from: 756, to: 918, row: 687, ground: '#000000', delay: 0.76 }
+		};
+
+		// (the third window is lower than its picture is wide: the picture is centred on half a dot. Screens that show everything larger are not tried here: the
+		// emulation of them in the test browser places a box on whole pixels of the page, not on dots of the screen, which a browser on such a screen does)
+		for (const [width, height] of [[1400, 900], [1023, 832], [1301, 700]]) {
+			await page.resize(width, height);
+
+			for (const [theme, bar] of Object.entries(bars)) {
+				const where = `${theme} at ${width}x${height}`;
+
+				await page.eval(`(async function () {
+					var text = await (await fetch('index.html')).text();
+					var boot = document.importNode(new DOMParser().parseFromString(text, 'text/html').querySelector('.emuos-boot'), true);
+					var style = document.createElement('style');
+
+					boot.id = 'boot-under-test';
+					style.id = 'boot-under-test-style';
+					// on top of the desktop, a plain ground in place of its picture (the harness loads no boot pictures), the bar held at one moment
+					style.textContent = '#boot-under-test{position:fixed!important;z-index:2147483647!important}' +
+						'#boot-under-test .emuos-boot-container{background:${bar.ground}!important}' +
+						'#boot-under-test .emuos-boot-container::after{animation-play-state:paused!important;animation-delay:-${bar.delay}s!important}';
+					window.classBefore = document.documentElement.className;
+					document.documentElement.className = 'emuos boot theme-${theme} lookandfeel-on';
+					document.head.appendChild(style);
+					document.body.appendChild(boot);
+				}())`);
+				await page.settle();
+
+				const shot = await page.screenshotData();
+				const seen = await page.eval(`(async function (b64) {
+					var picture = new Image();
+
+					picture.src = 'data:image/png;base64,' + b64;
+					await picture.decode();
+
+					var canvas = document.createElement('canvas');
+
+					canvas.width = picture.width;
+					canvas.height = picture.height;
+
+					var pen = canvas.getContext('2d', { willReadFrequently: true });
+
+					pen.drawImage(picture, 0, 0);
+
+					var container = document.querySelector('#boot-under-test .emuos-boot-container');
+					var box = container.getBoundingClientRect();
+					var dots = picture.width / innerWidth;
+					var x = function (at) { return Math.round((box.left + at / 1680 * box.width) * dots); };
+					var y = Math.round((box.top + ${bar.row} / 1050 * box.height) * dots);
+					var ground = pen.getImageData(x(${bar.from}) - 4, y, 1, 1).data;
+					var lit = function (data, i) { return Math.abs(data[i] - ground[i % 4]) + Math.abs(data[i + 1] - ground[1]) + Math.abs(data[i + 2] - ground[2]) > 40; };
+					var left = x(${bar.from}) - 2;
+					var line = pen.getImageData(left, y, x(${bar.to}) + 2 - left, 1).data;
+					var runs = [];
+
+					for (var i = 0; i < line.length / 4; i++) {
+						if (Math.abs(line[i * 4] - ground[0]) + Math.abs(line[i * 4 + 1] - ground[1]) + Math.abs(line[i * 4 + 2] - ground[2]) > 40) {
+							if (runs.length && runs[runs.length - 1].end === i) {
+								runs[runs.length - 1].end = i + 1;
+							} else {
+								runs.push({ start: i, end: i + 1 });
+							}
+						}
+					}
+
+					// the column through the middle of the first block, from the top of it to the bottom: the rows more than half lit (the block need not start and end on a whole
+					// dot, so a row more at either end may be faintly lit, the same in all three)
+					var column = [];
+
+					if (runs.length) {
+						var middle = left + Math.floor((runs[0].start + runs[0].end) / 2);
+						var tall = pen.getImageData(middle, y - 30, 1, 60).data;
+
+						for (var j = 0; j < 60; j++) {
+							if (tall[j * 4 + 2] > 140) {
+								column.push([tall[j * 4], tall[j * 4 + 1], tall[j * 4 + 2]]);
+							}
+						}
+					}
+
+					var style = getComputedStyle(container, '::after');
+
+					return { widths: runs.map(function (r) { return r.end - r.start; }), gaps: runs.slice(1).map(function (r, n) { return r.start - runs[n].end; }), column: column, timing: style.animationDuration + ' ' + style.animationTimingFunction };
+				}(${JSON.stringify(shot)}))`);
+
+				await page.eval("(function () { document.getElementById('boot-under-test').remove(); document.getElementById('boot-under-test-style').remove(); document.documentElement.className = window.classBefore; }())");
+
+				assert.equal(new Set(seen.widths).size, 1, `${where}: the blocks are ${seen.widths.join(' ')} dots wide`);
+				assert.equal(new Set(seen.gaps).size, 1, `${where}: the gaps are ${seen.gaps.join(' ')} dots wide`);
+
+				if (theme === 'windows-2000') {
+					assert.ok(seen.widths.length >= 25, `${where}: ${seen.widths.length} blocks of a bar that is five sixths full`);
+					continue;
+				}
+
+				const [wide, tall] = [seen.widths[0], seen.column.length];
+				// of the three blues the dark one has the least red, the light one the most
+				const red = seen.column.map((colour) => colour[0]);
+
+				assert.equal(seen.widths.length, 3, `${where}: three blocks`);
+				assert.ok(wide / seen.gaps[0] >= 2 && wide / seen.gaps[0] <= 4, `${where}: blocks of ${wide} with gaps of ${seen.gaps[0]}, XP's are 6 and 2`);
+				assert.ok(Math.abs(tall / wide - 1.5) <= 0.25, `${where}: a block of ${wide}x${tall}, XP's is 6x9`);
+				assert.ok(red[0] < 90 && red[tall - 1] < 90, `${where}: dark blue at the top and the bottom, not ${JSON.stringify(seen.column)}`);
+				assert.ok(Math.max(...red.slice(0, Math.ceil(tall / 2))) > 110, `${where}: light blue in the upper half, not ${JSON.stringify(seen.column)}`);
+				assert.equal(seen.timing, '1.44s steps(18)', `${where}: 18 steps of 80 ms`);
+			}
+		}
+	});
+
 	await t.test('boot screens: Windows 2000 and XP show their remastered screens, EmuOS\'s with the mode off and Windows\' with it on, the moving bar in the place the picture has for it', async () => {
-		for (const [theme, folder, bar] of [['windows-2000', '2000', [739, 956, 357, 18]], ['windows-xp', 'xp', [754, 680, 167, 15]]]) {
+		for (const [theme, folder, bar] of [['windows-2000', '2000', [739, 956, 357, 18]], ['windows-xp', 'xp', [757, 681, 161, 12]]]) {
 			const off = await bootArt(page, theme, false);
 			const on = await bootArt(page, theme, true);
 

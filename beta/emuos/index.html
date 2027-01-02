@@ -651,15 +651,18 @@
 
 			.emuos.boot.theme-windows-2000 .emuos-boot .emuos-boot-container,
 			.emuos.boot.theme-windows-xp .emuos-boot .emuos-boot-container {
+				/* centred by its margins: a translate(-50%) would leave it half a dot off in a window of an odd size, and the blocks of its bar blurred */
 				position: absolute;
-				left: 50%;
-				top: 50%;
+				left: 0;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				margin: auto;
 				display: block;
 				width: 100%;
 				height: 100%;
 				width: min(100vw, 160vh);
 				height: min(100vh, 62.5vw);
-				transform: translate(-50%, -50%);
 				background-repeat: no-repeat;
 				background-position: center;
 				background-size: 100% 100%;
@@ -707,24 +710,56 @@
 				background-repeat: no-repeat;
 			}
 
+			/* The bars of 2000 and XP are blocks over a picture that is shown at any size: a block that covers part of a dot of the screen comes out a dot wider or narrower than the
+			   ones beside it, so blocks and gaps are made of whole dots (round(), where the browser has it). --emuos-dot is one dot in the page's pixels, which the script at the end of
+			   this page measures; --emuos-unit is one pixel of the screen the bar was drawn after. */
 			.emuos.boot.theme-windows-2000 .emuos-boot .emuos-boot-container::after {
+				/* a pixel of the 1680x1050 picture: blocks of 8 with 2 between them */
+				--emuos-unit: calc(min(100vw, 160vh) / 1680);
+				--emuos-step: calc(var(--emuos-unit) * 10);
+				--emuos-gap: calc(var(--emuos-unit) * 2);
 				left: 44.01%;
 				top: 91.05%;
 				width: 21.25%;
 				height: 1.71%;
-				background-image: repeating-linear-gradient(90deg, #0a246a 0, #0a246a 2.24%, transparent 2.24%, transparent 2.8%);
-				animation: emuos-boot-fill 6s steps(36) infinite;
+				background-image: repeating-linear-gradient(90deg, #0a246a 0, #0a246a calc(var(--emuos-step) - var(--emuos-gap)), transparent 0, transparent var(--emuos-step));
+				-webkit-clip-path: inset(0 calc(100% - var(--emuos-filled) * 100%) 0 0);
+				clip-path: inset(0 calc(100% - var(--emuos-filled) * 100%) 0 0);
+				animation: emuos-boot-fill 6s linear infinite;
 			}
 
 			.emuos.boot.theme-windows-xp .emuos-boot .emuos-boot-container::after {
-				left: 44.88%;
-				top: 64.76%;
-				width: 9.94%;
-				height: 1.43%;
-				background-image: linear-gradient(90deg, #5b6ee8 0, #5b6ee8 29%, transparent 29%, transparent 35.5%, #5b6ee8 35.5%, #5b6ee8 64.5%, transparent 64.5%, transparent 71%, #5b6ee8 71%);
-				background-size: 25.4% 100%;
-				background-position: -34% 0;
-				animation: emuos-boot-blocks 2s steps(33) infinite;
+				/* XP's own screen was 640x480: three blocks of 6x9 with 2 between them, one block further every 80 ms, from before the left end of the inside of the frame (118 px) to past
+				   its right one, 18 steps in all, each block in its own bands of three blues */
+				--emuos-unit: calc(min(100vw, 160vh) * 1.3671875 / 1680);
+				--emuos-block: calc(var(--emuos-unit) * 6);
+				--emuos-gap: calc(var(--emuos-unit) * 2);
+				--emuos-move: calc(var(--emuos-block) + var(--emuos-gap));
+				left: 45.036%;
+				top: 64.844%;
+				width: 9.603%;
+				height: 1.172%;
+				background-image: linear-gradient(#2838c7 0 11.11%, #5979ef 0 22.22%, #869ef3 0 44.44%, #5979ef 0 55.56%, #2838c7 0),
+					linear-gradient(#2838c7 0 11.11%, #5979ef 0 22.22%, #869ef3 0 44.44%, #5979ef 0 66.67%, #2838c7 0),
+					linear-gradient(#2838c7 0 11.11%, #5979ef 0 22.22%, #869ef3 0 55.56%, #5979ef 0 77.78%, #2838c7 0);
+				background-size: var(--emuos-block) 100%;
+				background-position: calc(var(--emuos-move) * -3) 0, calc(var(--emuos-move) * -2) 0, calc(var(--emuos-move) * -1) 0;
+				animation: emuos-boot-blocks 1.44s steps(18) infinite;
+			}
+
+			@supports (width: round(down, 5px, 2px)) {
+				.emuos.boot.theme-windows-2000 .emuos-boot .emuos-boot-container::after {
+					--emuos-step: round(nearest, calc(var(--emuos-unit) * 10), var(--emuos-dot, 1px));
+					--emuos-gap: max(var(--emuos-dot, 1px), round(nearest, calc(var(--emuos-unit) * 2), var(--emuos-dot, 1px)));
+					/* whole blocks only: as many as there is room and time for */
+					-webkit-clip-path: inset(0 calc(100% - max(0px, round(down, calc(var(--emuos-filled) * (var(--emuos-unit) * 357 + var(--emuos-gap))), var(--emuos-step)) - var(--emuos-gap))) 0 0);
+					clip-path: inset(0 calc(100% - max(0px, round(down, calc(var(--emuos-filled) * (var(--emuos-unit) * 357 + var(--emuos-gap))), var(--emuos-step)) - var(--emuos-gap))) 0 0);
+				}
+
+				.emuos.boot.theme-windows-xp .emuos-boot .emuos-boot-container::after {
+					--emuos-block: round(nearest, calc(var(--emuos-unit) * 6), var(--emuos-dot, 1px));
+					--emuos-gap: max(var(--emuos-dot, 1px), round(nearest, calc(var(--emuos-unit) * 2), var(--emuos-dot, 1px)));
+				}
 			}
 
 			/* Vista: redrawn from its 640x480 screen and kept in its places at any size (the screen is 4:3, as big as fits, in the middle). The frame of the bar, 122x11 at 257, 353,
@@ -776,18 +811,20 @@
 
 			@keyframes emuos-boot-blocks {
 				to {
-					background-position: 134% 0;
+					background-position: calc(var(--emuos-move) * 15) 0, calc(var(--emuos-move) * 16) 0, calc(var(--emuos-move) * 17) 0;
 				}
 			}
 
+			/* how much of the bar of 2000 is filled, from none of it to all of it */
+			@property --emuos-filled {
+				syntax: '<number>';
+				inherits: false;
+				initial-value: 0;
+			}
+
 			@keyframes emuos-boot-fill {
-				from {
-					-webkit-clip-path: inset(0 100% 0 0);
-					clip-path: inset(0 100% 0 0);
-				}
 				to {
-					-webkit-clip-path: inset(0 0 0 0);
-					clip-path: inset(0 0 0 0);
+					--emuos-filled: 1;
 				}
 			}
 
@@ -863,6 +900,9 @@
 				margin: auto;
 				text-align: center;
 				vertical-align: middle;
+
+				/* the grey of the other boot boxes would show as a square behind the EmuOS logo, which fades in and out */
+				background-color: #000;
 			}
 
 			.emuos.boot.theme-windows-7 .emuos-boot::after {
@@ -874,7 +914,9 @@
 				font-size: 24px;
 			}
 
+			/* one frame of the strip below, which slides behind it. It is a <table>, which grows with what is in it and cuts nothing off: as a block it keeps its height */
 			.emuos.boot.theme-windows-7 .emuos-boot .emuos-boot-container {
+				display: block;
 				width: 200px;
 				height: 200px;
 				overflow: hidden;
@@ -1722,6 +1764,11 @@
 						}
 					}
 				};
+
+				// one dot of the screen in the page's pixels (the system may show everything larger): the bars of the boot screens are made of whole dots
+				try {
+					global.document.documentElement.style.setProperty('--emuos-dot', 1 / (global.devicePixelRatio || 1) + 'px');
+				} catch (e) {}
 
 				global.$sys.setLogo(xmasLogo());
 

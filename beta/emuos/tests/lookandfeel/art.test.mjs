@@ -21,11 +21,13 @@ const script = html.split('<script').map((part) => part.slice(part.indexOf('>') 
 // $sys.setTheme is called with afterwards; options.storage: false for a browser with no localStorage, 'throws' for one that refuses access to it; options.sound: what
 // the audio element's play() returns; options.now: the date of the page start, local time (a day in June without it, so that the Christmas logo, which has days of its own, is
 // not in the way). Returns every class the html element had (the last first), what was written to the storage, how many scripts were added, and the icon links of the page head
-// ([type, href] each) as the script left them.
+// ([type, href] each) as the script left them. options.ratio: the screen's dots per pixel of the page (window.devicePixelRatio); properties is what the script set on the
+// style of the html element.
 const Seasons = createRequire(import.meta.url)('../../assets/js/seasons.js');
 const run = (stored, pick, options = {}) => {
 	const classes = [];
 	const written = [];
+	const properties = [];
 	let scripts = 0;
 	const links = [['shortcut icon', null, 'favicon.ico'], ['icon', 'image/x-icon', 'favicon.ico'], ['icon', 'image/svg+xml', 'assets/images/logos/emupedia/emupedia-logo.svg'], ['apple-touch-icon', null, 'assets/images/logos/emupedia/emupedia-logo-58.png']]
 		.map(([rel, type, href]) => ({ rel, type, href, getAttribute(name) { return this[name]; }, setAttribute(name, value) { this[name] = value; } }));
@@ -37,6 +39,7 @@ const run = (stored, pick, options = {}) => {
 	const raw = typeof stored === 'string' ? stored : (typeof stored === 'undefined' ? null : JSON.stringify(stored));
 	const context = {
 		document: {
+			documentElement: { style: { setProperty: (name, value) => properties.push([name, value]) } },
 			body: { setAttribute() {}, appendChild() { scripts++; } },
 			getElementsByTagName: (name) => (name === 'html' ? [root] : name === 'audio' ? [{ play: () => (options.sound ? options.sound() : undefined) }] : name === 'link' ? links : []),
 			getElementById: () => screen,
@@ -45,7 +48,8 @@ const run = (stored, pick, options = {}) => {
 		},
 		setTimeout: (fn) => fn(),
 		Seasons,
-		Date: FixedDate
+		Date: FixedDate,
+		devicePixelRatio: options.ratio
 	};
 
 	if (options.storage === 'throws') {
@@ -60,7 +64,7 @@ const run = (stored, pick, options = {}) => {
 		context.$sys.setTheme(pick);
 	}
 
-	return { className: root.className, classes, written, scripts, screen: screen.innerHTML, icons: links.map((link) => [link.type, link.href]), links, sys: context.$sys };
+	return { className: root.className, classes, written, scripts, screen: screen.innerHTML, icons: links.map((link) => [link.type, link.href]), links, properties, sys: context.$sys };
 };
 const start = (...args) => run(...args).className;
 
@@ -325,6 +329,13 @@ test('the remastered cards of Windows 3.1 are the pixel cards, which are kept, d
 
 test('the page script of index.html was found', () => {
 	assert.ok(script, 'the script of index.html that starts the page');
+});
+
+// the blocks of the bars of the boot screens are whole dots of the screen, and a style sheet cannot ask how big a dot is: the page script tells it
+test('boot: the page script gives the style sheets the size of one dot of the screen', () => {
+	for (const [ratio, dot] of [[undefined, '1px'], [1, '1px'], [1.25, '0.8px'], [2, '0.5px']]) {
+		assert.deepEqual(run({ theme: 'windows-xp' }, undefined, { ratio }).properties, [['--emuos-dot', dot]], String(ratio));
+	}
 });
 
 // Look and feel mode is on by default: a visitor who never chose gets the boot screen with lookandfeel-on (the Windows art), and only what the menu item saves when it is switched
@@ -3065,7 +3076,7 @@ const WINDOWS_TWINS = [
 	['themes/boot/windows-98/windows-98-transparent.png', [950, 125, 1320, 495], 15000],
 	['themes/boot/windows-me/windows-me-transparent.png', [970, 200, 1155, 390], 4200],
 	['themes/boot/windows-2000/windows-2000-remastered.png', [990, 140, 1180, 320], 6000],
-	['themes/boot/windows-xp/windows-xp-remastered.png', [885, 285, 1065, 455], 4000],
+	['themes/boot/windows-xp/windows-xp-remastered.png', [910, 340, 1015, 425], 1200],
 	['themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png', [1650, 730, 1910, 925], 5200],
 	['themes/wallpapers/windows-me/windows-me-remastered-1920x1080.png', [1485, 745, 1615, 865], 1200],
 	['themes/wallpapers/windows-2000/windows-2000.png', [918, 26, 958, 62], 100]
@@ -3106,6 +3117,46 @@ test('the Windows art has twins with the Santa hat on the logo: the same picture
 		assert.ok(inside > redMin, `${file}: ${inside} pixels differ inside the box, the hat is missing`);
 		assert.ok(red >= redMin, `${file}: ${red} red pixels in the box, the hat has at least ${redMin}`);
 	}
+});
+
+// The flag of the XP boot screen has a wavy top, over which a hat of the size of the others floated. Its hat is about half as wide as the flag, and its fur lies on the green pane.
+test('the Christmas hat on the XP boot screen is small, and no black shows between it and the flag under it', () => {
+	const file = 'themes/boot/windows-xp/windows-xp-remastered.png';
+	const [plain, twin] = [readPng(path.join(imagesFolder, file)), readPng(path.join(imagesFolder, twinName(file)))];
+	const [left, top, right, bottom] = [815, 355, 981, 510]; // the flag, on black
+	const lit = (p) => Math.max(p[0], p[1], p[2]) > 60;
+	const hat = (x, y) => [0, 1, 2].reduce((sum, c) => sum + Math.abs(plain.pixel(x, y)[c] - twin.pixel(x, y)[c]), 0) > 60;
+	let [from, to] = [Infinity, -Infinity];
+	const gaps = [];
+
+	for (let x = left - 100; x < right + 100; x++) {
+		let lowest = null;
+
+		for (let y = top - 100; y < bottom; y++) {
+			if (hat(x, y)) {
+				lowest = y;
+			}
+		}
+
+		if (lowest === null) {
+			continue;
+		}
+
+		[from, to] = [Math.min(from, x), Math.max(to, x)];
+
+		let flag = top;
+
+		while (flag < bottom && !lit(plain.pixel(x, flag))) {
+			flag++;
+		}
+
+		if (x >= left && x < right && flag < bottom && flag - lowest > 1) {
+			gaps.push(x);
+		}
+	}
+
+	assert.ok(to - from + 1 <= 0.6 * (right - left), `the hat is ${to - from + 1} px wide on a flag of ${right - left} px`);
+	assert.deepEqual(gaps, [], 'columns with black between the hat and the flag under it');
 });
 
 // the picture of the wallpaper of Windows 98 has 256 colours; a hat put on it as it is gets the nearest of them (an orange red), so the twin is made a picture of all colours first
