@@ -108,3 +108,8 @@
 
 .theme-windows-vista.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:active::before,
 .theme-windows-vista.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button.ui-state-active::before { background-image: url(../../../../images/themes/windows-vista/orb-pressed.png); }
+
+/* the text over the button: Windows Vista called it Start, the ones before it said "Click here to begin" */
+.theme-windows-vista .emuos-taskbar-start-button[data-title]:after {
+	content: 'Start';
+}

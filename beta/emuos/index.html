@@ -599,7 +599,7 @@
 			/* region Windows 2000, XP and Vista */
 
 			/* 2000 and XP show a remastered screen, 1680x1050 (scripts/make-boot-remasters.mjs), as big as fits in the middle of the window, with the moving bar drawn over the
-			   place the picture has for it: EmuOS's screen, with Look and feel mode on (class lookandfeel-on) the one of Windows. Vista had the bar and no logo. */
+			   place the picture has for it: EmuOS's screen, with Look and feel mode on (class lookandfeel-on) the one of Windows. Vista had no logo: its bar and the line under it, below. */
 			.emuos.boot.theme-windows-2000 body,
 			.emuos.boot.theme-windows-xp body,
 			.emuos.boot.theme-windows-vista body {
@@ -699,7 +699,6 @@
 
 			.emuos.boot.theme-windows-2000 .emuos-boot .emuos-boot-container::after,
 			.emuos.boot.theme-windows-xp .emuos-boot .emuos-boot-container::after,
-			.emuos.boot.theme-windows-vista .emuos-boot::after,
 			.emuos.boot.theme-windows-vista .emuos-boot .emuos-boot-container::before,
 			.emuos.boot.theme-windows-vista .emuos-boot .emuos-boot-container::after {
 				position: absolute;
@@ -728,44 +727,51 @@
 				animation: emuos-boot-blocks 2s steps(33) infinite;
 			}
 
-			.emuos.boot.theme-windows-vista .emuos-boot::after {
+			/* Vista: redrawn from its 640x480 screen and kept in its places at any size (the screen is 4:3, as big as fits, in the middle). The frame of the bar, 122x11 at 257, 353,
+			   is the background; in it six stripes of 2 px, 22 px together, step 8 px every tenth of a second, from before its left end to past its right one; under it the line */
+			.emuos.boot.theme-windows-vista .emuos-boot .emuos-boot-container {
+				position: absolute;
 				left: 50%;
-				transform: translateX(-50%);
-				bottom: 8%;
-				width: 400px;
-				height: auto;
+				top: 50%;
+				display: block;
+				width: 100%;
+				height: 100%;
+				width: min(100vw, 133.333vh);
+				height: min(100vh, 75vw);
+				transform: translate(-50%, -50%);
+				background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 122 11' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%23757575' d='M0 0h122v5h-1V1H1v4H0z'/%3E%3Cpath fill='%23414141' d='M0 5h1v5h120V5h1v6H0z'/%3E%3C/svg%3E");
+				background-repeat: no-repeat;
+				background-size: 19.0625% 2.2917%;
+				background-position: 49.614% 75.267%;
+			}
+
+			.emuos.boot.theme-windows-vista .emuos-boot .emuos-boot-container::after {
+				left: 40.3125%;
+				top: 73.75%;
+				width: 18.75%;
+				height: 1.875%;
+				background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 9' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%234d5d00' d='M0 0h2v9H0zM4 0h2v9H4zM8 0h2v9H8zM12 0h2v9h-2zM16 0h2v9h-2zM20 0h2v9h-2z'/%3E%3Cpath fill='%2386d300' d='M0 0h2v4H0zM4 0h2v4H4zM8 0h2v4H8zM12 0h2v4h-2zM16 0h2v4h-2zM20 0h2v4h-2z'/%3E%3Cpath fill='%23f3f3f3' d='M0 0h2v2H0zM4 0h2v2H4zM8 0h2v2H8zM12 0h2v2h-2zM16 0h2v2h-2zM20 0h2v2h-2z'/%3E%3C/svg%3E");
+				background-size: 18.333% 100%;
+				background-position: -23.469% 0;
+				animation: emuos-boot-stripes 1.8s steps(18) infinite;
+			}
+
+			.emuos.boot.theme-windows-vista .emuos-boot .emuos-boot-container::before {
+				left: 0;
+				right: 0.8%;
+				top: 80.625%;
 				content: '\A9  Emupedia';
-				font: 14px 'Segoe UI', sans-serif;
+				font-family: 'Segoe UI', sans-serif;
+				font-size: 12px;
+				font-size: calc(min(100vh, 75vw) * 0.025);
+				line-height: 1;
+				white-space: nowrap;
 				text-align: center;
-				color: #bfbfbf;
+				color: #f3f3f3;
 			}
 
-			.emuos.boot.theme-windows-vista.lookandfeel-on .emuos-boot::after {
+			.emuos.boot.theme-windows-vista.lookandfeel-on .emuos-boot .emuos-boot-container::before {
 				content: '\A9  Microsoft Corporation';
-			}
-
-			.emuos.boot.theme-windows-vista .emuos-boot-container::before {
-				left: 50%;
-				transform: translateX(-50%);
-				top: 55%;
-				width: 200px;
-				height: 16px;
-				border: 2px solid #6e6e6e;
-				border-radius: 10px;
-				box-shadow: inset 0 0 4px #333;
-			}
-
-			.emuos.boot.theme-windows-vista .emuos-boot-container::after {
-				left: 50%;
-				transform: translateX(-50%);
-				top: calc(55% + 5px);
-				width: 192px;
-				height: 10px;
-				border-radius: 5px;
-				background-image: linear-gradient(90deg, transparent 0, #0a7a0a 25%, #4fe04f 50%, #0a7a0a 75%, transparent 100%);
-				background-size: 64px 10px;
-				background-position: -64px 0;
-				animation: emuos-boot-glow 2s linear infinite;
 			}
 
 			@keyframes emuos-boot-blocks {
@@ -785,9 +791,9 @@
 				}
 			}
 
-			@keyframes emuos-boot-glow {
+			@keyframes emuos-boot-stripes {
 				to {
-					background-position: 192px 0;
+					background-position: 123.469% 0;
 				}
 			}
 

@@ -159,6 +159,16 @@ test('the icons of Windows XP: XP\'s own pixel art of 16 and 32 pixels and the 9
 	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /github\.com\/madkmedia\/Bevel95[\s\S]*March Mountain/);
 });
 
+test('Emupedia TV under Windows XP: its folder, and on it XP\'s own monitor made into a television, with two antennas and the logo of Emupedia on the screen', () => {
+	const svg = fs.readFileSync(path.join(emuos, 'assets/images/icons/xp/emupedia-tv.svg'), 'utf8');
+	const logo = fs.readFileSync(path.join(emuos, 'assets/images/logos/emupedia/emupedia-logo-128.png')).toString('base64');
+
+	assert.match(svg, /<linearGradient id="tv-g5"/, 'the monitor of XP, drawn');
+	assert.equal([...svg.matchAll(/<circle [^>]*r="11"/g)].length, 2, 'two antennas');
+	assert.ok(svg.includes('href="data:image/png;base64,' + logo + '"'), 'the logo of Emupedia on its screen');
+	assert.match(fs.readFileSync(path.join(emuos, 'assets/images/icons/xp/SOURCES.md'), 'utf8'), /plasma5up/);
+});
+
 test('the icons of Windows Vista and 7: Windows\' own drawings of 16, 32, 48 and 256 pixels and a 96 shrunk from the 256, and the catalog and the style sheets name only ones that exist', () => {
 	const dir = path.join(emuos, 'assets/images/icons/aero');
 	const names = fs.readdirSync(dir).filter((file) => file.endsWith('.svg'));

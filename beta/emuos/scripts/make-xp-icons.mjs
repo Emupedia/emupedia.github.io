@@ -1,8 +1,8 @@
 // Makes the icons of the Windows XP theme, the pictures of its Explorer toolbar and the small icons of its Start menu.
 // The small drawings are Windows XP's own pixel art, from Bevel95 (github.com/madkmedia/Bevel95, art/assets/xp4/icons: raw RGBA squares), and the gamepad and the star from
 // the Luna icons of github.com/rozniak/xfce-winxp-tc. The large ones, the toolbar and the Start menu's are shrunk from the 1024 px redraws of the "Windows XP High Resolution Icon Pack" by
-// March Mountain Productions (marchmountain on DeviantArt). The TV of Emupedia TV is the one of desktop/emupedia-tv.ico. Each icon is one svg that holds its drawings of 16,
-// 32, 96 and 256 px and shows the one that fits.
+// March Mountain Productions (marchmountain on DeviantArt). The TV of Emupedia TV is xp-tv.svg beside this script: XP's monitor with antennas and the logo of Emupedia. Each
+// icon is one svg that holds its drawings of 16, 32, 96 and 256 px and shows the one that fits.
 // Run: node beta/emuos/scripts/make-xp-icons.mjs <a checkout of Bevel95> <a checkout of xfce-winxp-tc> <the folder "Windows XP Icons" of the pack>
 //   writes assets/images/icons/xp/<name>.svg, assets/images/themes/windows-xp/toolbar/<name>.png and .../windows-xp/menu-right-icons.png; then: node beta/emuos/scripts/icon-formats.mjs
 // Which icon is used where: "iconThemes" in assets/data/desktop.json (desktop and folder windows) and themes/windows-xp/start-menu.css (the Start menu).
@@ -10,7 +10,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sizedSvg } from './sized-svg.mjs';
-import { readFrames } from './icon-tools.mjs';
 import { encodePng, readPng, shrink } from './png-tools.mjs';
 
 const OWN = [16, 32];
@@ -33,6 +32,8 @@ const ICONS = {
 };
 // where the star sits on the folder, in the 256 of the svg
 const OVER = { x: 104, y: 104, size: 136 };
+// where the TV stands on the folder: xp-tv.svg is drawn in the 256 of its monitor, with the antennas above it
+const TV_PLACE = 'translate(54 67.5) scale(0.7)';
 // Explorer's toolbar, each at twice the size it is shown at
 const TOOLBAR = {
 	40: { back: 'Back', forward: 'Forward', up: 'Up', views: 'Icon View' },
@@ -109,19 +110,13 @@ const icons = path.join(emuos, 'assets/images/icons');
 const out = path.join(icons, 'xp');
 const toolbar = path.join(emuos, 'assets/images/themes/windows-xp/toolbar');
 
-// the TV by itself: what the 192 px frame of emupedia-tv.ico has where the plain folder does not, on nothing
+// the TV of Emupedia TV, with the logo put on its screen, set on the lower right of the folder
 const television = () => {
-	const tv = readFrames(path.join(icons, 'desktop/emupedia-tv.ico'))[192];
-	const plain = readFrames(path.join(icons, 'desktop/folder.ico'))[192];
-	const pixels = new Uint8Array(tv);
+	const art = fs.readFileSync(path.join(emuos, 'scripts/xp-tv.svg'), 'utf8');
+	const logo = fs.readFileSync(path.join(emuos, 'assets/images/logos/emupedia/emupedia-logo-128.png')).toString('base64');
+	const inside = art.slice(art.indexOf('>', art.indexOf('<svg')) + 1, art.lastIndexOf('</svg>')).replace(/<!--[\s\S]*?-->\r?\n?/g, '');
 
-	for (let i = 0; i < pixels.length; i += 4) {
-		if ([0, 1, 2, 3].every((c) => tv[i + c] === plain[i + c])) {
-			pixels.fill(0, i, i + 4);
-		}
-	}
-
-	return encodePng({ width: 192, height: 192, pixels });
+	return '<g transform="' + TV_PLACE + '">' + inside.replace('{logo}', 'data:image/png;base64,' + logo).trim() + '</g>';
 };
 
 // the drawings of one picture: XP's own at the small sizes, the pack's at the large ones, fitted to the own one of 48 px

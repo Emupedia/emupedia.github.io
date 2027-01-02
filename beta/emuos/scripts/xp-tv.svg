@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<!-- Emupedia TV of the Windows XP theme: XP's monitor, as drawn in the WinXP scalable icon theme of plasma5up (devices/monitor.svg, CC0), with the antennas of a
+     television and the logo of Emupedia on its screen. scripts/make-xp-icons.mjs puts the logo in the picture at the end and the whole of it on XP's folder. -->
+<defs>
+<linearGradient id="tv-g5" x1="-819.20001" x2="819.20001" gradientTransform="matrix(0,0.0116,0.0204,0,17.205556,44.532653)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#9999cc"/><stop offset="1.0" stop-color="#666699"/></linearGradient>
+<radialGradient id="tv-g6" cx="0" cy="0" r="819.20001" gradientTransform="matrix(0.0311,0,0,0.0311,8.1055556,42.032653)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#ffffff"/><stop offset="0.2823529411764706" stop-color="#dddddd"/><stop offset="1.0" stop-color="#9999cc"/></radialGradient>
+<linearGradient id="tv-g7" x1="-819.20001" x2="819.20001" gradientTransform="matrix(-0.0059,-0.0057,-0.007,0.0072,22.305556,42.032653)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#666699"/><stop offset="1.0" stop-color="#9999cc"/></linearGradient>
+<linearGradient id="tv-g8" x1="-819.20001" x2="819.20001" gradientTransform="matrix(-0.0027,0.0108,0.0081,0.002,21.605556,40.132653)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#333399"/><stop offset="0.27450980392156865" stop-color="#6666cc"/><stop offset="1.0" stop-color="#999999"/></linearGradient>
+<linearGradient id="tv-g9" x1="-819.20001" x2="819.20001" gradientTransform="matrix(-0.0177,-0.0171,-0.0191,0.0197,19.255556,21.332653)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#6666cc"/><stop offset="1.0" stop-color="#999999"/></linearGradient>
+<radialGradient id="tv-g10" cx="0" cy="0" r="819.20001" gradientTransform="matrix(0.0404,0,0,0.0404,19.005556,5.5826531)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#ccffff"/><stop offset="0.09411764705882353" stop-color="#ccffff"/><stop offset="1.0" stop-color="#0099ff"/></radialGradient>
+<linearGradient id="tv-g11" x1="-819.20001" x2="819.20001" gradientTransform="matrix(-0.0121,-0.0117,-0.0182,0.0189,21.505556,22.382653)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#9999cc"/><stop offset="1.0" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="tv-g12" x1="-819.20001" x2="819.20001" gradientTransform="matrix(-0.0141,0.0075,9e-4,0.0018,21.455556,32.682653)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#6666cc"/><stop offset="0.0784313725490196" stop-color="#9999cc"/><stop offset="1.0" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="tv-g13" x1="-819.20001" x2="819.20001" gradientTransform="matrix(-0.0021,0.006,0.0051,0.0017,19.155556,42.632653)" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#9999cc"/><stop offset="1.0" stop-color="#eeeeee"/></linearGradient>
+<linearGradient id="tv-rod" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9999cc"/></linearGradient>
+<radialGradient id="tv-knob" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#d6d6ee"/><stop offset="1" stop-color="#6666a6"/></radialGradient>
+<filter id="tv-shadow" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="5" dy="6" stdDeviation="5" flood-opacity="0.35"/></filter>
+</defs>
+<g filter="url(#tv-shadow)">
+<!-- the antennas, behind the top of the casing -->
+<g stroke-linecap="round" fill="none">
+<path stroke="#4d4d80" stroke-width="12" d="M119 14L62 -64M119 14L184 -78"/>
+<path stroke="#d0d0ee" stroke-width="6" d="M119 14L62 -64M119 14L184 -78"/>
+</g>
+<g fill="url(#tv-knob)" stroke="#4d4d80" stroke-width="2.5">
+<circle cx="62" cy="-64" r="11"/><circle cx="184" cy="-78" r="11"/>
+<ellipse cx="119" cy="13" rx="19" ry="10" transform="rotate(-10 119 13)"/>
+</g>
+<g transform="matrix(4.6965978,0,0,4.6965978,44.534265,1.4276646)">
+<path fill="url(#tv-g5)" fill-rule="evenodd" d="m 0.55555556,44.482653 q 0,3.95 4.90000004,6.75 4.8500004,2.8 11.8000004,2.8 6.9,0 11.8,-2.8 4.85,-2.8 4.85,-6.75 0,-3.95 -4.85,-6.7 -4.9,-2.8 -11.8,-2.8 -6.95,0 -11.8000004,2.8 -4.90000004,2.75 -4.90000004,6.7"/>
+<path fill="url(#tv-g6)" fill-rule="evenodd" d="m 1.6555556,44.332653 q 0,3.65 4.5,6.2 4.5500004,2.6 10.9500004,2.6 6.4,0 10.95,-2.6 4.55,-2.55 4.55,-6.2 0,-3.6 -4.55,-6.2 -4.55,-2.55 -10.95,-2.55 -6.4,0 -10.9500004,2.55 -4.5,2.6 -4.5,6.2"/>
+<path fill="url(#tv-g7)" fill-rule="evenodd" d="m 26.005556,31.632653 0.9,5.25 -0.25,-5.5 -0.65,0.25 -0.35,-2 q -1.4,-0.7 -1.9,-0.45 l -7.95,5.35 q -1.1,0.45 -1,0.75 1.65,3.25 2.65,6.45 l 1.75,7.1 2.45,1.5 q 4.75,-1.45 6.25,-3.05 0.15,-2.85 -0.75,-8.7 l -0.25,-1.7 v 6 q -2.25,2.05 -6,2.95 l 0.7,3.5 -1.65,-4.3 q -0.7,-3.8 -1.8,-6.5 l -1.5,-3.3 9.35,-3.6"/>
+<path fill="url(#tv-g8)" fill-rule="evenodd" d="m 26.905556,31.432653 -10.5,4.1 q 3.15,5.8 4.35,12.55 l 1,0.9 q 4.5,-1.6 6.15,-3.1 0,-8.15 -1,-14.45"/>
+<path fill="url(#tv-g9)" fill-rule="evenodd" d="m 8.6055556,39.882653 25.1000004,-10.8 q 1.1,-0.5 0.95,-1.95 l -2.9,-25.4999999 q -0.3,-2.00000004 -1.8,-1.55000004 L 1.9055556,5.0326531 q -2.45000004,0.5 -1.75000004,2.65 0.45,1.25 6.85000004,31.7999999 0.45,0.8 1.6,0.4"/>
+<path fill="url(#tv-g10)" fill-rule="evenodd" d="m 9.2055556,37.132653 23.8500004,-9.55 -3,-22.9999999 -25.4500004,5.3 4.6,27.2499999"/>
+<path fill="url(#tv-g11)" fill-rule="evenodd" d="m 8.2055556,38.632653 -5.65,-30.6499999 q 0.3,-1 0.7,-1.15 l 26.5500004,-4.9 q 0.8,-1.20000004 -0.55,-0.9 l -27.0000004,5 q -0.9,0.3 -1,1.65 l 6.25,31.4499999 q 0.05,0.4 0.5,0.25 0.4,-0.1 0.2,-0.75"/>
+<path fill="url(#tv-g12)" fill-rule="evenodd" d="m 9.2055556,37.132653 q 0,0.65 0.65,0.4 l 23.9500004,-9.8 -0.75,-0.2 -23.8500004,9.6"/>
+<path fill="url(#tv-g13)" fill-rule="evenodd" d="m 18.855556,42.082653 1.35,5.9 1.45,0.9 q -0.45,-5.4 -2.2,-11.35 -1.35,-0.65 -2.75,-1.25 1.65,3.9 2.15,5.8"/>
+</g>
+<!-- the logo lies in the plane of the screen: the unit square is taken to its four corners. The icon hides every picture that does not say it shows -->
+<image x="0.13" y="0.13" width="0.74" height="0.74" transform="matrix(115.77 -34.86 17.85 118 68.04 52.82)" style="display:inline" href="{logo}"/>
+</g>
+</svg>

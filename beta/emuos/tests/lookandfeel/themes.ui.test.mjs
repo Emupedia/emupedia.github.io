@@ -401,4 +401,62 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 
 		assert.deepEqual(drawn, { small: true, large: true, twoDrawings: true });
 	});
+
+	// drawn the way a page draws an icon, as a picture, so the icon's own style says what shows of it
+	await t.test('Emupedia TV of Windows XP has the orange logo of Emupedia on its screen', async () => {
+		const orange = await page.eval(`(async function () {
+			var image = new Image(256, 256);
+
+			image.src = 'assets/images/icons/xp/emupedia-tv.svg';
+			await image.decode();
+
+			var canvas = document.createElement('canvas');
+			var context = canvas.getContext('2d');
+
+			canvas.width = canvas.height = 256;
+			context.drawImage(image, 0, 0, 256, 256);
+
+			// the middle of the screen: blue where nothing is on it
+			var data = context.getImageData(112, 104, 64, 64).data;
+			var count = 0;
+
+			for (var i = 0; i < data.length; i += 4) {
+				count += data[i] > 200 && data[i + 1] > 90 && data[i + 1] < 200 && data[i + 2] < 90 ? 1 : 0;
+			}
+
+			return count;
+		}())`);
+
+		assert.ok(orange > 300, 'orange pixels on the screen: ' + orange);
+	});
+
+	// The arrow that slides along the taskbar to the Start button was Windows 95's, and stayed until ME (Basic is EmuOS's own look and keeps it). The text over the button was
+	// "Click here to begin" up to XP; Vista and 7 say "Start". A page is loaded for each theme: any click takes the arrow away.
+	await t.test('the arrow at the Start button shows under Basic, Windows 95, 98 and ME only, and Vista and 7 call the button Start', async () => {
+		const ids = ['basic', 'windows-3', 'windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7'];
+		const shown = [];
+
+		for (const id of ids) {
+			await page.reload({ theme: id, lookandfeel: true });
+			shown.push([id, ...await page.eval(`(function () {
+				var hint = $('.emuos-taskbar-begin-hint')[0];
+
+				return [hint ? getComputedStyle(hint).display !== 'none' : 'no arrow was made', getComputedStyle($('.emuos-taskbar-start-button')[0], '::after').content];
+			}())`)]);
+		}
+
+		const tip = '"Click here to begin"';
+
+		assert.deepEqual(shown, [
+			['basic', true, tip],
+			['windows-3', false, tip],
+			['windows-95', true, tip],
+			['windows-98', true, tip],
+			['windows-me', true, tip],
+			['windows-2000', false, tip],
+			['windows-xp', false, tip],
+			['windows-vista', false, '"Start"'],
+			['windows-7', false, '"Start"']
+		], 'shown: ' + JSON.stringify(shown));
+	});
 });

@@ -2,7 +2,7 @@
 // A drawing is shown up to a quarter over its own size, then the next one; on a screen of 1.5 pixels and more to a pixel of the page, where a drawing covers half
 // as much of the page, up to half of that.
 //   drawings: [{ size, data, over }], smallest first; data is a png, over an optional picture laid on it: { data, x, y, size, transform } in the 256 of the svg
-//   top: a picture laid over whichever drawing is shown: a png that is as large as the svg
+//   top: a picture laid over whichever drawing is shown: a png that is as large as the svg, or the markup of a drawing
 //   gray: drawn without its colour; pixelatedUpTo: the drawings that are pixel art, kept sharp when they are scaled
 const GRAY = '<filter id="gray" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="0.55" intercept="0.45"/><feFuncG type="linear" slope="0.55" intercept="0.45"/><feFuncB type="linear" slope="0.55" intercept="0.45"/></feComponentTransfer></filter>\n<g filter="url(#gray)">';
 
@@ -35,7 +35,7 @@ export const sizedSvg = (drawings, { gray = false, pixelatedUpTo = 0, top = null
 		images,
 		'</g>',
 		// its style, not the rules above, shows it: it is there at every size
-		...(top ? [`<image width="256" height="256" style="display:inline" ${href(top)}/>`] : []),
+		...(top ? [typeof top === 'string' ? top : `<image width="256" height="256" style="display:inline" ${href(top)}/>`] : []),
 		'</svg>',
 		''
 	].join('\n');

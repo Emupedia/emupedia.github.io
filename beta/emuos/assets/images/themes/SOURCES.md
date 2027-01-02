@@ -21,6 +21,7 @@ examples in the same wallpapers folder): with the logo vectors of `assets/images
 their hat from `scripts/make-windows-xmas-art.mjs`.
 The same script draws the boot cards of Windows 3.1 again at 1420x1700 (`boot/windows-3/win31-remastered.png`, `boot/emuos-3/emuos-31-remastered.png`), four times the pixel cards beside them,
 which are kept; the page shows the remastered ones.
+Vista's boot screen has no picture: `index.html` draws its bar and line in CSS, in the places and with the steps of the 640x480 animation of it (`winvista.gif`, same wallpapers folder).
 
 With Look and feel mode off a theme shows EmuOS art where it would show a Windows logo or wallpaper (Start button, boot screen, desktop); the rest of the chrome is the same. Vista has no wallpaper of its
 own here, its desktop shows `aurora.svg` in both modes.

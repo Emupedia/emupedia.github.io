@@ -537,7 +537,11 @@
 	image-rendering: crisp-edges;
 }
 
-.emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint {
+/* the arrow was Windows 95's, and stayed until ME; Basic, EmuOS's own look, keeps it. XP and the ones after it, 2000 and 3.1 do not have it */
+.theme-basic .emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint,
+.theme-windows-95 .emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint,
+.theme-windows-98 .emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint,
+.theme-windows-me .emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint {
 	display: flex;
 }
 

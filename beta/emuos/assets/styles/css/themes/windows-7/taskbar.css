@@ -117,3 +117,8 @@
 
 .theme-windows-7.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button:active::before,
 .theme-windows-7.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button.ui-state-active::before { background-position: 0 -108px; }
+
+/* the text over the button: Windows 7 called it Start, the ones before it said "Click here to begin" */
+.theme-windows-7 .emuos-taskbar-start-button[data-title]:after {
+	content: 'Start';
+}

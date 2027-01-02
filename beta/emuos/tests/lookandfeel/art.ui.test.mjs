@@ -20,7 +20,7 @@ const hasClass = (page) => page.eval("$('html').hasClass('lookandfeel-on')");
 
 // What the style sheets draw on the boot screen of a theme, with the mode on or off: the picture behind (the .emuos-boot element) and the one over it (its container).
 // The real boot elements are gone once the page has started, so the rules are asked about stand-ins; the html element gets the class the page script would give it.
-const bootArt = (page, theme, on, extra = '') => page.eval(`(function () {
+const bootArt = (page, theme, on, extra = '', wide = 1680) => page.eval(`(function () {
 	var html = document.documentElement;
 	var before = html.className;
 	var boot = document.createElement('div');
@@ -35,9 +35,9 @@ const bootArt = (page, theme, on, extra = '') => page.eval(`(function () {
 	var pseudo = function (el, which) { return getComputedStyle(el, which).backgroundImage; };
 	var box = container.getBoundingClientRect();
 	var bar = getComputedStyle(container, '::after');
-	// the bar of a remastered screen, in the 1680x1050 of its picture
-	var inPicture = function (value) { return Math.round(parseFloat(value) * 1680 / box.width); };
-	var art = { stage: (box.width / box.height).toFixed(2), middle: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.top + box.height / 2 - innerHeight / 2)], bar: [inPicture(bar.left), inPicture(bar.top), inPicture(bar.width), inPicture(bar.height)], animation: bar.animationName, behind: getComputedStyle(boot).backgroundImage, over: getComputedStyle(container).backgroundImage, moving: pseudo(container, '::before'), logo: pseudo(boot, '::before'), words: pseudo(boot, '::after') };
+	// the bar of a remastered screen, in the pixels of the screen it was drawn after: 1680x1050, Vista's 640x480
+	var inPicture = function (value) { return Math.round(parseFloat(value) * ${wide} / box.width); };
+	var art = { stage: (box.width / box.height).toFixed(2), middle: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.top + box.height / 2 - innerHeight / 2)], bar: [inPicture(bar.left), inPicture(bar.top), inPicture(bar.width), inPicture(bar.height)], animation: bar.animationName, behind: getComputedStyle(boot).backgroundImage, over: getComputedStyle(container).backgroundImage, moving: pseudo(container, '::before'), logo: pseudo(boot, '::before'), words: pseudo(boot, '::after'), timing: bar.animationDuration + ' ' + bar.animationTimingFunction, line: getComputedStyle(container, '::before').content };
 
 	html.className = before;
 	document.body.removeChild(boot);
@@ -140,6 +140,20 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 			assert.deepEqual(on.middle, [0, 0], theme + ': in the middle of the screen');
 			assert.notEqual(on.animation, 'none', theme + ': the bar moves');
 			assert.ok(on.bar.every((value, i) => Math.abs(value - bar[i]) <= 2), theme + ': the bar is at ' + on.bar + ', the picture has its place at ' + bar);
+		}
+	});
+
+	// Vista had no logo: a bar of six stripes that stepped along a frame, and a line under it
+	await t.test('boot screens: Windows Vista has its bar and its line where its 640x480 screen had them, the stripes stepping as they did, EmuOS\'s line with the mode off', async () => {
+		for (const [on, line] of [[false, '"© Emupedia"'], [true, '"© Microsoft Corporation"']]) {
+			const art = await bootArt(page, 'windows-vista', on, '', 640);
+
+			assert.equal(art.stage, '1.33', 'the screen keeps its shape');
+			assert.deepEqual(art.middle, [0, 0], 'in the middle of the window');
+			assert.match(art.over, /^url\("data:image\/svg\+xml/, 'the frame of the bar');
+			assert.ok(art.bar.every((value, i) => Math.abs(value - [258, 354, 120, 9][i]) <= 1), 'the stripes run at ' + art.bar);
+			assert.equal(art.timing, '1.8s steps(18)', 'a step each tenth of a second');
+			assert.equal(art.line, line, 'mode ' + (on ? 'on' : 'off'));
 		}
 	});
 
