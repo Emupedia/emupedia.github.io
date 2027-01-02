@@ -1,0 +1,716 @@
+/* The Basic theme, EmuOS's own look: light and flat, with one blue. The other files of this folder are the ground every theme stands on, so every rule here begins with the
+   class of Basic. It replaces the bare jQuery UI look and the greys of Windows 9x on the desktop, the Start menu, the menus, the taskbar, the windows and the folder windows. */
+
+.theme-basic {
+	--basic-ink: #1f2937;
+	--basic-mute: #5b6472;
+	--basic-faint: #9aa3b2;
+	--basic-line: #d6dde6;
+	--basic-hover: #e6efff;
+	--basic-on: #d8e7ff;
+	--basic-accent: #0b6fe0;
+	--basic-chrome: #f6f8fb;
+	--basic-shadow: 0 12px 32px rgba(15, 40, 70, .28);
+	--basic-font: "Segoe UI", system-ui, sans-serif;
+}
+
+.theme-basic .ui-widget,
+.theme-basic .ui-widget input,
+.theme-basic .ui-widget select,
+.theme-basic .ui-widget textarea,
+.theme-basic .ui-widget button,
+.theme-basic .emuos-desktop,
+.theme-basic .emuos-desktop-icon {
+	font-family: var(--basic-font);
+}
+
+/* The desktop */
+
+.theme-basic .emuos-desktop-icon {
+	font-size: 12px;
+	font-weight: 600;
+	border-radius: 8px;
+	text-shadow: 0 1px 2px rgba(0, 30, 60, .85), 0 0 5px rgba(0, 30, 60, .4);
+}
+
+.theme-basic .emuos-desktop-icon:hover {
+	background-color: rgba(255, 255, 255, .22);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6);
+}
+
+.theme-basic .emuos-desktop-icon.ui-sortable-helper span,
+.theme-basic .emuos-desktop-icon.ui-draggable-dragging span,
+.theme-basic .emuos-desktop-icon.ui-selecting span,
+.theme-basic .emuos-desktop-icon.ui-selected span {
+	background-color: var(--basic-accent);
+	border-radius: 4px;
+	text-shadow: none;
+}
+
+.theme-basic .emuos-desktop-icon.ui-sortable-helper span:after,
+.theme-basic .emuos-desktop-icon.ui-draggable-dragging span:after,
+.theme-basic .emuos-desktop-icon.ui-selecting span:after,
+.theme-basic .emuos-desktop-icon.ui-selected span:after {
+	outline: none;
+}
+
+/* the version in the corner of the desktop (index.html puts it 28 px up): above this taskbar, which is taller */
+html.theme-basic body::after {
+	bottom: 46px;
+	font-family: var(--basic-font);
+	font-size: 12px;
+}
+
+/* The Start menu: the taskbar takes it out of itself, so it is pinned here as the other themes pin theirs */
+
+.theme-basic [data-menu-type=start].emuos-start-menu.emuos-start-menu-detached {
+	position: fixed;
+	z-index: 9999;
+}
+
+.theme-basic [data-menu-type=start].emuos-start-menu {
+	box-sizing: border-box;
+	width: 272px;
+	margin: 0;
+	padding: 6px;
+	font-size: 13px;
+	color: var(--basic-ink);
+	background: #fff;
+	border: 1px solid var(--basic-line);
+	border-radius: 10px;
+	box-shadow: var(--basic-shadow);
+}
+
+.theme-basic [data-menu-type=start] .ui-menu {
+	box-sizing: border-box;
+	width: max-content;
+	min-width: 232px;
+	max-width: 320px;
+	padding: 6px;
+	font-size: 13px;
+	color: var(--basic-ink);
+	background: #fff;
+	border: 1px solid var(--basic-line);
+	border-radius: 10px;
+	box-shadow: var(--basic-shadow);
+}
+
+.theme-basic [data-menu-type=start] .ui-menu-item {
+	position: relative;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	list-style: none;
+}
+
+.theme-basic [data-menu-type=start] .ui-menu-item-wrapper {
+	display: block;
+	margin: 0;
+	padding: 0 28px 0 10px;
+	line-height: 32px;
+	border: 0;
+	border-radius: 6px;
+	color: var(--basic-ink);
+	font-weight: 400;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.theme-basic [data-menu-type=start] .ui-menu-item-wrapper:hover,
+.theme-basic [data-menu-type=start] .ui-menu-item-wrapper.ui-state-active,
+.theme-basic [data-menu-type=start] .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper {
+	margin: 0;
+	border: 0;
+	background: var(--basic-hover);
+	color: var(--basic-ink);
+}
+
+.theme-basic [data-menu-type=start] .ui-menu-item.ui-state-disabled > .ui-menu-item-wrapper {
+	background: none;
+	color: var(--basic-faint);
+	cursor: default;
+}
+
+/* the arrow of an item with a submenu, drawn here: the one of jQuery UI goes away once the submenu is open, and is white under the pointer */
+.theme-basic [data-menu-type=start] .ui-menu-item-wrapper > .ui-menu-icon {
+	display: none;
+}
+
+.theme-basic [data-menu-type=start] .ui-menu-item-wrapper[aria-haspopup="true"]::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	right: 8px;
+	width: 13px;
+	height: 13px;
+	margin: auto 0;
+	background: var(--basic-mute);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.theme-basic [data-menu-type=start] .ui-menu-divider {
+	height: 0;
+	margin: 5px 8px;
+	background: none;
+	border: 0 solid var(--basic-line);
+	border-top-width: 1px;
+}
+
+/* a submenu beside the menu it comes from (the script of jQuery UI writes a place of its own on it, and menufit.js keeps it on the screen) */
+.theme-basic [data-menu-type=start] .ui-menu-item > .ui-menu {
+	position: absolute !important;
+	top: -7px !important;
+	left: 100% !important;
+	margin: 0 0 0 6px !important;
+}
+
+/* line icons, drawn here, on the items of the menu itself */
+.theme-basic [data-menu-type=start].emuos-start-menu > .ui-menu-item > .ui-menu-item-wrapper::before {
+	content: "";
+	display: inline-block;
+	width: 17px;
+	height: 17px;
+	margin-right: 11px;
+	vertical-align: -3px;
+	background: var(--basic-mute);
+	-webkit-mask: var(--basic-icon) center / contain no-repeat;
+	mask: var(--basic-icon) center / contain no-repeat;
+}
+
+.theme-basic [data-menu-type=start] > .ui-menu-item {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="programs"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="favorites"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.5-3-5.5 3 1.2-6-4.5-4.2 6.1-.8z'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="folder"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h6l2 2.5h10V19H3z'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="settings"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="controlpanel"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM7 9h4M7 13h8M7 16h6'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="find"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="help"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="run"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4zM8 9l3 3-3 3M13 15h4'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="logoff"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h5v16h-5M4 12h11M11 8l4 4-4 4'/%3E%3C/svg%3E");
+}
+
+.theme-basic [data-menu-type=start] > [data-start-icon="shutdown"] {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9M7 6.5a8 8 0 1 0 10 0'/%3E%3C/svg%3E");
+}
+
+/* The taskbar */
+
+.theme-basic .emuos-taskbar {
+	background: rgba(247, 249, 252, .96);
+	border-color: var(--basic-line);
+	color: var(--basic-ink);
+	font-size: 13px;
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-separator {
+	border-color: transparent;
+}
+
+.theme-basic .emuos-taskbar .ui-button {
+	background-color: transparent;
+	border: 1px solid transparent;
+	border-radius: 7px;
+	color: var(--basic-ink);
+}
+
+.theme-basic .emuos-taskbar .ui-button:hover {
+	background-color: var(--basic-hover);
+}
+
+.theme-basic .emuos-taskbar .ui-button.ui-state-active,
+.theme-basic .emuos-taskbar .ui-button.ui-state-active:hover {
+	background-color: var(--basic-on);
+	border-color: transparent;
+	color: var(--basic-ink);
+	box-shadow: none;
+}
+
+.theme-basic .emuos-taskbar .ui-button.emuos-taskbar-start-button {
+	font-weight: 600;
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-start-button .ui-button-icon {
+	width: 18px;
+	height: 18px;
+	text-indent: 0;
+	background: url(../../../../images/logos/emupedia/emupedia-logo.svg) center / contain no-repeat;
+}
+
+.theme-basic.emuos-xmas-logo .emuos-taskbar .emuos-taskbar-start-button .ui-button-icon {
+	background-image: url(../../../../images/logos/emupedia/emupedia-logo-xmas.svg);
+}
+
+/* the notification area: one row of buttons of one height (a hidden one stays hidden) */
+.theme-basic .emuos-taskbar-horizontal .emuos-taskbar-system-buttons-container {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	box-sizing: border-box;
+	height: 100%;
+	padding: 0 6px;
+}
+
+.theme-basic .emuos-taskbar-horizontal .emuos-taskbar-system-buttons-container > .ui-button:not(.emuos-hidden) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 30px;
+	height: 30px;
+	margin: 0;
+	padding: 0 7px;
+	line-height: 1;
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-network-monitor.ui-button {
+	opacity: 1;
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-comment {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-signal {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M5 19v-3M10 19v-7M15 19V8M20 19V4'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-alert {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3zM12 10v5M12 18h.01'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-arrow-4-diag {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-minusthick {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 18h12'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-comment,
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-signal,
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-alert,
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-arrow-4-diag,
+.theme-basic .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-icon-minusthick {
+	width: 16px;
+	height: 16px;
+	background: var(--basic-ink);
+	-webkit-mask: var(--basic-icon) center / contain no-repeat;
+	mask: var(--basic-icon) center / contain no-repeat;
+}
+
+.theme-basic .emuos-taskbar-datepicker .ui-datepicker {
+	border: 1px solid var(--basic-line);
+	border-radius: 10px;
+	box-shadow: var(--basic-shadow);
+}
+
+/* The windows */
+
+.theme-basic .ui-dialog.emuos-window {
+	padding: 3px;
+	background: #fff;
+	border: 1px solid var(--basic-line);
+	border-radius: 10px;
+	box-shadow: 0 14px 40px rgba(15, 40, 70, .3);
+}
+
+.theme-basic .ui-dialog.emuos-window.emuos-window-maximized,
+.theme-basic .ui-dialog.emuos-window.emuos-window-maximized .ui-dialog-titlebar {
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.theme-basic .ui-dialog.emuos-window .ui-dialog-titlebar {
+	background: #eef1f6;
+	border: 0;
+	border-radius: 7px;
+	color: var(--basic-mute);
+	font-size: 13px;
+}
+
+.theme-basic .ui-dialog.emuos-window.emuos-window-top .ui-dialog-titlebar {
+	background: var(--basic-accent);
+	color: #fff;
+}
+
+.theme-basic .ui-dialog.emuos-window .ui-dialog-titlebar .ui-button {
+	background-color: transparent;
+	border: 0;
+	border-radius: 6px;
+}
+
+.theme-basic .ui-dialog.emuos-window .ui-dialog-titlebar .ui-button:hover {
+	background-color: rgba(0, 0, 0, .14);
+}
+
+.theme-basic .ui-dialog.emuos-window .ui-dialog-titlebar .ui-dialog-titlebar-close:hover {
+	background-color: #d93025;
+}
+
+/* (two classes on the icon: the taskbar writes a rule of its own for the buttons of the top window, with one class less) */
+.theme-basic .ui-dialog.emuos-window.emuos-window-top .ui-dialog-titlebar .ui-button .ui-button-icon.ui-icon,
+.theme-basic .ui-dialog.emuos-window .ui-dialog-titlebar .ui-dialog-titlebar-close:hover .ui-button-icon.ui-icon {
+	background-image: url(../../../../images/libraries/jquery-ui-1.13.2/base/ui-icons_ffffff_256x240.png);
+}
+
+/* the program's icon, level with the caption */
+.theme-basic .emuos-window .ui-dialog-titlebar .emuos-window-icon {
+	top: calc(50% - 8px);
+	left: 7px;
+}
+
+.theme-basic .ui-dialog.emuos-window .ui-dialog-titlebar.emuos-window-titlebar-icon {
+	padding-left: 30px;
+}
+
+/* a folder window fills its frame, as under the other themes: jQuery UI leaves a margin of its own round the content of a dialog */
+.theme-basic .emuos-window .emuos-window-content:has(> .emuos-folder-window) {
+	padding: 0;
+}
+
+/* The menus: the right-click menus, the menus of a folder window and the list of the windows of a taskbar button look like the Start menu */
+
+html.theme-basic .ui-contextmenu.ui-menu,
+/* (named too, as desktop-context-menu.css asks for its own font size with as many classes) */
+html.theme-basic .ui-contextmenu.emuos-desktop-context-menu.ui-menu,
+html.theme-basic .ui-contextmenu .ui-menu,
+html.theme-basic .emuos-folder-menu.ui-menu,
+html.theme-basic .emuos-folder-menu .ui-menu,
+html.theme-basic .emuos-taskbar .emuos-taskbar-window-group-menu {
+	--folder-button-face: #fff;
+	--folder-button-hilight: #fff;
+	--folder-button-shadow: var(--basic-faint);
+	--folder-button-text: var(--basic-ink);
+	--folder-hilight: var(--basic-hover);
+	--folder-hilight-text: var(--basic-ink);
+	padding: 5px;
+	font-family: var(--basic-font);
+	font-size: 13px;
+	color: var(--basic-ink);
+	background: #fff;
+	border: 1px solid var(--basic-line);
+	border-radius: 10px;
+	box-shadow: var(--basic-shadow);
+}
+
+html.theme-basic .ui-contextmenu.ui-menu .ui-menu-item,
+html.theme-basic .emuos-folder-menu.ui-menu .ui-menu-item {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	font-size: 13px;
+}
+
+html.theme-basic .ui-contextmenu.ui-menu .ui-menu-item-wrapper,
+html.theme-basic .emuos-folder-menu.ui-menu .ui-menu-item-wrapper {
+	padding-top: 5px;
+	padding-bottom: 5px;
+	padding-left: 6px;
+	padding-right: 10px;
+	border-radius: 6px;
+}
+
+/* room between the mark or icon of an item and its name */
+html.theme-basic .emuos-folder-menu.ui-menu .emuos-folder-menu-checkbox-area {
+	margin-right: 7px;
+}
+
+html.theme-basic .ui-contextmenu.ui-menu .ui-menu-item.ui-state-focus,
+html.theme-basic .ui-contextmenu.ui-menu .ui-menu-item-wrapper.ui-state-active,
+html.theme-basic .emuos-folder-menu.ui-menu .ui-menu-item.ui-state-focus,
+html.theme-basic .emuos-folder-menu.ui-menu .ui-menu-item-wrapper.ui-state-active {
+	margin: 0;
+	border: 0;
+	background: var(--basic-hover);
+	color: var(--basic-ink);
+}
+
+html.theme-basic .ui-contextmenu.ui-menu .ui-menu-item.ui-state-focus,
+html.theme-basic .emuos-folder-menu.ui-menu .ui-menu-item.ui-state-focus {
+	padding: 0;
+}
+
+html.theme-basic .ui-contextmenu.ui-menu .ui-menu-divider,
+html.theme-basic .emuos-folder-menu.ui-menu .ui-menu-divider {
+	margin: 5px 8px;
+	border: 0 solid var(--basic-line);
+	border-top-width: 1px;
+}
+
+/* the check mark sits on the baseline of Segoe UI at this size: lower than folder-explorer.css puts it for the pixel font */
+.theme-basic .emuos-folder-menu-checkable[aria-checked="true"] .emuos-folder-menu-checkbox-area::after {
+	-webkit-mask-position: center 1px;
+	mask-position: center 1px;
+}
+
+/* and the icons (Refresh, Set Custom Wallpaper) are level with the capitals without the two pixels that file lifts them by */
+.theme-basic .emuos-folder-menu .ui-menu-item-wrapper .ui-icon:not(.ui-icon-check):not(.ui-menu-icon) {
+	top: 0;
+	bottom: 0;
+}
+
+/* jQuery UI draws the arrows and icons of the item under the pointer in white: on the pale highlight they would be lost */
+.theme-basic .ui-menu .ui-state-active .ui-icon,
+.theme-basic .ui-menu .ui-state-focus .ui-icon {
+	background-image: url(../../../../images/libraries/jquery-ui-1.13.2/base/ui-icons_444444_256x240.png);
+}
+
+/* The folder windows: the colours that folder-explorer.css asks for, and no bevels */
+
+.theme-basic .emuos-folder-window {
+	--folder-button-face: var(--basic-chrome);
+	--folder-button-hilight: var(--basic-chrome);
+	--folder-button-shadow: var(--basic-line);
+	--folder-button-text: var(--basic-ink);
+	--folder-hilight: var(--basic-accent);
+	--folder-hilight-text: #fff;
+	font-family: var(--basic-font);
+	font-size: 12px;
+}
+
+.theme-basic .emuos-folder-toolbars {
+	margin: 0;
+	padding: 2px 4px;
+	border-width: 0 0 1px;
+	box-shadow: none;
+}
+
+.theme-basic .emuos-folder-toolbar-row + .emuos-folder-toolbar-row {
+	border-top-color: var(--basic-line);
+	box-shadow: none;
+}
+
+.theme-basic .emuos-folder-drag-handle::before {
+	border: 0;
+}
+
+.theme-basic .emuos-folder-window .emuos-folder-menubar-item,
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-button,
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-dropdown {
+	border-color: transparent;
+	border-radius: 6px;
+}
+
+.theme-basic .emuos-folder-window .emuos-folder-menubar-item:hover,
+.theme-basic .emuos-folder-window .emuos-folder-menubar-item.ui-state-active,
+.theme-basic .emuos-folder-window .emuos-folder-menubar-item.ui-state-hover,
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-button:hover:not(.is-disabled),
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-dropdown:hover:not(.is-disabled),
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-compound:hover:not(:active) .emuos-folder-toolbar-button:not(.is-disabled),
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-compound:hover:not(:active) .emuos-folder-toolbar-dropdown:not(.is-disabled) {
+	border-color: transparent;
+	background: var(--basic-hover);
+}
+
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-button:active:not(.is-disabled),
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-dropdown:active:not(.is-disabled) {
+	border-color: transparent;
+	background: var(--basic-on);
+}
+
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-button.is-disabled,
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-dropdown.is-disabled {
+	color: var(--basic-faint);
+	text-shadow: none;
+}
+
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-dropdown.is-disabled .emuos-folder-toolbar-dropdown-icon {
+	filter: saturate(0%) opacity(40%);
+}
+
+.theme-basic .emuos-folder-toolbar-sep {
+	border-left-color: var(--basic-line);
+	border-right: 0;
+}
+
+.theme-basic .emuos-folder-address-compound {
+	background: #fff;
+	border: 1px solid var(--basic-line);
+	border-radius: 6px;
+	box-shadow: none;
+}
+
+.theme-basic .emuos-folder-address-dropdown {
+	background: transparent;
+	border-color: transparent;
+	border-radius: 5px;
+}
+
+.theme-basic .emuos-folder-main {
+	margin: 0;
+}
+
+.theme-basic .emuos-folder-main.emuos-inset-deep {
+	border-style: solid;
+	border-width: 0 0 1px;
+	border-image: none;
+	border-color: var(--basic-line);
+}
+
+.theme-basic .emuos-folder-status-left,
+.theme-basic .emuos-folder-status-middle,
+.theme-basic .emuos-folder-status-right {
+	border: 0;
+	box-shadow: none;
+	color: var(--basic-mute);
+}
+
+/* The toolbar: line icons in place of the pictures of Windows 9x, which folder-explorer.css takes from one sprite, also for the button under the pointer */
+.theme-basic .emuos-folder-toolbar-button {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h6l2 2.5h10V19H3z'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-back {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-forward {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-up {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20V5M6 11l6-6 6 6'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-cut {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM6 14a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 9l12 8M8 15L20 7'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-copy {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 9h11v11H9zM5 15H4V4h11v1'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-paste {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v4H9zM8 5H5v16h14V5h-3M9 12h6M9 16h6'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-undo {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6L4 11l5 5M4 11h10a6 6 0 0 1 6 6v1'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-delete {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-properties {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 11v5M12 8h.01'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-btn-views {
+	--basic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h6v6H4zM14 5h6v6h-6zM4 14h6v5H4zM14 14h6v5h-6z'/%3E%3C/svg%3E");
+}
+
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-buttons .emuos-folder-toolbar-button .emuos-folder-toolbar-icon {
+	background-image: none;
+	background-color: var(--basic-ink);
+	-webkit-mask: var(--basic-icon) center / 19px 19px no-repeat;
+	mask: var(--basic-icon) center / 19px 19px no-repeat;
+}
+
+.theme-basic .emuos-folder-window .emuos-folder-toolbar-buttons .emuos-folder-toolbar-button.is-disabled .emuos-folder-toolbar-icon {
+	background-color: var(--basic-faint);
+	filter: none;
+}
+
+/* The panel at the side: no clouds, no rainbow line, no Verdana of the web view of Windows 98 */
+.theme-basic .emuos-folder-sidebar {
+	background-color: var(--basic-chrome);
+	background-image: none;
+	border-right: 1px solid var(--basic-line);
+}
+
+.theme-basic .emuos-folder-sidebar-title {
+	font-family: var(--basic-font);
+	font-size: 17px;
+	font-weight: 600;
+	color: var(--basic-ink);
+}
+
+.theme-basic .emuos-folder-sidebar-divider {
+	background: var(--basic-line);
+}
+
+.theme-basic .emuos-folder-sidebar-prompt,
+.theme-basic .emuos-folder-sidebar-description,
+.theme-basic .emuos-folder-sidebar-info {
+	font-family: var(--basic-font);
+	font-size: 12px;
+	line-height: 17px;
+	color: var(--basic-mute);
+}
+
+.theme-basic .emuos-folder-sidebar-description a,
+.theme-basic .emuos-folder-sidebar-info a {
+	color: var(--basic-accent);
+}
+
+/* the status bar: one even strip, and a line icon in place of the computer of Windows */
+.theme-basic .emuos-folder-window .emuos-folder-status {
+	background: var(--basic-chrome);
+	border-top-color: var(--basic-line);
+}
+
+.theme-basic .emuos-folder-window .emuos-folder-status > div {
+	background: transparent;
+}
+.theme-basic .emuos-folder-status-right-icon {
+	display: none;
+}
+
+.theme-basic .emuos-folder-status-right::before {
+	content: "";
+	flex: 0 0 14px;
+	width: 14px;
+	height: 14px;
+	background: var(--basic-mute);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v11H3zM9 20h6M12 16v4'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v11H3zM9 20h6M12 16v4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Tooltips, and the words beside the Start button */
+.theme-basic [data-title]:after {
+	background-color: var(--basic-ink);
+	color: #fff;
+	border: 0;
+	border-radius: 6px;
+	padding: 5px 9px;
+	font-family: var(--basic-font);
+	font-size: 12px;
+	box-shadow: 0 4px 12px rgba(15, 40, 70, .25);
+}
+
+.theme-basic .emuos-taskbar-begin-hint {
+	font-family: var(--basic-font);
+}

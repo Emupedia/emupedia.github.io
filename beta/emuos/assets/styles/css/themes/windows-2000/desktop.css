@@ -5,9 +5,11 @@
 	background-position: center;
 }
 
-/* Look and feel mode on: the desktop of a new Windows 2000, plain blue */
+/* Look and feel mode on: the wallpaper of a pre-release of Windows 2000, held by its top right corner, where its logo is: a screen of another shape cuts the picture at the bottom or the left */
 .theme-windows-2000.lookandfeel-on .emuos-desktop {
-	background-image: none;
+	background-image: url(../../../../images/themes/wallpapers/windows-2000/windows-2000.png);
+	background-position: top right;
+	background-size: cover;
 }
 
 .theme-windows-2000 .emuos-desktop-icon {

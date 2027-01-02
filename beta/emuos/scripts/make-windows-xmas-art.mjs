@@ -7,6 +7,7 @@
 //                                                                             every side so that the card stays in the middle, to hold the hat)
 //   assets/images/themes/wallpapers/windows-98/windows-98-remastered-xmas-1920x1080.png   the hat rests on the 98 of the logotype
 //   assets/images/themes/wallpapers/windows-me/windows-me-remastered-xmas-1920x1080.png   the hat is on the flag in the green frame
+//   assets/images/themes/wallpapers/windows-2000/windows-2000-xmas.png        the hat is on the flag in the orange frame
 //   assets/images/themes/icons/windows-9x/start-xmas.png                       the flag of the Start button, 16 px
 //   assets/images/themes/windows-xp/start-word-xmas.png, windows-7/orb-100-pm-xmas.png, windows-vista/orb-*-xmas.png   the Start buttons of XP, Vista and 7
 //   assets/images/logos/windows/windows-<...>-xmas.svg                         the logos of the About dialog of 3.1 to 98, Me and XP to 7 (not of Windows 8, 10 and 11, see LATER)
@@ -103,7 +104,9 @@ export const PICTURES = [
 	// higher than in the drawing, so that as much of the 98 shows as on the EmuOS wallpaper: the hat hides about 4 percent of the pixels of the 98 on both (the digits differ in shape, so the same
 	// distance from their tops would hide a different share: 8 percent here at the drawn place))
 	{ file: 'themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png', hat: { x: 1774, y: 823, w: 217.4 }, turn: -16, rgb: true },
-	{ file: 'themes/wallpapers/windows-me/windows-me-remastered-1920x1080.png', flag: [1422, 812, 1562, 910], turn: LEANING }
+	{ file: 'themes/wallpapers/windows-me/windows-me-remastered-1920x1080.png', flag: [1422, 812, 1562, 910], turn: LEANING },
+	// (the wallpaper of Windows 2000 has the flag of Me again, 16 px high: the hat of the card is carried onto its four panes, as on the boot screens)
+	{ file: 'themes/wallpapers/windows-2000/windows-2000.png', ...onCard([[921.3, 50.1], [929.9, 51.9], [918.1, 61.2], [926.7, 63]]) }
 ];
 // the Start button is 16 px: the flag stays as it is and the hat, as big as the corner allows, is over its top right corner
 export const START_HAT = { x: 11.5, y: 3.5, w: 9, turn: LEANING };

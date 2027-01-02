@@ -102,6 +102,31 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 		assert.doesNotMatch(on, /emuos-98-remastered/);
 	});
 
+	await t.test('wallpaper: Windows 2000 has the EmuOS logo on blue with the mode off and the Windows 2000 Professional picture with it on, held by its top right corner, where its logo is, so that a wide screen does not cut the logo off', async () => {
+		const wall = "(function () { var style = getComputedStyle($('.emuos-desktop')[0]); return [style.backgroundImage, style.backgroundPosition, style.backgroundSize, style.backgroundColor]; }())";
+		const [offImage, offPosition] = await themed(page, 'windows-2000', false, wall);
+		const [image, position, size, colour] = await themed(page, 'windows-2000', true, wall);
+
+		assert.match(offImage, /wallpapers\/windows-3x\/emuos-logo\.png/);
+		assert.equal(offPosition, '50% 50%');
+		assert.match(image, /wallpapers\/windows-2000\/windows-2000\.png/);
+		assert.deepEqual([position, size, colour], ['100% 0%', 'cover', 'rgb(58, 110, 165)']);
+	});
+
+	await t.test('wallpaper: Windows XP has a photograph of a green hill with the mode off, EmuOS\'s answer to Bliss, with no logo on it as Bliss has none, also at Christmas; and Bliss with the mode on', async () => {
+		const wall = "getComputedStyle($('.emuos-desktop')[0]).backgroundImage";
+
+		for (const extra of ['', ' emuos-xmas-logo']) {
+			const off = await themed(page, 'windows-xp', false, wall, extra);
+
+			assert.match(off, /wallpapers\/windows-xp\/emuos-scotland\.jpg/);
+			assert.doesNotMatch(off, /emupedia-logo/, 'no logo' + extra);
+		}
+
+		assert.match(await themed(page, 'windows-xp', true, wall), /wallpapers\/windows-xp\/bliss\.jpg/);
+		assert.doesNotMatch(await themed(page, 'windows-xp', true, wall), /scotland/);
+	});
+
 	await t.test('boot screens: the overlay and the background of each theme, EmuOS\'s with the mode off and Windows\' with it on', async () => {
 		const expected = {
 			'windows-95': { off: { behind: /boot\/windows-95\/background\.png/, over: /boot\/emuos-95\/emuos-95-transparent\.png/ }, on: { behind: /boot\/windows-95\/background\.png/, over: /boot\/windows-95\/windows-95-transparent\.png/ } },
@@ -229,11 +254,11 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 		}
 	});
 
-	await t.test('wallpapers: the Christmas ones of Windows 3.1, 98 and Me with the mode off, the Windows ones with the hat with it on (Windows 95 has clouds, no logo)', async () => {
+	await t.test('wallpapers: the Christmas ones of Windows 3.1, 98, Me and 2000 with the mode off, the Windows ones with the hat with it on (Windows 95 has clouds, no logo)', async () => {
 		const wall = "getComputedStyle($('.emuos-desktop')[0]).backgroundImage";
-		const expected = { 'windows-3': /wallpapers\/windows-3x\/emuos-logo-xmas\.png/, 'windows-98': /wallpapers\/windows-98\/emuos-98-remastered-xmas-1920x1080\.png/, 'windows-me': /wallpapers\/windows-me\/emuos-me-remastered-xmas-1920x1080\.png/ };
+		const expected = { 'windows-3': /wallpapers\/windows-3x\/emuos-logo-xmas\.png/, 'windows-98': /wallpapers\/windows-98\/emuos-98-remastered-xmas-1920x1080\.png/, 'windows-me': /wallpapers\/windows-me\/emuos-me-remastered-xmas-1920x1080\.png/, 'windows-2000': /wallpapers\/windows-3x\/emuos-logo-xmas\.png/ };
 
-		const windows = { 'windows-3': /wallpapers\/windows-3x\/winlogo-xmas\.svg/, 'windows-98': /wallpapers\/windows-98\/windows-98-remastered-xmas-1920x1080\.png/, 'windows-me': /wallpapers\/windows-me\/windows-me-remastered-xmas-1920x1080\.png/ };
+		const windows = { 'windows-3': /wallpapers\/windows-3x\/winlogo-xmas\.svg/, 'windows-98': /wallpapers\/windows-98\/windows-98-remastered-xmas-1920x1080\.png/, 'windows-me': /wallpapers\/windows-me\/windows-me-remastered-xmas-1920x1080\.png/, 'windows-2000': /wallpapers\/windows-2000\/windows-2000-xmas\.png/ };
 
 		for (const [theme, pattern] of Object.entries(expected)) {
 			assert.match(note(await themed(page, theme, false, wall, XMAS)), pattern, theme);
@@ -247,7 +272,7 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 		assert.doesNotMatch(await themed(page, 'windows-95', true, wall, XMAS), /xmas/, 'the clouds of Windows 95 have no logo to put a hat on');
 	});
 
-	await t.test('Windows XP, Vista and 7 at Christmas: the hat on their Start buttons, and the Emupedia logo with the hat on their desktops with the mode off', async () => {
+	await t.test('Windows XP, Vista and 7 at Christmas: the hat on their Start buttons, and with the mode off the Emupedia logo with the hat on the desktops of Vista and 7 (XP has a plain photograph)', async () => {
 		const button = "getComputedStyle(document.querySelector('.emuos-taskbar-start-button'), '::before').backgroundImage";
 		const wall = "getComputedStyle($('.emuos-desktop')[0]).backgroundImage";
 
@@ -255,7 +280,12 @@ test('the Christmas logo: with emuos-xmas-logo the boot screens, wallpapers, Sta
 			assert.match(note(await themed(page, theme, false, button, XMAS)), /icons\/emuos\/start-xmas\.png/, theme + ', mode off');
 			assert.match(note(await themed(page, theme, true, button, XMAS)), windows, theme + ', mode on');
 			assert.doesNotMatch(await themed(page, theme, true, button), /xmas/, theme + ', without the class');
-			assert.match(note(await themed(page, theme, false, wall, XMAS)), /emupedia-logo-xmas\.svg/, theme + ', desktop, mode off');
+
+			if (theme === 'windows-xp') {
+				assert.doesNotMatch(note(await themed(page, theme, false, wall, XMAS)), /emupedia-logo/, theme + ', desktop, mode off: a photograph has no logo');
+			} else {
+				assert.match(note(await themed(page, theme, false, wall, XMAS)), /emupedia-logo-xmas\.svg/, theme + ', desktop, mode off');
+			}
 		}
 	});
 

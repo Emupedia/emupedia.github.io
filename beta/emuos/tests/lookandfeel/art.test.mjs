@@ -206,7 +206,30 @@ test('the icons of Windows Vista and 7: Windows\' own drawings of 16, 32, 48 and
 	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /github\.com\/Emupedia\/emupedia-resources/);
 });
 
-test('every folder of the catalog has an icon of Windows XP, and of Vista and 7: none stays a Windows 98 folder under those themes', () => {
+// Basic is EmuOS's own look: its folders are flat ones drawn for it (scripts/make-flat-icons.mjs), so that none of Windows' folders is left on it.
+test('the flat folders of the Basic theme: one vector drawing for each kind of folder, the gray one without colour, Emupedia TV with the logo on its screen', () => {
+	const dir = path.join(emuos, 'assets/images/icons/flat');
+	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
+	const set = catalog.iconThemes.flat || {};
+
+	assert.deepEqual(Object.keys(set).map((icon) => icon.split('/').pop()).sort(), ['emupedia-tv', 'folder', 'folder-gray', 'folder-open', 'recent-updates']);
+
+	for (const icon of Object.values(set)) {
+		assert.match(fs.readFileSync(path.join(emuos, icon + '.svg'), 'utf8'), /^<svg [^>]*viewBox="0 0 48 48"/, icon);
+		assert.equal(catalog.iconFormats[icon], 'svg', icon + ' is asked for as svg');
+	}
+
+	const colours = [...fs.readFileSync(path.join(dir, 'folder-gray.svg'), 'utf8').matchAll(/fill="#([0-9a-f]{6})"/g)].map(([, hex]) => [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16)));
+
+	assert.ok(colours.length >= 2 && colours.every((rgb) => Math.max(...rgb) - Math.min(...rgb) <= 40), 'gray: ' + JSON.stringify(colours));
+
+	const logo = fs.readFileSync(path.join(emuos, 'assets/images/logos/emupedia/emupedia-logo-128.png')).toString('base64');
+
+	assert.ok(fs.readFileSync(path.join(dir, 'emupedia-tv.svg'), 'utf8').includes('href="data:image/png;base64,' + logo + '"'), 'the logo of Emupedia on its screen');
+	assert.match(fs.readFileSync(path.join(dir, 'SOURCES.md'), 'utf8'), /make-flat-icons\.mjs/);
+});
+
+test('every folder of the catalog has an icon of Windows XP, of Vista and 7, and a flat one for Basic: none stays a Windows 98 folder under those themes', () => {
 	const catalog = JSON.parse(fs.readFileSync(path.join(emuos, 'assets/data/desktop.json'), 'utf8'));
 	const folders = new Set();
 	const walk = (value) => {
@@ -224,6 +247,7 @@ test('every folder of the catalog has an icon of Windows XP, and of Vista and 7:
 	assert.ok(folders.size >= 4, 'found ' + folders.size);
 	assert.deepEqual([...folders].filter((icon) => !catalog.iconThemes.xp[icon]), []);
 	assert.deepEqual([...folders].filter((icon) => !catalog.iconThemes.aero[icon]), []);
+	assert.deepEqual([...folders].filter((icon) => !(catalog.iconThemes.flat || {})[icon]), []);
 });
 
 test('the remastered boot screens of Windows 2000 and XP: 1680x1050 like those of 95 to Me, in both modes and with the hat, with an empty place for the bar that the page draws', () => {
@@ -3043,7 +3067,8 @@ const WINDOWS_TWINS = [
 	['themes/boot/windows-2000/windows-2000-remastered.png', [990, 140, 1180, 320], 6000],
 	['themes/boot/windows-xp/windows-xp-remastered.png', [885, 285, 1065, 455], 4000],
 	['themes/wallpapers/windows-98/windows-98-remastered-1920x1080.png', [1650, 730, 1910, 925], 5200],
-	['themes/wallpapers/windows-me/windows-me-remastered-1920x1080.png', [1485, 745, 1615, 865], 1200]
+	['themes/wallpapers/windows-me/windows-me-remastered-1920x1080.png', [1485, 745, 1615, 865], 1200],
+	['themes/wallpapers/windows-2000/windows-2000.png', [918, 26, 958, 62], 100]
 ];
 
 test('the Windows art has twins with the Santa hat on the logo: the same picture (with a clear margin round it where the hat needs room) but for the hat, which lies up and to the right of the flag', () => {

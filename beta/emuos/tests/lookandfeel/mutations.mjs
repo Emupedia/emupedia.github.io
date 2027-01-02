@@ -106,7 +106,7 @@ export const mutations = [
 
 	// where the marks and icons sit against the letters (menu.ui.test.mjs measures pixels, on one page that is put under each theme in turn)
 	{ name: 'centring: the check mark and the dot sit two pixels high', file: 'assets/styles/css/themes/basic/folder-explorer.css', find: 'mask-position: center -1px;', replace: 'mask-position: center -3px;', all: true, tests: ['menus'], expect: ['windows-95', 'windows-me'] },
-	{ name: 'centring: the icons are not lifted', file: 'assets/styles/css/themes/basic/folder-explorer.css', find: '\ttop: -2px;\n\tbottom: 2px;', replace: '\ttop: 0;\n\tbottom: 0;', tests: ['menus'], expect: ['basic', 'windows-95', 'windows-me'] },
+	{ name: 'centring: the icons are not lifted', file: 'assets/styles/css/themes/basic/folder-explorer.css', find: '\ttop: -2px;\n\tbottom: 2px;', replace: '\ttop: 0;\n\tbottom: 0;', tests: ['menus'], expect: ['windows-95', 'windows-me'] },
 
 	// the seasonal rules (seasons.js, seasons.test.mjs) and what the page shows (seasonal.ui.test.mjs)
 	{ name: 'seasons: Halloween starts a day late', file: 'assets/js/seasons.js', find: 'month === 10 && day >= 29', replace: 'month === 10 && day >= 30', tests: ['seasons'], expect: ['Halloween'] },

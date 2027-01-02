@@ -9,11 +9,13 @@ frames. The pictures are Microsoft's artwork; Bevel95's GPL licence does not cov
 | `windows-xp/` | Luna (blue): taskbar, Start button and its word, task buttons, notification area, captions, caption buttons, scroll bar, Start menu |
 | `windows-vista/` | Vista Basic: taskbar, Start orb, task buttons, window frame, close button, Start menu |
 | `windows-7/` | Aero: Start orb, task buttons, caption buttons and their glow, Start menu |
+| `wallpapers/windows-2000/windows-2000.png` | the wallpaper of a pre-release of Windows 2000 Professional (build 1965), 1024x768, unchanged; its Christmas twin gets the hat from `scripts/make-windows-xmas-art.mjs` |
+| `wallpapers/windows-xp/emuos-scotland.jpg` | the XP theme's wallpaper with Look and feel mode off, not from Windows: a photograph ("Scotland Bliss") by windowsaesthetics on DeviantArt, 1920x1200, with its camera data removed |
 | `wallpapers/windows-xp/bliss.jpg` | the Windows XP wallpaper (Bliss), a 4K remaster from [Emupedia's wallpapers](https://github.com/Emupedia/wallpapers) (`docs/images/wallpapers/windows`), 3840x2160 |
 
 `windows-xp/toolbar/` is Explorer's toolbar, shrunk by `scripts/make-xp-icons.mjs` from the redraws of the Windows XP High Resolution Icon Pack by March Mountain Productions, each at twice the size it is shown at; `windows-xp/menu-right-icons.png`, the small icons of the Start menu's right column, is made the same way. They are redraws of Microsoft's artwork.
 
-Drawn for EmuOS, not from Windows: `wallpapers/windows-xp/emuos-hills.svg`, `wallpapers/windows-vista/aurora.svg`, `wallpapers/windows-7/emuos-blue.svg` and
+Drawn for EmuOS, not from Windows: `wallpapers/windows-vista/aurora.svg`, `wallpapers/windows-7/emuos-blue.svg` and
 `emuos/start-2000.png` (`scripts/make-emuos-theme-art.mjs`). The numbers and colours of the themes (sizes, places, gradients) are Bevel95's.
 
 The boot screens of 2000 and XP (`boot/windows-2000`, `boot/windows-xp` and their EmuOS twins) are drawn again at 1680x1050 by `scripts/make-boot-remasters.mjs`, after the screens of those Windows (the

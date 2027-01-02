@@ -32,9 +32,9 @@
 
 	// The themes, in the order of the Themes menu. start: the Start menu of the theme: 'classic' (one column, Windows 98 and Me), '95' and '2000' (the same with the
 	// items of that Windows), 'xp', 'vista' or '7' (two columns); Basic and Windows 3.1 keep the classic one. icons: a window shows the icon of its program in the title bar
-	// (Windows 3.1 had none). iconSet: the theme draws the icons of that set of the catalog's iconThemes.
+	// (Windows 3.1 had none). 'basic' is the classic one without Windows Update: Basic is not a Windows. iconSet: the theme draws the icons of that set of the catalog's iconThemes.
 	var THEMES = [
-		{ id: 'basic', title: 'Basic', start: 'classic', icons: true },
+		{ id: 'basic', title: 'Basic', start: 'basic', icons: true, iconSet: 'flat' },
 		{ id: 'windows-3', title: 'Windows 3.1', start: 'classic', icons: false },
 		{ id: 'windows-95', title: 'Windows 95', start: '95', icons: true, iconSet: 'classic' },
 		{ id: 'windows-98', title: 'Windows 98', start: 'classic', icons: true, iconSet: 'classic' },
@@ -931,6 +931,13 @@
 			open: function(event, ui) {
 				self._decorateDesktopContextMenu(ui.menu);
 				ui.menu.width(ui.menu.outerWidth());
+
+				// the menu was placed before this made it wider (by its padding and border): keep it on the screen
+				var over = ui.menu[0].getBoundingClientRect().right - document.documentElement.clientWidth;
+
+				if (over > 0) {
+					ui.menu.css('left', parseFloat(ui.menu.css('left')) - Math.ceil(over) + 'px');
+				}
 			},
 			select: function(e, ui) {
 					if (typeof ui.cmd === 'string' && ui.cmd.indexOf('lookandfeel-') === 0) {
@@ -4513,9 +4520,9 @@
 
 	EmuOS.prototype._getWin9xStartMenuItems = function(kind) {
 		// Windows 2000 had no Favorites and no Log Off on its Start menu unless they were asked for, and called Find "Search"; Windows 95 had neither of the two,
-		// and no Windows Update (they came with Internet Explorer 4 and Windows 98)
+		// and no Windows Update (they came with Internet Explorer 4 and Windows 98). Basic, EmuOS's own look, has no Windows to update
 		var win2000 = kind === '2000';
-		var without = { '95': ['update', 'favorites', 'logoff'], '2000': ['favorites', 'logoff'] }[kind] || [];
+		var without = { '95': ['update', 'favorites', 'logoff'], '2000': ['favorites', 'logoff'], 'basic': ['update'] }[kind] || [];
 		var items = [{
 			name: this._startMenuUpdateName(),
 			icon: 'update',

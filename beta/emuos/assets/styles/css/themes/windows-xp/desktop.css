@@ -1,12 +1,13 @@
 /* Windows XP (Luna blue). Numbers and colours: Bevel95 (github.com/madkmedia/Bevel95), core/src/luna.rs, xp.rs and theme.rs. */
 
-/* Look and feel mode off: hills of EmuOS's own drawing with its logo; with the mode on (class lookandfeel-on on the html element) the wallpaper of Windows XP */
+/* Look and feel mode off: EmuOS's answer to Bliss, a photograph of a green hill in Scotland, with no logo on it as Bliss has none; with the mode on (class lookandfeel-on on the html
+   element) the wallpaper of Windows XP */
 .theme-windows-xp .emuos-desktop {
 	background-color: #004e98;
-	background-image: url(../../../../images/logos/emupedia/emupedia-logo.svg), url(../../../../images/themes/wallpapers/windows-xp/emuos-hills.svg);
-	background-repeat: no-repeat, no-repeat;
-	background-position: center 40%, center;
-	background-size: auto 30%, cover;
+	background-image: url(../../../../images/themes/wallpapers/windows-xp/emuos-scotland.jpg);
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: cover;
 }
 
 .theme-windows-xp.lookandfeel-on .emuos-desktop {

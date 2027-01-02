@@ -70,6 +70,13 @@
 			"assets/images/icons/desktop/notepad": "assets/images/icons/aero/notepad",
 			"assets/images/icons/desktop/paint": "assets/images/icons/aero/paint",
 			"assets/images/themes/icons/windows-9x/my-computer": "assets/images/icons/aero/computer"
+		},
+		"flat": {
+			"assets/images/icons/desktop/folder": "assets/images/icons/flat/folder",
+			"assets/images/icons/desktop/folder-open": "assets/images/icons/flat/folder-open",
+			"assets/images/icons/desktop/folder-gray": "assets/images/icons/flat/folder-gray",
+			"assets/images/icons/desktop/recent-updates": "assets/images/icons/flat/recent-updates",
+			"assets/images/icons/desktop/emupedia-tv": "assets/images/icons/flat/emupedia-tv"
 		}
 	},
 	"iconFormats": {
@@ -111,6 +118,11 @@
 		"assets/images/icons/desktop/starcraft-128": "png",
 		"assets/images/icons/desktop/starcraft-256": "png",
 		"assets/images/icons/desktop/starcraft-64": "png",
+		"assets/images/icons/flat/emupedia-tv": "svg",
+		"assets/images/icons/flat/folder": "svg",
+		"assets/images/icons/flat/folder-gray": "svg",
+		"assets/images/icons/flat/folder-open": "svg",
+		"assets/images/icons/flat/recent-updates": "svg",
 		"assets/images/icons/lookandfeel/acrobat/2006": "svg",
 		"assets/images/icons/lookandfeel/acrobat/2015": "svg",
 		"assets/images/icons/lookandfeel/acrobat/2020": "svg",

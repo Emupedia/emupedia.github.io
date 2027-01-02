@@ -59,6 +59,10 @@
 	background-image: url(../../../../../images/themes/wallpapers/windows-me/windows-me-remastered-xmas-1920x1080.png);
 }
 
+.theme-windows-2000.emuos-xmas-logo.lookandfeel-on .emuos-desktop {
+	background-image: url(../../../../../images/themes/wallpapers/windows-2000/windows-2000-xmas.png);
+}
+
 /* the Start button */
 .theme-windows-3.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
 .theme-windows-95.emuos-xmas-logo.lookandfeel-on .emuos-taskbar .ui-button.emuos-taskbar-start-button .ui-button-icon,
@@ -68,11 +72,8 @@
 	background-image: url(../../../../../images/themes/icons/windows-9x/start-xmas.png);
 }
 
-/* Windows XP, Vista and 7: the logo on their desktops and their Start buttons (themes/windows-*). The layers under the logo are those of the plain rules. */
-.theme-windows-xp.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
-	background-image: url(../../../../../images/logos/emupedia/emupedia-logo-xmas.svg), url(../../../../../images/themes/wallpapers/windows-xp/emuos-hills.svg);
-}
-
+/* Windows Vista and 7: the logo on their desktops, and XP, Vista and 7: their Start buttons (themes/windows-*). The layers under the logo are those of the plain rules. XP's desktop is a
+   photograph with no logo. */
 .theme-windows-vista.emuos-xmas-logo:not(.lookandfeel-on) .emuos-desktop {
 	background-image: url(../../../../../images/logos/emupedia/emupedia-logo-xmas.svg), url(../../../../../images/themes/wallpapers/windows-vista/aurora.svg);
 }

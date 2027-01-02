@@ -304,9 +304,11 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 
 			const shown = await icons();
 
-			assert.match(shown.desktop, /icons\/desktop\/folder\.ico/, title + ', the desktop');
+			// (Basic draws flat folders of its own, Windows 2000 the plain ones)
+			assert.match(shown.desktop, title === 'Basic' ? /icons\/flat\/folder\.svg/ : /icons\/desktop\/folder\.ico/, title + ', the desktop');
 			assert.match(shown.computer, /my-computer\.ico/, title + ', the status bar');
-			assert.deepEqual([...new Set(shown.toolbar)], ['browse-ui-icons-grayscale.png'], title + ', the toolbar');
+			// (Basic has line icons of its own there, drawn by themes/basic/look.css: no picture)
+			assert.deepEqual([...new Set(shown.toolbar)], [title === 'Basic' ? 'none' : 'browse-ui-icons-grayscale.png'], title + ', the toolbar');
 			assert.doesNotMatch(shown.programs, /classic/, title + ', the Start menu');
 		}
 	});
@@ -458,5 +460,222 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 			['windows-vista', false, '"Start"'],
 			['windows-7', false, '"Start"']
 		], 'shown: ' + JSON.stringify(shown));
+	});
+});
+
+// Basic is EmuOS's own look (themes/basic/look.css): light and flat from the Start menu to the windows, nothing of it the bare jQuery UI one or the grey of Windows 9x.
+test('the Basic theme', async (t) => {
+	const page = await startPage({ catalog: 'start', storage: { theme: 'basic' } });
+
+	t.after(() => page.close());
+
+	// these properties of the first visible element of a jQuery selector (or of one of its ::before and ::after)
+	const style = (selector, properties, pseudo = null) => page.eval(`(function () {
+		var el = $(${JSON.stringify(selector)}).filter(':visible')[0];
+		var computed = el ? getComputedStyle(el, ${JSON.stringify(pseudo)}) : null;
+
+		return ${JSON.stringify(properties)}.map(function (property) { return computed ? computed[property] : 'no ' + ${JSON.stringify(selector)}; });
+	}())`);
+	const edges = "function (el) { var r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) }; }";
+	const white = ['rgb(255, 255, 255)', '10px', '13px'];
+
+	await t.test('the Start menu stands over the Start button, as wide as a menu and not as the screen, each item with an icon of its own', async () => {
+		// (the words beside the Start button go away with the first click, so they are looked at before)
+		assert.match(await page.eval("getComputedStyle($('.emuos-taskbar-begin-hint')[0]).fontFamily"), /^"?Segoe UI/);
+		await openStart(page);
+
+		const shown = await look(page);
+
+		assert.ok(shown.menu.w >= 240 && shown.menu.w <= 320 && shown.menu.left <= 12 && shown.menu.bottom <= shown.taskbar.top + 2 && shown.menu.top >= 0, 'the menu: ' + JSON.stringify(shown.menu));
+		assert.ok(shown.items.every((item) => item.h >= 28 && item.right <= shown.menu.right), 'roomy rows inside it: ' + JSON.stringify(shown.items));
+
+		const icons = await page.eval("$('ul[data-menu-type=start]').first().children('li[data-start-icon]').map(function () { return getComputedStyle($(this).children('.ui-menu-item-wrapper')[0], '::before').maskImage; }).get()");
+
+		assert.ok(icons.length >= 8 && icons.every((icon) => icon.startsWith('url(')), 'every item has an icon: ' + JSON.stringify(icons.map((icon) => icon.slice(0, 20))));
+		assert.equal(new Set(icons).size, icons.length, 'and no two the same');
+	});
+
+	await t.test('a submenu opens beside the Start menu, not over it', async () => {
+		const row = await page.eval("(function () { var r = $('ul[data-menu-type=start] > li[data-start-icon=programs]')[0].getBoundingClientRect(); return { x: Math.round(r.left + 60), y: Math.round(r.top + r.height / 2) }; }())");
+
+		await page.movePointer(row.x, row.y);
+		await page.waitFor("$('ul[data-menu-type=start] > li[data-start-icon=programs] > ul:visible').length === 1");
+		await page.settle();
+
+		const [menu, submenu] = await page.eval(`[$('ul[data-menu-type=start]')[0], $('ul[data-menu-type=start] > li[data-start-icon=programs] > ul')[0]].map(${edges})`);
+
+		assert.ok(submenu.left >= menu.right - 4, 'beside it: ' + JSON.stringify({ menu, submenu }));
+		assert.ok(submenu.top >= 0 && submenu.bottom <= 900, 'on the screen: ' + JSON.stringify(submenu));
+		// (the arrow jQuery UI puts on the item is gone once the submenu is open, so the theme draws its own)
+		assert.match(await page.eval("getComputedStyle($('ul[data-menu-type=start] > li[data-start-icon=programs] > .ui-menu-item-wrapper')[0], '::after').maskImage"), /^url\(/, 'the open item keeps its arrow');
+		await closeStart(page);
+	});
+
+	await t.test('the names under the desktop icons are in Segoe UI, not in the serif of the browser', async () => {
+		assert.match((await style('a.emuos-desktop-icon span', ['fontFamily']))[0], /^"?Segoe UI/);
+	});
+
+	await t.test('the version in the corner of the desktop stands clear of the taskbar, which is taller here than the 28 px it was placed for', async () => {
+		const [bottom, font, taskbar] = await page.eval("(function () { var corner = getComputedStyle(document.body, '::after'); return [parseFloat(corner.bottom), corner.fontFamily, $('.emuos-taskbar')[0].offsetHeight]; }())");
+
+		assert.ok(bottom >= taskbar, bottom + ' px from the bottom of the screen, over a taskbar ' + taskbar + ' px high');
+		assert.match(font, /^"?Segoe UI/);
+	});
+
+	await t.test('the Start button carries the Emupedia logo, with the Santa hat at Christmas', async () => {
+		const icon = async (xmas) => {
+			await page.run(`$('html').toggleClass('emuos-xmas-logo', ${xmas})`);
+
+			return (await style('.emuos-taskbar-start-button .ui-button-icon', ['backgroundImage']))[0];
+		};
+
+		assert.match(await icon(false), /logos\/emupedia\/emupedia-logo\.svg/);
+		assert.match(await icon(true), /logos\/emupedia\/emupedia-logo-xmas\.svg/);
+	});
+
+	await t.test('the buttons of the notification area are flat, of one height on one line, and the clock still opens the calendar', async () => {
+		const buttons = await page.eval("$('.emuos-taskbar-system-buttons-container > .ui-button:visible').map(function () { var r = this.getBoundingClientRect(); return { h: Math.round(r.height), top: Math.round(r.top), border: getComputedStyle(this).borderTopColor }; }).get()");
+
+		assert.ok(buttons.length >= 3, 'buttons: ' + buttons.length);
+		assert.equal(new Set(buttons.map((button) => button.h + ' at ' + button.top)).size, 1, JSON.stringify(buttons));
+		assert.ok(buttons.every((button) => button.border === 'rgba(0, 0, 0, 0)'), 'no boxes: ' + JSON.stringify(buttons));
+
+		await page.run("$('.emuos-taskbar-clock').trigger('click')");
+		await page.waitFor("$('.emuos-taskbar-datepicker:visible').length === 1");
+
+		const calendar = await page.eval(`(${edges})($('.emuos-taskbar-datepicker')[0])`);
+
+		assert.ok(calendar.left >= 0 && calendar.right <= 1400 && calendar.top >= 0 && calendar.bottom <= 900, 'on the screen: ' + JSON.stringify(calendar));
+		await page.run("$('.emuos-taskbar-clock').trigger('click')");
+	});
+
+	await t.test('a folder window is flat and light, its buttons with nothing to do are dimmed, and it has round corners until it is maximized', async () => {
+		await openFolder(page, 'Beta Folder');
+
+		assert.notEqual((await style('.emuos-folder-window', ['backgroundColor']))[0], 'rgb(192, 192, 192)');
+		assert.deepEqual(await style('.emuos-folder-toolbars', ['boxShadow']), ['none']);
+
+		const [off, shadow] = await style('.emuos-folder-btn-cut.is-disabled', ['color', 'textShadow']);
+
+		assert.notEqual(off, (await style('.emuos-folder-btn-views', ['color']))[0], 'dimmed');
+		assert.equal(shadow, 'none', 'and not embossed');
+		assert.deepEqual(await style('.emuos-window.ui-dialog', ['borderTopLeftRadius']), ['10px']);
+
+		await page.run("$('.emuos-window:visible .emuos-window-button-maximize-restore').first().trigger('click')");
+		await page.waitFor("$('.emuos-window.emuos-window-maximized').length === 1");
+		await page.settle();
+		assert.deepEqual(await style('.emuos-window.emuos-window-maximized', ['borderTopLeftRadius']), ['0px']);
+		await page.run("$('.emuos-window:visible .emuos-window-button-maximize-restore').first().trigger('click')");
+		// the window gives itself the focus when its animation ends, which would close a menu opened before that
+		await page.waitFor("$('.emuos-window-maximized, .emuos-window-maximizing, .emuos-window-restoring').length === 0");
+		await page.sleep(300);
+		await page.settle();
+	});
+
+	await t.test('the menus of a folder window and the right-click menu are white and rounded, like the Start menu', async () => {
+		const file = "$('.emuos-folder-window:visible .emuos-folder-menubar-item').first().trigger($.Event('mousedown', { button: 0 }))";
+
+		// (the right-click menu first: a folder window takes the focus back a moment after a menu of its own closes, and that closes a menu opened in between)
+		await page.openDesktopMenu();
+		assert.deepEqual(await style('ul.ui-contextmenu', ['backgroundColor', 'borderTopLeftRadius', 'fontSize']), white);
+
+		// jQuery UI turns the icon of the item under the pointer white, which the pale highlight would hide
+		const icon = await page.eval("(function () { var $menu = $('ul.ui-contextmenu:visible').first(); var $item = $menu.children('li').filter(function () { return /Refresh/.test($(this).text()); }).first(); $menu.menu('focus', null, $item); return getComputedStyle($item.find('.ui-icon-refresh')[0]).backgroundImage; }())");
+
+		assert.doesNotMatch(icon, /ffffff/, 'the icon of the item under the pointer can be seen');
+		await page.closeMenu();
+
+		await page.run(file);
+		await page.waitFor("$('.emuos-folder-menu:visible').length > 0", 2000);
+		assert.deepEqual(await style('.emuos-folder-menu', ['backgroundColor', 'borderTopLeftRadius', 'fontSize']), white);
+		await page.run(file);
+		await page.settle();
+	});
+
+	await t.test('the buttons of the taskbar have no line under them: the pale highlight says which one is on', async () => {
+		assert.deepEqual(await style('.emuos-taskbar-window-button.ui-state-active', ['boxShadow', 'backgroundColor']), ['none', 'rgb(216, 231, 255)']);
+
+		await openStart(page);
+		assert.deepEqual(await style('.emuos-taskbar-start-button', ['boxShadow']), ['none'], 'the Start button while its menu is open');
+		await closeStart(page);
+	});
+
+	await t.test('a folder window has no empty margin round its content: the toolbar and the status bar reach its edges', async () => {
+		assert.deepEqual(await style('.emuos-window-content:has(.emuos-folder-window)', ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft']), ['0px', '0px', '0px', '0px']);
+	});
+
+	await t.test('the toolbar of a folder window has line icons of its own, not the pictures of Windows 9x, dimmed where there is nothing to do, and the address bar the flat folder', async () => {
+		const icons = await page.eval("$('.emuos-folder-window:visible .emuos-folder-toolbar-button .emuos-folder-toolbar-icon').map(function () { var s = getComputedStyle(this); return { picture: s.backgroundImage, mask: s.maskImage, colour: s.backgroundColor, off: $(this).parent().hasClass('is-disabled') }; }).get()");
+
+		assert.ok(icons.length >= 10, 'icons: ' + icons.length);
+		assert.ok(icons.every((icon) => icon.picture === 'none' && icon.mask.startsWith('url(')), JSON.stringify(icons.map((icon) => [icon.picture.slice(0, 40), icon.mask.slice(0, 12)])));
+		assert.equal(new Set(icons.map((icon) => icon.mask)).size, icons.length, 'no two the same');
+		assert.notEqual(icons.filter((icon) => icon.off)[0].colour, icons.filter((icon) => !icon.off)[0].colour, 'dimmed');
+
+		assert.match((await style('.emuos-folder-address-icon', ['backgroundImage']))[0], /icons\/flat\/folder-open\.svg/, 'the address bar');
+	});
+
+	await t.test('the panel at the side of a folder window and its status bar are plain: no clouds, no rainbow line, no Verdana, no picture of a computer', async () => {
+		assert.deepEqual(await style('.emuos-folder-sidebar', ['backgroundImage']), ['none']);
+		assert.deepEqual(await style('.emuos-folder-sidebar-divider', ['backgroundImage']), ['none']);
+
+		for (const part of ['title', 'prompt']) {
+			assert.match((await style('.emuos-folder-sidebar-' + part, ['fontFamily']))[0], /^"?Segoe UI/, part);
+		}
+
+		assert.equal(await page.eval("$('.emuos-folder-window:visible .emuos-folder-status-right-icon').is(':visible')"), false);
+		assert.match((await style('.emuos-folder-status-right', ['maskImage'], '::before'))[0], /^url\(/, 'a line icon in its place');
+		// one even bar: no grey of Windows and no shaded cells in it
+		assert.deepEqual(await style('.emuos-folder-status', ['backgroundColor', 'borderTopColor']), ['rgb(246, 248, 251)', 'rgb(214, 221, 230)']);
+		assert.deepEqual(await style('.emuos-folder-status-left', ['backgroundColor']), ['rgba(0, 0, 0, 0)']);
+	});
+
+	await t.test('a tooltip is not the pale yellow one of Windows', async () => {
+		assert.deepEqual(await style('.emuos-taskbar-start-button[data-title]', ['backgroundColor'], '::after'), ['rgb(31, 41, 55)']);
+	});
+
+	// the menu is placed first and made a little wider after (by its padding and border): it has to be kept on the screen
+	await t.test('the right-click menu opened at the right edge of the screen stays on it, under Basic and under Windows 98', async () => {
+		for (const theme of ['basic', 'windows-98']) {
+			await page.useTheme(theme);
+			await page.closeMenu();
+			await page.rightClickAt(1392, 500);
+
+			const [right, width] = await page.eval("(function () { return [Math.round($('ul.ui-contextmenu:visible')[0].getBoundingClientRect().right), innerWidth]; }())");
+
+			assert.ok(right <= width, theme + ': the menu ends at ' + right + ' on a screen ' + width + ' wide');
+			await page.closeMenu();
+		}
+
+		await page.useTheme('basic');
+	});
+
+	// Basic is not a Windows: nothing there updates one
+	await t.test('the Start menu of Basic has no Windows Update, and no line left above Programs; Windows 98 still has the item, and Basic loses it again', async () => {
+		const own = ['Programs', 'Favorites', 'Documents', 'Settings', 'Find', 'Help', 'Run...', 'Log Off Guest...', 'Shut Down...'];
+		const line = "$('ul[data-menu-type=start]').first().children().first().hasClass('ui-menu-divider')";
+
+		assert.deepEqual(await startItems(page), own);
+		assert.equal(await page.eval(line), false);
+
+		await page.openDesktopMenu();
+		await page.chooseMenu('Themes', 'Windows 98');
+		assert.match((await startItems(page))[0], /Update$/);
+
+		await page.openDesktopMenu();
+		await page.chooseMenu('Themes', 'Basic');
+		assert.deepEqual(await startItems(page), own, 'back');
+		assert.equal(await page.eval(line), false);
+	});
+
+	await t.test('its style sheet touches no other theme: every rule begins with the class of Basic', async () => {
+		const outside = await page.eval(`(function () {
+			var sheet = Array.from(document.styleSheets).filter(function (s) { return /themes\\/basic\\/look\\.css/.test(s.href || ''); })[0];
+			var selectors = sheet ? Array.from(sheet.cssRules).map(function (rule) { return rule.selectorText || ''; }).join(',') : 'no look.css';
+
+			return selectors.split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s && !/^(html)?\\.theme-basic\\b/.test(s); });
+		}())`);
+
+		assert.deepEqual(outside, []);
 	});
 });

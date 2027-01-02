@@ -65,6 +65,17 @@ test('the desktop and the windows show the Windows 95 folders under the Windows 
 		assert.equal(await desktopIcon(page, 'Emupedia TV'), ICONS + 'desktop/emupedia-tv.ico');
 	});
 
+	await t.test('Basic: flat folders of its own, all four, and the open one in the header of a window', async () => {
+		await page.reload({ theme: 'basic', lookandfeel: true });
+		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'flat/folder.svg');
+		assert.equal(await desktopIcon(page, RECENT), ICONS + 'flat/recent-updates.svg');
+		assert.equal(await desktopIcon(page, 'Incomplete Games'), ICONS + 'flat/folder-gray.svg');
+		assert.equal(await desktopIcon(page, 'Emupedia TV'), ICONS + 'flat/emupedia-tv.svg');
+
+		await open(page, SIMILAR);
+		assert.deepEqual(await windowIcons(page), { title: ICONS + 'flat/folder-open.svg', address: ICONS + 'flat/folder-open.svg', panel: ICONS + 'flat/folder-open.svg' });
+	});
+
 	await t.test('Windows 95 with the mode off: the plain ones', async () => {
 		await page.reload({ theme: 'windows-95', lookandfeel: false });
 		assert.equal(await desktopIcon(page, SIMILAR), ICONS + 'classic/folder.svg');
