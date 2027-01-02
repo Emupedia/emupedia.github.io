@@ -580,6 +580,58 @@ test('highlighting an item of a menu marks it, and moves and resizes nothing, un
 		}), {});
 	});
 
+	// jQuery UI turns the icon of a highlighted item white, which only a dark highlight can carry
+	await t.test('the icon of a highlighted item of the desktop menu stands out from the highlight', async () => {
+		assert.deepEqual(await over(async () => {
+			await page.openDesktopMenu();
+			// (every item with an icon highlighted at once, so that one picture of the screen shows them all)
+			await page.run("$('ul.ui-contextmenu:visible .ui-menu-item-wrapper').has('.ui-icon').addClass('ui-state-active')");
+			await page.settle();
+
+			const shot = await page.screenshotData();
+
+			return page.eval(`(async function (b64) {
+				var picture = new Image();
+
+				picture.src = 'data:image/png;base64,' + b64;
+				await picture.decode();
+
+				var canvas = document.createElement('canvas');
+
+				canvas.width = picture.width;
+				canvas.height = picture.height;
+
+				var pen = canvas.getContext('2d', { willReadFrequently: true });
+
+				pen.drawImage(picture, 0, 0);
+
+				var icons = $('ul.ui-contextmenu:visible .ui-menu-item-wrapper .ui-icon:not(.ui-menu-icon):visible').get();
+				var faint = icons.length >= 2 ? [] : ['only ' + icons.length + ' icons'];
+
+				icons.forEach(function (icon) {
+					var box = icon.getBoundingClientRect();
+					var data = pen.getImageData(box.left, box.top, box.width, box.height).data;
+					var darkest = 255;
+					var lightest = 0;
+
+					for (var i = 0; i < data.length; i += 4) {
+						var light = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+
+						darkest = Math.min(darkest, light);
+						lightest = Math.max(lightest, light);
+					}
+
+					if (lightest - darkest < 80) {
+						faint.push($(icon).closest('.ui-menu-item-wrapper').text().trim() + ' (' + Math.round(lightest - darkest) + ')');
+					}
+				});
+
+				return faint;
+			}(${JSON.stringify(shot)}))`);
+		}), {});
+		await page.closeMenu();
+	});
+
 	await t.test('the right-click menu of an icon', async () => {
 		assert.deepEqual(await over(async () => {
 			await page.rightClickSelector('.emuos-folder-window:visible a.emuos-folder-item');

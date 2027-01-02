@@ -292,6 +292,12 @@
 	color: #000;
 }
 
+/* jQuery UI draws the icon of the highlighted item in white, for a dark highlight: Aero's is pale, so the icon keeps its dark drawing */
+.theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item-wrapper.ui-state-active .ui-icon,
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item-wrapper.ui-state-active .ui-icon {
+	background-image: url(../../../../images/libraries/jquery-ui-1.13.2/base/ui-icons_444444_256x240.png);
+}
+
 .theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-divider,
 .theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-divider {
 	margin: 3px 2px 3px 28px;
