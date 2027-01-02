@@ -224,6 +224,47 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
 	});
 
+	// the title bars of XP, Vista and 7 are taller than the others: their icon must be placed by its middle, not by its top edge, or it hangs over the window below
+	await t.test('the icon of a window is level with its title, inside the title bar, under every theme, also when the window is maximized', async () => {
+		await openFolder(page, 'Beta Folder');
+
+		const read = () => page.eval(`(function () {
+			var $window = $('.emuos-window.ui-dialog:visible').last();
+			var middle = function (r) { return (r.top + r.bottom) / 2; };
+			var bar = $window.children('.ui-dialog-titlebar')[0].getBoundingClientRect();
+			var icon = $window.find('.emuos-window-icon')[0].getBoundingClientRect();
+			var title = $window.find('.ui-dialog-title')[0].getBoundingClientRect();
+
+			return { above: Math.round(icon.top - bar.top), below: Math.round(bar.bottom - icon.bottom), fromTitle: middle(icon) - middle(title) };
+		}())`);
+		const wrong = [];
+
+		for (const maximized of [false, true]) {
+			if (maximized) {
+				await page.run("$('.emuos-window.ui-dialog:visible').last().find('.emuos-window-button-maximize-restore').trigger('click')");
+				await page.waitFor("$('.emuos-window-maximized:visible').length > 0 && $('.emuos-window-maximizing').length === 0");
+				await page.settle();
+			}
+
+			for (const id of ['basic', 'windows-3', 'windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7']) {
+				await page.useTheme(id);
+
+				const at = await read();
+
+				if (at.above < 0 || at.below < 0 || Math.abs(at.fromTitle) > 1) {
+					wrong.push(id + (maximized ? ' maximized' : '') + ': ' + JSON.stringify(at));
+				}
+			}
+		}
+
+		// (closed before the verdict: a window left open would fail the tests after this one too)
+		await page.useTheme('windows-98');
+		await page.run("$('.emuos-window.ui-dialog:visible').last().find('.ui-dialog-titlebar-close').trigger('click')");
+		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
+
+		assert.deepEqual(wrong, []);
+	});
+
 	// where the icons of a theme show: the folder on the desktop, Programs of the Start menu, and in a folder window its title bar (the open folder), the status bar's computer
 	// and the pictures of the toolbar's buttons
 	const icons = async () => {
@@ -432,9 +473,9 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		assert.ok(orange > 300, 'orange pixels on the screen: ' + orange);
 	});
 
-	// The arrow that slides along the taskbar to the Start button was Windows 95's, and stayed until ME (Basic is EmuOS's own look and keeps it). The text over the button was
+	// The arrow that slides along the taskbar to the Start button was Windows 95's, and stayed until ME (Basic, EmuOS's own look, does without it). The text over the button was
 	// "Click here to begin" up to XP; Vista and 7 say "Start". A page is loaded for each theme: any click takes the arrow away.
-	await t.test('the arrow at the Start button shows under Basic, Windows 95, 98 and ME only, and Vista and 7 call the button Start', async () => {
+	await t.test('the arrow at the Start button shows under Windows 95, 98 and ME only, and Vista and 7 call the button Start', async () => {
 		const ids = ['basic', 'windows-3', 'windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7'];
 		const shown = [];
 
@@ -450,7 +491,7 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		const tip = '"Click here to begin"';
 
 		assert.deepEqual(shown, [
-			['basic', true, tip],
+			['basic', false, tip],
 			['windows-3', false, tip],
 			['windows-95', true, tip],
 			['windows-98', true, tip],
@@ -460,6 +501,124 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 			['windows-vista', false, '"Start"'],
 			['windows-7', false, '"Start"']
 		], 'shown: ' + JSON.stringify(shown));
+	});
+
+	// jQuery UI centres the picture of an icon-only button, and puts that of the other buttons on their line of text, some pixels higher
+	await t.test('the pictures of the notification area are level with the clock, on buttons of one width, under every theme', async () => {
+		await page.reload({ theme: 'windows-xp' });
+
+		const read = () => page.eval(`(function () {
+			var $container = $('.emuos-taskbar-system-buttons-container');
+			var middle = function (r) { return (r.top + r.bottom) / 2; };
+			var time = document.createRange();
+
+			time.selectNodeContents($container.children('.emuos-taskbar-clock')[0]);
+
+			var clock = middle(time.getBoundingClientRect());
+
+			// (Windows 7 shows the desktop by a sliver with no picture)
+			return $container.children('.ui-button:visible').not('.emuos-taskbar-clock').filter(function () { return $(this).children('.ui-button-icon:visible').length > 0; }).map(function () {
+				var button = this.getBoundingClientRect();
+				var icon = $(this).children('.ui-button-icon')[0].getBoundingClientRect();
+
+				return { off: middle(icon) - clock, place: Math.round(icon.left - button.left) + ' in ' + Math.round(button.width) };
+			}).get();
+		}())`);
+		const wrong = {};
+
+		for (const id of ['basic', 'windows-3', 'windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7']) {
+			await page.useTheme(id);
+
+			const buttons = await read();
+			const places = [...new Set(buttons.map((button) => button.place))];
+
+			if (buttons.length < 3 || places.length > 1 || buttons.some((button) => Math.abs(button.off) > 1)) {
+				wrong[id] = { fromTheClock: buttons.map((button) => Math.round(button.off * 10) / 10), places };
+			}
+		}
+
+		assert.deepEqual(wrong, {});
+	});
+
+	// XP's notification area had small pictures in colour, Vista's and 7's had white ones. The grey glyphs of jQuery UI, turned over, are a grey that is lost on blue
+	// and on black. The network button is asked for both of its states: its class says which.
+	await t.test('the notification area: Windows XP has its own little pictures, Vista and 7 glyphs that are white', async () => {
+		const container = '.emuos-taskbar-system-buttons-container';
+		const pictures = () => page.eval(`(async function () {
+			var out = {};
+
+			for (var name of ['comment', 'signal', 'alert', 'arrow-4-diag', 'minusthick']) {
+				var $icon = name === 'alert' ? $('.emuos-taskbar-network-monitor .ui-button-icon') : $('${container} .ui-button-icon.ui-icon-' + name);
+
+				if (name === 'alert') {
+					$icon.removeClass('ui-icon-signal').addClass('ui-icon-alert');
+				}
+
+				var style = getComputedStyle($icon[0]);
+				var address = (style.backgroundImage.match(/url\\("(.*)"\\)/) || [])[1];
+				var image = new Image();
+
+				image.src = address;
+				await image.decode();
+
+				out[name] = [address.replace(/^.*assets\\/images\\//, ''), image.naturalWidth + 'x' + image.naturalHeight, style.filter].join(' ');
+
+				if (name === 'alert') {
+					$icon.removeClass('ui-icon-alert').addClass('ui-icon-signal');
+				}
+			}
+
+			return out;
+		}())`);
+		const own = (file) => 'themes/windows-xp/' + file + '.png 16x16 none';
+		const expected = { comment: own('tray-chat'), signal: own('tray-network'), alert: own('tray-network-offline'), 'arrow-4-diag': own('tray-fullscreen'), minusthick: own('tray-desktop') };
+
+		await page.reload({ theme: 'windows-xp' });
+		assert.deepEqual(await pictures(), expected);
+
+		// jQuery UI puts a glyph of another shade on a button under the pointer
+		const chat = await page.eval(`(function () { var r = $('${container} .ui-icon-comment')[0].getBoundingClientRect(); return { x: Math.round(r.left + 8), y: Math.round(r.top + 8) }; }())`);
+
+		await page.movePointer(chat.x, chat.y);
+		await page.settle();
+		assert.deepEqual(await pictures(), expected, 'with the pointer on the first of them');
+		await page.movePointer(5, 5);
+
+		for (const theme of ['windows-vista', 'windows-7']) {
+			await page.useTheme(theme);
+
+			const shot = await page.screenshotData();
+			const brightest = await page.eval(`(async function (b64) {
+				var image = new Image();
+
+				image.src = 'data:image/png;base64,' + b64;
+				await image.decode();
+
+				var canvas = document.createElement('canvas');
+
+				canvas.width = image.width;
+				canvas.height = image.height;
+
+				var pen = canvas.getContext('2d', { willReadFrequently: true });
+
+				pen.drawImage(image, 0, 0);
+
+				return $('${container} .ui-button-icon:visible').map(function () {
+					var r = this.getBoundingClientRect();
+					var data = pen.getImageData(r.left, r.top, r.width, r.height).data;
+					var most = 0;
+
+					for (var i = 0; i < data.length; i += 4) {
+						most = Math.max(most, Math.min(data[i], data[i + 1], data[i + 2]));
+					}
+
+					return most;
+				}).get();
+			}(${JSON.stringify(shot)}))`);
+
+			// (Windows 7 shows the desktop by a sliver with no glyph at the end of the taskbar, so it has one fewer)
+			assert.ok(brightest.length >= 3 && brightest.every((value) => value >= 230), theme + ': the whitest pixel of each glyph: ' + JSON.stringify(brightest));
+		}
 	});
 });
 
@@ -480,8 +639,6 @@ test('the Basic theme', async (t) => {
 	const white = ['rgb(255, 255, 255)', '10px', '13px'];
 
 	await t.test('the Start menu stands over the Start button, as wide as a menu and not as the screen, each item with an icon of its own', async () => {
-		// (the words beside the Start button go away with the first click, so they are looked at before)
-		assert.match(await page.eval("getComputedStyle($('.emuos-taskbar-begin-hint')[0]).fontFamily"), /^"?Segoe UI/);
 		await openStart(page);
 
 		const shown = await look(page);

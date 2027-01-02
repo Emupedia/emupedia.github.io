@@ -28,12 +28,12 @@ html.theme-basic .ui-contextmenu.emuos-desktop-context-menu .ui-menu-item {
 	font-weight: normal;
 }
 
+/* the highlight changes no padding: the item keeps the room it has at rest, which is not the same under every theme */
 html[class*="theme-"] .ui-contextmenu.emuos-desktop-context-menu .ui-menu-item.ui-state-focus,
 html[class*="theme-"] .ui-contextmenu.emuos-desktop-context-menu .ui-menu-item-wrapper.ui-state-active,
 html.theme-basic .ui-contextmenu.emuos-desktop-context-menu .ui-menu-item.ui-state-focus,
 html.theme-basic .ui-contextmenu.emuos-desktop-context-menu .ui-menu-item-wrapper.ui-state-active {
 	margin: 0;
-	padding: 1px 3px;
 	height: auto;
 	border: 0;
 	font-weight: normal;

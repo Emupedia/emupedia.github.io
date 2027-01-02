@@ -32,7 +32,8 @@
 	outline: none;
 }
 
-.theme-windows-7 .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon { -webkit-filter: invert(100%); filter: invert(100%); }
+/* white: jQuery UI's glyphs are grey, and grey turned over is still grey */
+.theme-windows-7 .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon { -webkit-filter: brightness(0) invert(1); filter: brightness(0) invert(1); }
 
 /* the task buttons: 60 by 40, 2 apart, the icon alone */
 .theme-windows-7 .emuos-taskbar .emuos-taskbar-window-button {

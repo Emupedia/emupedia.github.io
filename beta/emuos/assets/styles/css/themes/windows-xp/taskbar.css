@@ -168,7 +168,36 @@
 	padding: 3px 6px;
 }
 
+/* the pictures of the notification area: the 16 px ones of Luna, in place of the glyphs of jQuery UI (also of the other shades it uses under the pointer). A button
+   with no picture of its own has its glyph turned white */
 .theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon {
-	-webkit-filter: invert(100%);
-	filter: invert(100%);
+	-webkit-filter: brightness(0) invert(1);
+	filter: brightness(0) invert(1);
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon:is(.ui-icon-comment, .ui-icon-signal, .ui-icon-alert, .ui-icon-arrow-4-diag, .ui-icon-minusthick) {
+	-webkit-filter: none;
+	filter: none;
+	background-position: 0 0;
+	background-repeat: no-repeat;
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon.ui-icon-comment {
+	background-image: url(../../../../images/themes/windows-xp/tray-chat.png);
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon.ui-icon-signal {
+	background-image: url(../../../../images/themes/windows-xp/tray-network.png);
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon.ui-icon-alert {
+	background-image: url(../../../../images/themes/windows-xp/tray-network-offline.png);
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon.ui-icon-arrow-4-diag {
+	background-image: url(../../../../images/themes/windows-xp/tray-fullscreen.png);
+}
+
+.theme-windows-xp .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon.ui-icon-minusthick {
+	background-image: url(../../../../images/themes/windows-xp/tray-desktop.png);
 }

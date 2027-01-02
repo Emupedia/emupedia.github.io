@@ -1,5 +1,5 @@
-/* Windows Vista. The taskbar, Start orb, windows and Start menu use its own pictures (assets/images/themes/windows-vista, cut from Bevel95's). The wallpaper is
-   EmuOS's own drawing of Vista's light; with Look and feel mode off the EmuOS logo stands on it. */
+/* Windows Vista. The taskbar, Start orb, windows and Start menu use its own pictures (assets/images/themes/windows-vista, cut from Bevel95's). With Look and feel mode
+   on the wallpaper is the aurora of Vista's first-run screens (a pre-release's); with it off, EmuOS's own drawing of Vista's light with the EmuOS logo on it. */
 .theme-windows-vista .emuos-desktop {
 	background-color: #0b4a5c;
 	background-image: url(../../../../images/logos/emupedia/emupedia-logo.svg), url(../../../../images/themes/wallpapers/windows-vista/aurora.svg);
@@ -9,7 +9,7 @@
 }
 
 .theme-windows-vista.lookandfeel-on .emuos-desktop {
-	background-image: url(../../../../images/themes/wallpapers/windows-vista/aurora.svg);
+	background-image: url(../../../../images/themes/wallpapers/windows-vista/windows-vista.jpg);
 	background-position: center;
 	background-size: cover;
 }

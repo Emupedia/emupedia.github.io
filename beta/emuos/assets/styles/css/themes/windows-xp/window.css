@@ -62,9 +62,10 @@
 	margin: 0;
 }
 
+/* top is the icon's upper edge: half of its 16 px above the middle of the bar */
 .theme-windows-xp .emuos-window .ui-dialog-titlebar .emuos-window-icon {
 	left: 6px;
-	top: 14px;
+	top: calc(50% - 8px);
 }
 
 .theme-windows-xp .emuos-window .emuos-window-content {

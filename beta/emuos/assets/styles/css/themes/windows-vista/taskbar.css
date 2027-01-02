@@ -34,7 +34,8 @@
 
 .theme-windows-vista .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button { padding: 3px; }
 .theme-windows-vista .emuos-taskbar .emuos-taskbar-clock { padding: 3px 6px; }
-.theme-windows-vista .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon { -webkit-filter: invert(100%); filter: invert(100%); }
+/* white: jQuery UI's glyphs are grey, and grey turned over is still grey */
+.theme-windows-vista .emuos-taskbar .emuos-taskbar-system-buttons-container .ui-button .ui-button-icon { -webkit-filter: brightness(0) invert(1); filter: brightness(0) invert(1); }
 
 .theme-windows-vista .emuos-taskbar .emuos-taskbar-window-button::before {
 	content: '';

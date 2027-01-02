@@ -269,10 +269,9 @@
 	font-weight: normal;
 }
 
+/* the row keeps its margin when it has the focus class; the highlight is drawn on the wrapper in it, which jQuery UI marks as the active one */
 .theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus,
-.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus,
-.theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item-wrapper.ui-state-active,
-.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item-wrapper.ui-state-active {
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus {
 	margin: 0 3px;
 	height: auto;
 	border: 0;
@@ -282,7 +281,9 @@
 }
 
 .theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper,
-.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper {
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item.ui-state-focus > .ui-menu-item-wrapper,
+.theme-windows-vista .ui-menu.emuos-folder-menu .ui-menu-item:not(.ui-state-disabled) > .ui-menu-item-wrapper.ui-state-active,
+.theme-windows-7 .ui-menu.emuos-folder-menu .ui-menu-item:not(.ui-state-disabled) > .ui-menu-item-wrapper.ui-state-active {
 	margin: 0;
 	border: 0;
 	border-radius: 3px;

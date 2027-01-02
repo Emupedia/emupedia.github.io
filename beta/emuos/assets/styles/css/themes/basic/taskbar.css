@@ -437,6 +437,22 @@
 	margin: 0 .2em .2em 0;
 }
 
+/* The pictures of the notification area sit in the middle of buttons of one width, under every theme. jQuery UI does that for an icon-only button (the chat); the
+   others have their picture on the line of text, some pixels higher. The clock keeps its own width */
+.emuos-taskbar-horizontal .emuos-taskbar-system-buttons-container > .ui-button:not(.emuos-taskbar-clock) {
+	position: relative;
+	box-sizing: content-box;
+	width: 16px;
+	min-height: 1lh;
+}
+
+.emuos-taskbar-horizontal .emuos-taskbar-system-buttons-container > .ui-button > .ui-button-icon {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	margin: -8px 0 0 -8px;
+}
+
 .emuos-taskbar-vertical .emuos-taskbar-system-buttons-container {
 	bottom: 0;
 	text-align: center;
@@ -537,8 +553,7 @@
 	image-rendering: crisp-edges;
 }
 
-/* the arrow was Windows 95's, and stayed until ME; Basic, EmuOS's own look, keeps it. XP and the ones after it, 2000 and 3.1 do not have it */
-.theme-basic .emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint,
+/* the arrow was Windows 95's, and stayed until ME. Basic (EmuOS's own look), XP and the ones after it, 2000 and 3.1 do not have it */
 .theme-windows-95 .emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint,
 .theme-windows-98 .emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint,
 .theme-windows-me .emuos-taskbar-horizontal .emuos-taskbar-window-buttons-container:not(.emuos-taskbar-window-buttons-container-has-buttons) .emuos-taskbar-begin-hint {

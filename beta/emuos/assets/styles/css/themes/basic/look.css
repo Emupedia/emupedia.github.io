@@ -699,7 +699,7 @@ html.theme-basic .emuos-folder-menu.ui-menu .ui-menu-divider {
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v11H3zM9 20h6M12 16v4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* Tooltips, and the words beside the Start button */
+/* Tooltips */
 .theme-basic [data-title]:after {
 	background-color: var(--basic-ink);
 	color: #fff;
@@ -709,8 +709,4 @@ html.theme-basic .emuos-folder-menu.ui-menu .ui-menu-divider {
 	font-family: var(--basic-font);
 	font-size: 12px;
 	box-shadow: 0 4px 12px rgba(15, 40, 70, .25);
-}
-
-.theme-basic .emuos-taskbar-begin-hint {
-	font-family: var(--basic-font);
 }

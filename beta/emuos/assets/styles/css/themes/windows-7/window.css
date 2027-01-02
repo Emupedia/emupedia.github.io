@@ -38,9 +38,10 @@
 	line-height: 30px;
 }
 
+/* top is the icon's upper edge: half of its 16 px above the middle of the bar */
 .theme-windows-7 .emuos-window .ui-dialog-titlebar .emuos-window-icon {
 	left: 8px;
-	top: 15px;
+	top: calc(50% - 8px);
 }
 
 .theme-windows-7 .emuos-window .emuos-window-content {

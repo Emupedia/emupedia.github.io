@@ -127,6 +127,21 @@ test('the Windows Me wallpaper and the boot screens draw EmuOS art without Look 
 		assert.doesNotMatch(await themed(page, 'windows-xp', true, wall), /scotland/);
 	});
 
+	await t.test('wallpaper: Windows Vista has EmuOS\'s aurora under the logo with the mode off, and the aurora of its first-run screens with it on, also at Christmas', async () => {
+		const wall = "(function () { var style = getComputedStyle($('.emuos-desktop')[0]); return [style.backgroundImage, style.backgroundPosition, style.backgroundSize]; }())";
+
+		assert.match((await themed(page, 'windows-vista', false, wall))[0], /emupedia-logo\.svg.*windows-vista\/aurora\.svg/);
+
+		for (const extra of ['', ' emuos-xmas-logo']) {
+			const [image, position, size] = await themed(page, 'windows-vista', true, wall, extra);
+
+			assert.match(image, /^url\("[^"]*wallpapers\/windows-vista\/windows-vista\.jpg"\)$/, 'that picture and nothing over it' + extra);
+			assert.deepEqual([position, size], ['50% 50%', 'cover']);
+		}
+
+		assert.equal(await page.eval("(async function () { var image = new Image(); image.src = 'assets/images/themes/wallpapers/windows-vista/windows-vista.jpg'; await image.decode(); return image.naturalWidth + 'x' + image.naturalHeight; }())"), '800x600');
+	});
+
 	await t.test('boot screens: the overlay and the background of each theme, EmuOS\'s with the mode off and Windows\' with it on', async () => {
 		const expected = {
 			'windows-95': { off: { behind: /boot\/windows-95\/background\.png/, over: /boot\/emuos-95\/emuos-95-transparent\.png/ }, on: { behind: /boot\/windows-95\/background\.png/, over: /boot\/windows-95\/windows-95-transparent\.png/ } },

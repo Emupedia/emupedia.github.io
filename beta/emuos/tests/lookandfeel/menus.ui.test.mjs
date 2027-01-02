@@ -483,3 +483,130 @@ test('the menus: the marks and icons of the right-click menu, the right-click me
 		}
 	});
 });
+
+// Every item of an open menu and of its submenus, highlighted in turn: the highlight is a colour. It has to show, and it must not move or resize anything (not
+// the row, and not its name, which a change of padding moves and a change of weight changes: the default item of a menu stays bold). Returns what is wrong with which item (nothing, when all is well).
+const highlightFaults = (page, selector) => page.eval(`(function (selector) {
+	var $root = $(selector).filter(':visible').first();
+	var text = function (li) { return $(li).clone().children('ul').remove().end().text().replace(/\\s+/g, ' ').trim(); };
+	var layout = function ($list) {
+		return $list.children('li:not(.ui-menu-divider)').map(function () {
+			var row = this.getBoundingClientRect();
+			var name = $(this).children().not('ul').find('.emuos-folder-menu-label')[0];
+			var label = name ? name.getBoundingClientRect() : { left: 0, width: 0 };
+
+			return [row.left, row.top, row.width, row.height, label.left, label.width].map(Math.round).join(' ') + (name ? ' ' + getComputedStyle(name).fontWeight : '');
+		}).get().join(', ');
+	};
+	var paint = function (li) {
+		return [li, $(li).children().not('ul')[0]].map(function (el) {
+			var style = getComputedStyle(el);
+
+			return [style.backgroundColor, style.backgroundImage, style.boxShadow, style.color].join(' ');
+		}).join(' | ');
+	};
+	var faults = [];
+	var check = function ($list) {
+		$root.menu('blur');
+		$list.find('.ui-state-active').removeClass('ui-state-active');
+
+		var resting = layout($list);
+
+		$list.children('li:not(.ui-menu-divider)').each(function () {
+			var plain = paint(this);
+
+			$root.menu('focus', null, $(this));
+
+			if (layout($list) !== resting) {
+				faults.push(text(this) + ' moves');
+			}
+
+			if (!$(this).hasClass('ui-state-disabled') && paint(this) === plain) {
+				faults.push(text(this) + ' is not marked');
+			}
+
+			$root.menu('blur');
+		});
+
+		// (the pointer cannot open the submenu of a disabled item)
+		$list.children('li:has(> ul):not(.ui-state-disabled)').each(function () {
+			$root.menu('focus', null, $(this));
+			$root.menu('expand');
+			check($(this).children('ul'));
+		});
+	};
+
+	if (!$root.length) {
+		return ['no menu: ' + selector];
+	}
+
+	check($root);
+
+	return faults;
+}(${JSON.stringify(selector)}))`);
+
+test('highlighting an item of a menu marks it, and moves and resizes nothing, under every theme', async (t) => {
+	const page = await startPage({ catalog: 'start', storage: { theme: 'basic' } });
+
+	t.after(() => page.close());
+
+	// a folder window, for its menus and for an icon in it
+	await page.run("$('a.emuos-desktop-icon').filter(function () { return $(this).data('name') === 'Beta Folder'; }).first().trigger('dblclick')");
+	await page.waitFor("$('.emuos-folder-window:visible a.emuos-folder-item').length > 0");
+	await page.settle();
+
+	const themes = ['basic', 'windows-3', 'windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7'];
+	const over = async (open) => {
+		const moved = {};
+
+		for (const id of themes) {
+			await page.useTheme(id);
+
+			const items = await open();
+
+			if (items.length) {
+				moved[id] = items;
+			}
+		}
+
+		return moved;
+	};
+
+	await t.test('the right-click menu of the desktop and its submenus', async () => {
+		assert.deepEqual(await over(async () => {
+			await page.openDesktopMenu();
+
+			return highlightFaults(page, 'ul.ui-contextmenu');
+		}), {});
+	});
+
+	await t.test('the right-click menu of an icon', async () => {
+		assert.deepEqual(await over(async () => {
+			await page.rightClickSelector('.emuos-folder-window:visible a.emuos-folder-item');
+
+			return highlightFaults(page, 'ul.ui-contextmenu');
+		}), {});
+		await page.closeMenu();
+	});
+
+	await t.test('the menus of a folder window', async () => {
+		const press = (index) => page.run(`$('.emuos-folder-window:visible .emuos-folder-menubar-item').eq(${index}).trigger($.Event('mousedown', { button: 0 }))`);
+		const count = await page.eval("$('.emuos-folder-window:visible .emuos-folder-menubar-item').length");
+
+		assert.ok(count >= 4, 'menus: ' + count);
+
+		assert.deepEqual(await over(async () => {
+			const moved = [];
+
+			for (let i = 0; i < count; i++) {
+				await press(i);
+				await page.waitFor("$('.emuos-folder-menu:visible').length > 0", 2000);
+				moved.push(...await highlightFaults(page, '.emuos-folder-menu'));
+				await press(i);
+				await page.waitFor("$('.emuos-folder-menu:visible').length === 0", 2000);
+			}
+
+			return moved;
+		}), {});
+	});
+});

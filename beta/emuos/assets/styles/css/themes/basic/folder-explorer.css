@@ -193,7 +193,6 @@
 .emuos-folder-menu .ui-menu-item.ui-state-focus,
 .emuos-folder-menu .ui-menu-item-wrapper.ui-state-active {
 	margin: 0;
-	padding: 1px 3px;
 	border: 0;
 	background: var(--folder-hilight);
 	color: var(--folder-hilight-text);
@@ -288,7 +287,6 @@
 .emuos-folder-menu .ui-menu-item.ui-state-disabled.ui-state-focus,
 .emuos-folder-menu .ui-menu-item.ui-state-disabled .ui-menu-item-wrapper.ui-state-active,
 .emuos-folder-menu .ui-menu-item.ui-state-disabled.ui-state-focus > div {
-	padding: 1px 3px;
 	border: 0;
 	background: transparent;
 	color: var(--folder-button-shadow);
@@ -346,9 +344,10 @@
 	z-index: 10050;
 }
 
-.emuos-folder-context-menu .ui-menu-item.emuos-folder-context-menu-default .ui-menu-item-wrapper,
-.emuos-folder-context-menu .ui-menu-item.emuos-folder-context-menu-default > a,
-.emuos-folder-context-menu .ui-menu-item.emuos-folder-context-menu-default > div {
+/* the default item stays bold under the pointer: these outrank the highlight rules, which ask for the normal weight */
+html[class*="theme-"] .emuos-folder-context-menu .ui-menu-item.emuos-folder-context-menu-default .ui-menu-item-wrapper,
+html[class*="theme-"] .emuos-folder-context-menu .ui-menu-item.emuos-folder-context-menu-default > a,
+html[class*="theme-"] .emuos-folder-context-menu .ui-menu-item.emuos-folder-context-menu-default > div {
 	font-weight: bold;
 }
 
@@ -374,7 +373,6 @@ html[class*="theme-"] .emuos-folder-menu .ui-menu-item-wrapper.ui-state-active,
 html.theme-basic .emuos-folder-menu .ui-menu-item.ui-state-focus,
 html.theme-basic .emuos-folder-menu .ui-menu-item-wrapper.ui-state-active {
 	margin: 0;
-	padding: 1px 3px;
 	height: auto;
 	border: 0;
 	font-weight: normal;

@@ -6,10 +6,12 @@ frames. The pictures are Microsoft's artwork; Bevel95's GPL licence does not cov
 | Folder or file | What |
 |---|---|
 | `windows-2000/start-menu-banner.png` | the banner of the Windows 2000 Start menu |
+| `windows-xp/tray-*.png` | the pictures of the XP notification area, unchanged 16 px icons of the Luna set from [xfce-winxp-tc](https://github.com/rozniak/xfce-winxp-tc) (`icons/luna/res/16x16`: `messenger`, `net_idle`, `net_offline`, `full_screen`, `desktop`). They are Microsoft's artwork, which its licence does not cover |
 | `windows-xp/` | Luna (blue): taskbar, Start button and its word, task buttons, notification area, captions, caption buttons, scroll bar, Start menu |
 | `windows-vista/` | Vista Basic: taskbar, Start orb, task buttons, window frame, close button, Start menu |
 | `windows-7/` | Aero: Start orb, task buttons, caption buttons and their glow, Start menu |
 | `wallpapers/windows-2000/windows-2000.png` | the wallpaper of a pre-release of Windows 2000 Professional (build 1965), 1024x768, unchanged; its Christmas twin gets the hat from `scripts/make-windows-xmas-art.mjs` |
+| `wallpapers/windows-vista/windows-vista.jpg` | the Vista wallpaper with Look and feel mode on: the aurora of the first-run screens of the Windows Vista pre-releases (`msoobe`, builds 5461 to 5712), 800x600, unchanged |
 | `wallpapers/windows-xp/emuos-scotland.jpg` | the XP theme's wallpaper with Look and feel mode off, not from Windows: a photograph ("Scotland Bliss") by windowsaesthetics on DeviantArt, 1920x1200, with its camera data removed |
 | `wallpapers/windows-xp/bliss.jpg` | the Windows XP wallpaper (Bliss), a 4K remaster from [Emupedia's wallpapers](https://github.com/Emupedia/wallpapers) (`docs/images/wallpapers/windows`), 3840x2160 |
 
@@ -25,5 +27,4 @@ The same script draws the boot cards of Windows 3.1 again at 1420x1700 (`boot/wi
 which are kept; the page shows the remastered ones.
 Vista's boot screen has no picture: `index.html` draws its bar and line in CSS, in the places and with the steps of the 640x480 animation of it (`winvista.gif`, same wallpapers folder).
 
-With Look and feel mode off a theme shows EmuOS art where it would show a Windows logo or wallpaper (Start button, boot screen, desktop); the rest of the chrome is the same. Vista has no wallpaper of its
-own here, its desktop shows `aurora.svg` in both modes.
+With Look and feel mode off a theme shows EmuOS art where it would show a Windows logo or wallpaper (Start button, boot screen, desktop); the rest of the chrome is the same.
