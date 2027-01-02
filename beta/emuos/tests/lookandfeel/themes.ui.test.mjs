@@ -503,6 +503,69 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		], 'shown: ' + JSON.stringify(shown));
 	});
 
+	// the tooltip is drawn inside the Start button: where a theme gives the buttons of the taskbar a stacking order of their own, the button of a window is painted over it
+	await t.test('nothing covers the tooltip of the Start button, under every theme, with the button of a window beside it', async () => {
+		await page.reload({ theme: 'windows-xp' });
+		await openFolder(page, 'Beta Folder');
+		// (for the test only: a tooltip lets the pointer through, and then it cannot be asked what lies on it)
+		await page.run("$('<style>.emuos-taskbar-start-button[data-title]:after { pointer-events: auto !important; }</style>').appendTo('head')");
+
+		const wrong = {};
+
+		for (const id of ['basic', 'windows-3', 'windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7']) {
+			await page.useTheme(id);
+
+			// at the right end of the button, so that the tooltip reaches over what is beside it
+			const pointer = await page.eval("(function () { var r = $('.emuos-taskbar-start-button')[0].getBoundingClientRect(); return { x: Math.round(r.right - 4), y: Math.round(r.top + r.height / 2) }; }())");
+
+			await page.movePointer(pointer.x, pointer.y);
+			await page.settle();
+
+			const tooltip = await page.eval(`(function () {
+				var button = $('.emuos-taskbar-start-button')[0];
+				var own = getComputedStyle(button);
+				var tip = getComputedStyle(button, '::after');
+				var sum = function (names) { return names.reduce(function (total, name) { return total + parseFloat(tip[name]); }, 0); };
+				var outer = tip.boxSizing === 'border-box';
+				var left = button.getBoundingClientRect().left + parseFloat(own.borderLeftWidth) + parseFloat(tip.left);
+				var top = button.getBoundingClientRect().top + parseFloat(own.borderTopWidth) + parseFloat(tip.top);
+				var width = parseFloat(tip.width) + (outer ? 0 : sum(['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']));
+				var height = parseFloat(tip.height) + (outer ? 0 : sum(['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']));
+				var covered = [];
+
+				[0.05, 0.5, 0.95].forEach(function (across) {
+					[0.1, 0.5, 0.9].forEach(function (down) {
+						var hit = document.elementFromPoint(left + width * across, top + height * down);
+
+						if (!hit || !button.contains(hit)) {
+							covered.push(across + ',' + down + ' under ' + (hit ? hit.className.split(' ')[0] || hit.tagName : 'nothing'));
+						}
+					});
+				});
+
+				var box = button.getBoundingClientRect();
+
+				if (!button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))) {
+					covered.push('the button itself');
+				}
+
+				return { shown: tip.visibility, covered: covered };
+			}())`);
+
+			if (tooltip.shown !== 'visible' || tooltip.covered.length) {
+				wrong[id] = tooltip;
+			}
+
+			await page.movePointer(5, 5);
+		}
+
+		await page.useTheme('windows-98');
+		await page.run("$('.emuos-window.ui-dialog:visible').last().find('.ui-dialog-titlebar-close').trigger('click')");
+		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
+
+		assert.deepEqual(wrong, {});
+	});
+
 	// jQuery UI centres the picture of an icon-only button, and puts that of the other buttons on their line of text, some pixels higher
 	await t.test('the pictures of the notification area are level with the clock, on buttons of one width, under every theme', async () => {
 		await page.reload({ theme: 'windows-xp' });

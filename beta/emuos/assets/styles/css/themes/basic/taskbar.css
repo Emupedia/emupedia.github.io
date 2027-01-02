@@ -453,6 +453,12 @@
 	margin: -8px 0 0 -8px;
 }
 
+/* The tooltip of the Start button is drawn inside it. Where a theme gives the button a stacking order of its own (z-index), the buttons of the windows and the resize
+   handle of the taskbar are painted over the tooltip: while the pointer is on the button it has none */
+html[class*="theme-"] .emuos-taskbar .ui-button.emuos-taskbar-start-button[data-title]:hover {
+	z-index: auto;
+}
+
 .emuos-taskbar-vertical .emuos-taskbar-system-buttons-container {
 	bottom: 0;
 	text-align: center;
