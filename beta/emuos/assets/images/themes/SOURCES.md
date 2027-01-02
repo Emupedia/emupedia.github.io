@@ -6,6 +6,7 @@ frames. The pictures are Microsoft's artwork; Bevel95's GPL licence does not cov
 | Folder or file | What |
 |---|---|
 | `windows-2000/start-menu-banner.png` | the banner of the Windows 2000 Start menu |
+| `windows-xp/tab-*.png`, `windows-aero/tab-*.png` | the tabs of a property sheet: Luna's tab in its three states, its page frame and page shade (`xp/tab-item`, `xp/luna-tab-pane`, `xp/luna-tab-body`), and the Aero tab of Vista and 7 (`seven/aero-tab-item`), from Bevel95 |
 | `windows-xp/tray-*.png` | the pictures of the XP notification area, unchanged 16 px icons of the Luna set from [xfce-winxp-tc](https://github.com/rozniak/xfce-winxp-tc) (`icons/luna/res/16x16`: `messenger`, `net_idle`, `net_offline`, `full_screen`, `desktop`). They are Microsoft's artwork, which its licence does not cover |
 | `windows-xp/` | Luna (blue): taskbar, Start button and its word, task buttons, notification area, captions, caption buttons, scroll bar, Start menu |
 | `windows-vista/` | Vista Basic: taskbar, Start orb, task buttons, window frame, close button, Start menu |

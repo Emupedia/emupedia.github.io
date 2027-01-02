@@ -117,6 +117,70 @@ test('the About dialog of a game, on the real catalog', async (t) => {
 		}
 	});
 
+	// XP, Vista and 7 drew these tabs as Windows 9x does, grey and bevelled
+	await t.test('the tabs of the About dialog are Luna\'s under XP and Aero\'s under Vista and 7, the selected one joined to its page', async () => {
+		await fresh();
+		await openItem(page, 'DOS Games', 'Doom 1');
+		await openAbout(page, 'Doom 1');
+
+		// what draws the two tabs (the selected one first) and the page under them, and whether the selected tab covers the line at the top of the page
+		const look = () => page.eval(`(async function () {
+			var picture = async function (value) {
+				var url = (value.match(/url\\("([^"]*)"\\)/) || [])[1];
+
+				if (!url) {
+					return 'none';
+				}
+
+				var image = new Image();
+
+				image.src = url;
+				await image.decode();
+
+				return url.replace(/^.*images\\/themes\\//, '') + ' ' + image.naturalWidth + 'x' + image.naturalHeight;
+			};
+			var $content = $('.emuos-window-type-help:visible');
+			var tabs = $content.find('.emuos-about-tab').get();
+			var panels = $content.find('.emuos-about-panels')[0];
+			var out = { tabs: [], bevel: [] };
+
+			for (var tab of tabs) {
+				out.tabs.push(await picture(getComputedStyle(tab, '::before').borderImageSource));
+				out.bevel.push(getComputedStyle(tab).boxShadow !== 'none');
+			}
+
+			out.page = await picture(getComputedStyle(panels).borderImageSource);
+			out.body = await picture(getComputedStyle(panels).backgroundImage);
+
+			var first = tabs[0].getBoundingClientRect();
+
+			out.joined = document.elementFromPoint(first.left + first.width / 2, panels.getBoundingClientRect().top + 0.5) === tabs[0];
+
+			return out;
+		}())`);
+		const bevelled = { tabs: ['none', 'none'], bevel: [true, true], page: 'none', body: 'none', joined: true };
+		const luna = { tabs: ['windows-xp/tab-selected.png 18x18', 'windows-xp/tab-normal.png 18x18'], bevel: [false, false], page: 'windows-xp/tab-pane.png 48x48', body: 'windows-xp/tab-body.png 10x600', joined: true };
+		const aero = { tabs: ['windows-aero/tab-selected.png 5x19', 'windows-aero/tab-normal.png 5x19'], bevel: [false, false], page: 'none', body: 'none', joined: true };
+
+		await page.movePointer(5, 5);
+
+		for (const [theme, expected] of [['windows-98', bevelled], ['windows-xp', luna], ['windows-vista', aero], ['windows-7', aero]]) {
+			await page.useTheme(theme);
+			assert.deepEqual(await look(), expected, theme);
+		}
+
+		// under the pointer a tab has a picture of its own, orange on top in XP and blue in Aero
+		for (const [theme, folder] of [['windows-xp', 'windows-xp'], ['windows-7', 'windows-aero']]) {
+			await page.useTheme(theme);
+
+			const at = await page.eval("(function () { var r = $('.emuos-window-type-help:visible .emuos-about-tab')[1].getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }())");
+
+			await page.movePointer(at.x, at.y);
+			assert.equal((await look()).tabs[1].split(' ')[0], folder + '/tab-hover.png', theme);
+			await page.movePointer(5, 5);
+		}
+	});
+
 	// (the disclaimer was added to the icons on the desktop only, so no game in a folder had it)
 	await t.test('an entry in a folder has its disclaimer, once, as an icon on the desktop does', async () => {
 		const abandoned = /no longer works on modern computer hardware/;

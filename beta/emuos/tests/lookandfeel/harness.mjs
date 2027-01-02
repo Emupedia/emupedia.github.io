@@ -534,6 +534,14 @@ export async function startPage(options = {}) {
 			await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
 			await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
 		},
+		// The left button held down at a point (what is there looks pressed, :active), and let go at a point: let go elsewhere and nothing is clicked.
+		async pressPointer(x, y) {
+			await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+			await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+		},
+		async releasePointer(x, y) {
+			await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+		},
 		// Changes the size of the page (the pointer and the menus then see a smaller screen); it stays until the next resize, also across reloads.
 		async resize(width, height) {
 			await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });

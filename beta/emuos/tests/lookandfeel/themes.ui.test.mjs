@@ -503,6 +503,88 @@ test('the themes of Windows 2000, XP, Vista and 7', async (t) => {
 		], 'shown: ' + JSON.stringify(shown));
 	});
 
+	// XP keeps the states of a glyph one under another in one picture and moves the picture for the pointer: the two glyphs of EmuOS's own buttons have one drawing,
+	// which was moved out of sight. Asked here: is there anything of the glyph inside its box, in the place the style puts it
+	await t.test('every button of a title bar shows its glyph at rest, under the pointer and pressed, under every theme', async () => {
+		const buttons = '.emuos-window.ui-dialog:visible .ui-dialog-titlebar > .ui-button:visible';
+
+		await page.reload({ theme: 'windows-xp' });
+		// a window with every button a title bar can have
+		await page.run("$('<div></div>').window({ title: 'Buttons', help: 'Help', helpTitle: 'Buttons', newtab: true, newtabUrl: 'about:blank', fullscreen: true, width: 420, height: 200 })");
+		await page.waitFor(`$('${buttons}').length === 6`);
+
+		// how many pixels of the glyph of the nth button are inside its box
+		const drawn = (nth) => page.eval(`(async function () {
+			var icon = $($('${buttons}')[${nth}]).children('.ui-button-icon')[0];
+			var style = getComputedStyle(icon);
+			var image = new Image();
+
+			image.src = style.backgroundImage.slice('url("'.length, -'")'.length);
+			await image.decode();
+
+			var canvas = document.createElement('canvas');
+
+			canvas.width = Math.round(icon.getBoundingClientRect().width);
+			canvas.height = Math.round(icon.getBoundingClientRect().height);
+
+			var pen = canvas.getContext('2d', { willReadFrequently: true });
+			var place = function (value, room, size) { return value.slice(-1) === '%' ? (room - size) * parseFloat(value) / 100 : parseFloat(value); };
+			var at = style.backgroundPosition.split(' ');
+
+			pen.drawImage(image, place(at[0], canvas.width, image.naturalWidth), place(at[1], canvas.height, image.naturalHeight));
+
+			var data = pen.getImageData(0, 0, canvas.width, canvas.height).data;
+			var solid = 0;
+
+			for (var i = 3; i < data.length; i += 4) {
+				solid += data[i] > 128 ? 1 : 0;
+			}
+
+			return solid;
+		}())`);
+		const wrong = {};
+
+		for (const id of ['basic', 'windows-3', 'windows-95', 'windows-98', 'windows-me', 'windows-2000', 'windows-xp', 'windows-vista', 'windows-7']) {
+			await page.useTheme(id);
+
+			// (Windows 3.1 has no close button: its window menu closes)
+			const at = await page.eval(`$('${buttons}').map(function () { var r = this.getBoundingClientRect(); return { name: (this.className.match(/emuos-window-button-([a-z-]+)|ui-dialog-titlebar-(close)/) || []).slice(1).join(''), x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; }).get()`);
+			const missing = [];
+
+			assert.ok(at.length >= 5, id + ': ' + at.length + ' buttons');
+
+			for (let nth = 0; nth < at.length; nth++) {
+				const states = {};
+
+				await page.movePointer(5, 500);
+				states['at rest'] = await drawn(nth);
+				await page.movePointer(at[nth].x, at[nth].y);
+				states['under the pointer'] = await drawn(nth);
+				await page.pressPointer(at[nth].x, at[nth].y);
+				states.pressed = await drawn(nth);
+				// let go somewhere else: nothing is clicked
+				await page.movePointer(5, 500);
+				await page.releasePointer(5, 500);
+
+				for (const [state, solid] of Object.entries(states)) {
+					if (solid < 5) {
+						missing.push(at[nth].name + ' ' + state);
+					}
+				}
+			}
+
+			if (missing.length) {
+				wrong[id] = missing;
+			}
+		}
+
+		await page.useTheme('windows-98');
+		await page.run("$('.emuos-window.ui-dialog:visible').last().find('.ui-dialog-titlebar-close').trigger('click')");
+		await page.waitFor("$('.emuos-window.ui-dialog:visible').length === 0");
+
+		assert.deepEqual(wrong, {});
+	});
+
 	// the tooltip is drawn inside the Start button: where a theme gives the buttons of the taskbar a stacking order of their own, the button of a window is painted over it
 	await t.test('nothing covers the tooltip of the Start button, under every theme, with the button of a window beside it', async () => {
 		await page.reload({ theme: 'windows-xp' });

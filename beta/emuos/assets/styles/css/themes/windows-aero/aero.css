@@ -299,3 +299,52 @@
 	border-bottom: 1px solid #fff;
 }
 
+
+/* the tabs and the page of a property sheet (the About dialog of a game): Aero's tab, which Vista and 7 drew alike, cut in nine, on a white page */
+.theme-windows-vista .emuos-window .emuos-about-tab,
+.theme-windows-7 .emuos-window .emuos-about-tab {
+	position: relative;
+	z-index: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.theme-windows-vista .emuos-window .emuos-about-tab[aria-selected="true"],
+.theme-windows-7 .emuos-window .emuos-about-tab[aria-selected="true"] {
+	z-index: 1;
+}
+
+.theme-windows-vista .emuos-window .emuos-about-tab::before,
+.theme-windows-7 .emuos-window .emuos-about-tab::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: -1;
+	box-sizing: border-box;
+	border-style: solid;
+	border-color: transparent;
+	border-width: 13px 2px 4px;
+	-webkit-border-image: url(../../../../images/themes/windows-aero/tab-normal.png) 13 2 4 fill stretch;
+	border-image: url(../../../../images/themes/windows-aero/tab-normal.png) 13 2 4 fill stretch;
+}
+
+.theme-windows-vista .emuos-window .emuos-about-tab:hover::before,
+.theme-windows-7 .emuos-window .emuos-about-tab:hover::before {
+	border-image-source: url(../../../../images/themes/windows-aero/tab-hover.png);
+}
+
+.theme-windows-vista .emuos-window .emuos-about-tab[aria-selected="true"]::before,
+.theme-windows-7 .emuos-window .emuos-about-tab[aria-selected="true"]::before {
+	border-image-source: url(../../../../images/themes/windows-aero/tab-selected.png);
+}
+
+.theme-windows-vista .emuos-window .emuos-about-panels,
+.theme-windows-7 .emuos-window .emuos-about-panels {
+	border: 1px solid #898c95;
+	background: #fff;
+	box-shadow: none;
+}
